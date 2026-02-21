@@ -1489,11 +1489,15 @@ function MazeGame({ onScore, onEnd, score }: MiniGameProps) {
   const SIZE = 7;
   const [playerPos, setPlayerPos] = useState({ x: 0, y: 0 });
   const [exitPos] = useState({ x: SIZE - 1, y: SIZE - 1 });
-  const [walls, setWalls] = useState<boolean[][]>(() =>
-    Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => Math.random() < 0.25))
-  );
+  const [walls, setWalls] = useState<boolean[][]>(() => {
+    const w = Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => Math.random() < 0.3));
+    w[0][0] = false;
+    w[SIZE - 1][SIZE - 1] = false;
+    return w;
+  });
   const [timeLeft, setTimeLeft] = useState(45);
   const [level, setLevel] = useState(1);
+  const [shifting, setShifting] = useState(false);
   const [stars, setStars] = useState<{ x: number; y: number }[]>(() => {
     const s = [];
     for (let i = 0; i < 3; i++) {
@@ -1503,11 +1507,6 @@ function MazeGame({ onScore, onEnd, score }: MiniGameProps) {
   });
   const scoreRef = useRef(score);
   scoreRef.current = score;
-
-  useEffect(() => {
-    walls[0][0] = false;
-    walls[SIZE - 1][SIZE - 1] = false;
-  }, [walls]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -1524,14 +1523,18 @@ function MazeGame({ onScore, onEnd, score }: MiniGameProps) {
 
   useEffect(() => {
     const shift = setInterval(() => {
-      const pp = playerPosRef.current;
-      setWalls(Array.from({ length: SIZE }, (_, r) =>
-        Array.from({ length: SIZE }, (_, c) => {
-          if ((r === pp.y && c === pp.x) || (r === exitPos.y && c === exitPos.x)) return false;
-          if (r === 0 && c === 0) return false;
-          return Math.random() < 0.2;
-        })
-      ));
+      setShifting(true);
+      setTimeout(() => {
+        const pp = playerPosRef.current;
+        setWalls(Array.from({ length: SIZE }, (_, r) =>
+          Array.from({ length: SIZE }, (_, c) => {
+            if ((r === pp.y && c === pp.x) || (r === exitPos.y && c === exitPos.x)) return false;
+            if (r === 0 && c === 0) return false;
+            return Math.random() < 0.3;
+          })
+        ));
+        setTimeout(() => setShifting(false), 300);
+      }, 200);
     }, 3000);
     return () => clearInterval(shift);
   }, []);
@@ -1597,24 +1600,39 @@ function MazeGame({ onScore, onEnd, score }: MiniGameProps) {
         <Badge variant="outline" className="font-bold">Level {level}</Badge>
       </div>
 
+      {shifting && (
+        <div className="text-center text-xs font-bold text-cyan-400 mb-1 animate-pulse">
+          ⚡ QUANTUM SHIFT ⚡
+        </div>
+      )}
+
       <div className="grid gap-1 mx-auto mb-4" style={{ gridTemplateColumns: `repeat(${SIZE}, 1fr)`, maxWidth: 280 }}>
         {walls.map((row, y) =>
-          row.map((isWall, x) => (
-            <div
-              key={`${y}-${x}`}
-              className={`w-9 h-9 rounded flex items-center justify-center text-lg transition-colors ${
-                isWall
-                  ? "bg-purple-800"
-                  : x === exitPos.x && y === exitPos.y
-                  ? "bg-green-500/30 border border-green-500"
-                  : "bg-muted"
-              }`}
-            >
-              {playerPos.x === x && playerPos.y === y && "🚀"}
-              {stars.some((s) => s.x === x && s.y === y) && playerPos.x !== x && "⭐"}
-              {x === exitPos.x && y === exitPos.y && playerPos.x !== x && "🚪"}
-            </div>
-          ))
+          row.map((isWall, x) => {
+            const isPlayer = playerPos.x === x && playerPos.y === y;
+            const isExit = x === exitPos.x && y === exitPos.y;
+            const hasStar = stars.some((s) => s.x === x && s.y === y);
+            return (
+              <div
+                key={`${y}-${x}`}
+                className={`w-9 h-9 rounded flex items-center justify-center text-lg font-bold ${
+                  shifting ? "opacity-70" : ""
+                } ${
+                  isWall
+                    ? "bg-purple-700 border-2 border-purple-500 shadow-[inset_0_0_8px_rgba(168,85,247,0.5)]"
+                    : isExit
+                    ? "bg-green-500/30 border-2 border-green-400 shadow-[0_0_8px_rgba(74,222,128,0.4)]"
+                    : "bg-slate-800/60 border border-slate-700/50"
+                }`}
+                style={isWall ? { transition: "all 0.3s ease" } : { transition: "all 0.3s ease" }}
+              >
+                {isWall && "🧱"}
+                {isPlayer && "🚀"}
+                {hasStar && !isPlayer && !isWall && "⭐"}
+                {isExit && !isPlayer && !isWall && "🚪"}
+              </div>
+            );
+          })
         )}
       </div>
 
