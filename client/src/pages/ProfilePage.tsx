@@ -35,11 +35,14 @@ interface ProfilePageProps {
   gameScores: Record<string, number>;
   inventory: string[];
   onSetAvatar: (avatarId: string) => void;
+  yearLevel: number;
+  onSetYearLevel: (yearLevel: number) => void;
 }
 
 export default function ProfilePage({
   nickname, avatarId, xp, level, currentStreak, longestStreak,
   badges, totalGamesPlayed, gameScores, inventory, onSetAvatar,
+  yearLevel, onSetYearLevel,
 }: ProfilePageProps) {
   const { user } = useAuth();
   const { data: leaders = [] } = useQuery<{ id: number; username: string; xp: number; level: number }[]>({
@@ -79,9 +82,30 @@ export default function ProfilePage({
               <h2 className="text-xl font-black" data-testid="text-username">{nickname}</h2>
             </div>
 
-            <Badge variant="default" className="mb-4 font-bold">
+            <Badge variant="default" className="mb-2 font-bold">
               Level {level}
             </Badge>
+
+            <div className="mt-3 p-3 rounded-lg bg-muted/50 text-left">
+              <p className="text-xs font-bold text-muted-foreground mb-2">Year Level (Question Difficulty)</p>
+              <div className="flex gap-1.5">
+                {[5, 6, 7, 8, 9].map((yr) => (
+                  <Button
+                    key={yr}
+                    size="sm"
+                    variant={yearLevel === yr ? "default" : "outline"}
+                    className="flex-1 text-xs font-bold h-8"
+                    onClick={() => onSetYearLevel(yr)}
+                    data-testid={`button-year-${yr}`}
+                  >
+                    Y{yr}
+                  </Button>
+                ))}
+              </div>
+              <p className="text-[10px] text-muted-foreground mt-1.5">
+                {yearLevel <= 6 ? "Easier questions for younger players" : yearLevel >= 8 ? "Harder questions for advanced students" : "Standard difficulty"}
+              </p>
+            </div>
 
             <div className="mt-4">
               <div className="flex items-center justify-between gap-2 mb-1">

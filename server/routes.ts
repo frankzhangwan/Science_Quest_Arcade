@@ -142,10 +142,44 @@ export async function registerRoutes(
       const newXP = user.xp + totalXPEarned;
       const newLevel = computeLevel(newXP);
 
+      const GAME_BADGE_MAP: Record<string, string> = {
+        "gravity-dash": "gravity-master",
+        "dna-decoder": "gene-genius",
+        "circuit-crafter": "circuit-wizard",
+        "chemistry-mixer": "mad-scientist",
+        "time-travel-scientist": "time-lord",
+        "element-arena": "element-champion",
+        "ecosystem-builder": "eco-warrior",
+        "physics-puzzle-rooms": "escape-artist",
+        "weather-commander": "storm-chaser",
+        "microbe-defender": "immune-hero",
+      };
+
+      const newBadges = [...(user.badges || [])];
+      if (score >= 100 && !newBadges.includes("first-quest")) {
+        newBadges.push("first-quest");
+      }
+      if (score >= 200 && GAME_BADGE_MAP[gameId] && !newBadges.includes(GAME_BADGE_MAP[gameId])) {
+        newBadges.push(GAME_BADGE_MAP[gameId]);
+      }
+      if (newXP >= 5000 && !newBadges.includes("xp-legend")) {
+        newBadges.push("xp-legend");
+      }
+      if (streak >= 7 && !newBadges.includes("streak-master")) {
+        newBadges.push("streak-master");
+      }
+      if (dailyChallengesCompleted >= 10 && !newBadges.includes("daily-hero")) {
+        newBadges.push("daily-hero");
+      }
+      if (newBadges.length >= 10 && !newBadges.includes("science-sage")) {
+        newBadges.push("science-sage");
+      }
+
       const updated = await storage.updateUser(user.id, {
         xp: newXP,
         coins: user.coins + totalCoinsEarned,
         level: newLevel,
+        badges: newBadges,
         gameScores: newScores,
         totalGamesPlayed: user.totalGamesPlayed + 1,
         gamesWon: user.gamesWon + (won ? 1 : 0),
@@ -157,12 +191,14 @@ export async function registerRoutes(
       });
 
       const { password: _, ...safeUser } = updated as any;
+      const newlyEarned = newBadges.filter(b => !(user.badges || []).includes(b));
       res.json({
         user: safeUser,
         rewards: {
           xp: xpEarned,
           coins: coinsEarned,
           dailyBonus: dailyBonusXP > 0 ? { xp: dailyBonusXP, coins: dailyBonusCoins } : null,
+          badgesEarned: newlyEarned,
         },
       });
     } catch (error) {
@@ -170,11 +206,61 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/experiment/complete", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { experimentId } = req.body;
+      if (!experimentId) return res.status(400).json({ message: "Experiment ID required" });
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const completedExperiments = ((user.gameScores as Record<string, any>)?._experiments || []) as string[];
+      if (!completedExperiments.includes(experimentId)) {
+        completedExperiments.push(experimentId);
+      }
+
+      const newScores = { ...(user.gameScores as Record<string, any>), _experiments: completedExperiments };
+      const xpEarned = 25;
+      const coinsEarned = 10;
+      const newXP = user.xp + xpEarned;
+      const newLevel = computeLevel(newXP);
+      const newBadges = [...(user.badges || [])];
+
+      const LAB_EXPERIMENT_IDS = ["pendulum-lab", "plant-growth", "color-mixing", "density-tower", "sound-waves", "volcano-sim"];
+      const allDone = LAB_EXPERIMENT_IDS.every(id => completedExperiments.includes(id));
+      if (allDone && !newBadges.includes("lab-rat")) {
+        newBadges.push("lab-rat");
+      }
+      if (newBadges.length >= 10 && !newBadges.includes("science-sage")) {
+        newBadges.push("science-sage");
+      }
+
+      const updated = await storage.updateUser(user.id, {
+        xp: newXP,
+        coins: user.coins + coinsEarned,
+        level: newLevel,
+        badges: newBadges,
+        gameScores: newScores,
+      });
+
+      const newlyEarned = newBadges.filter(b => !(user.badges || []).includes(b));
+      const { password: _, ...safeUser } = updated as any;
+      res.json({
+        user: safeUser,
+        rewards: { xp: xpEarned, coins: coinsEarned, badgesEarned: newlyEarned },
+        completedExperiments,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to complete experiment" });
+    }
+  });
+
   app.patch("/api/user/progress", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
       const allowedFields = [
-        "avatarId", "isMuted", "badges", "equippedTheme", "bossesDefeated"
+        "avatarId", "isMuted", "badges", "equippedTheme", "bossesDefeated", "yearLevel"
       ];
       const safeUpdates: Record<string, any> = {};
       for (const key of allowedFields) {

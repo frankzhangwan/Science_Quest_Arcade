@@ -24,6 +24,7 @@ export const users = pgTable("users", {
   dailyChallengesCompleted: integer("daily_challenges_completed").notNull().default(0),
   lastDailyChallengeDate: text("last_daily_challenge_date"),
   bossesDefeated: jsonb("bosses_defeated").notNull().default(sql`'{}'::jsonb`),
+  yearLevel: integer("year_level").notNull().default(7),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });

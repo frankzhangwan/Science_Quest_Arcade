@@ -5,11 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import {
   FlaskConical, ArrowLeft, Lightbulb, Beaker, RotateCcw, Sparkles,
-  Timer, Sprout, Palette, Layers, AudioWaveform, Mountain
+  Timer, Sprout, Palette, Layers, AudioWaveform, Mountain, CheckCircle
 } from "lucide-react";
 import { LAB_EXPERIMENTS } from "@/lib/gameData";
 import type { LabExperiment } from "@shared/schema";
 import { motion, AnimatePresence } from "framer-motion";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 
 const ICON_MAP: Record<string, any> = {
   Timer, Sprout, Palette, Layers, AudioWaveform, Mountain,
@@ -282,16 +285,33 @@ function ExperimentSimulator({ experiment, onComplete }: { experiment: LabExperi
 
 export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
   const [selectedExperiment, setSelectedExperiment] = useState<LabExperiment | null>(null);
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const completedExperiments = ((user?.gameScores as Record<string, any>)?._experiments || []) as string[];
+
+  const handleExperimentComplete = async (experimentId: string) => {
+    try {
+      const res = await apiRequest("POST", "/api/experiment/complete", { experimentId });
+      const data = await res.json();
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      let desc = `You earned ${data.rewards.xp} XP and ${data.rewards.coins} coins!`;
+      if (data.rewards.badgesEarned && data.rewards.badgesEarned.length > 0) {
+        desc += ` New badge earned: ${data.rewards.badgesEarned.join(", ")}!`;
+      }
+      toast({ title: "Experiment Complete!", description: desc });
+    } catch {
+      onAddXP(25);
+    }
+    setSelectedExperiment(null);
+  };
 
   if (selectedExperiment) {
     return (
       <div className="min-h-screen max-w-5xl mx-auto px-4 py-8">
         <ExperimentSimulator
           experiment={selectedExperiment}
-          onComplete={() => {
-            onAddXP(25);
-            setSelectedExperiment(null);
-          }}
+          onComplete={() => handleExperimentComplete(selectedExperiment.id)}
         />
       </div>
     );
@@ -306,6 +326,16 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
         <p className="text-muted-foreground font-medium mt-1">
           Run interactive experiments! Adjust variables and watch science happen in real time.
         </p>
+        <div className="mt-2 flex items-center gap-2">
+          <Badge variant="secondary" className="text-xs font-bold" data-testid="text-experiments-progress">
+            <CheckCircle className="w-3 h-3 mr-1" /> {completedExperiments.length}/{LAB_EXPERIMENTS.length} completed
+          </Badge>
+          {completedExperiments.length === LAB_EXPERIMENTS.length && (
+            <Badge variant="default" className="text-xs font-bold gap-1">
+              <Sparkles className="w-3 h-3" /> Lab Rat Badge Earned!
+            </Badge>
+          )}
+        </div>
       </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -330,12 +360,15 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
                   >
                     <IconComp className="w-6 h-6" />
                   </div>
-                  <div>
+                  <div className="flex-1">
                     <h3 className="font-bold">{exp.name}</h3>
                     <Badge variant="outline" className="text-[10px] font-semibold mt-0.5">
                       {exp.category}
                     </Badge>
                   </div>
+                  {completedExperiments.includes(exp.id) && (
+                    <CheckCircle className="w-5 h-5 text-emerald-500 flex-shrink-0" data-testid={`check-experiment-${exp.id}`} />
+                  )}
                 </div>
                 <p className="text-xs text-muted-foreground font-medium leading-relaxed">
                   {exp.description}

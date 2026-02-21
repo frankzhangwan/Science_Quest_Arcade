@@ -14,9 +14,10 @@ interface GamePlayerProps {
   game: GameMode;
   onBack: () => void;
   onComplete: (score: number, won: boolean) => void;
+  yearLevel?: number;
 }
 
-export default function GamePlayer({ game, onBack, onComplete }: GamePlayerProps) {
+export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7 }: GamePlayerProps) {
   const [phase, setPhase] = useState<"intro" | "playing" | "result">("intro");
   const [score, setScore] = useState(0);
   const [timeLeft, setTimeLeft] = useState(30);
@@ -106,6 +107,7 @@ export default function GamePlayer({ game, onBack, onComplete }: GamePlayerProps
         onScore={(pts) => setScore((prev) => prev + pts)}
         onEnd={(finalScore) => handleGameEnd(finalScore)}
         score={score}
+        yearLevel={yearLevel}
       />
     </div>
   );
@@ -117,16 +119,17 @@ interface GameEngineProps {
   onScore: (pts: number) => void;
   onEnd: (score: number) => void;
   score: number;
+  yearLevel: number;
 }
 
-function GameEngine({ gameType, gameId, onScore, onEnd, score }: GameEngineProps) {
+function GameEngine({ gameType, gameId, onScore, onEnd, score, yearLevel }: GameEngineProps) {
   switch (gameType) {
     case "runner": return <RunnerGame onScore={onScore} onEnd={onEnd} score={score} />;
     case "matching": return <MatchingGame onScore={onScore} onEnd={onEnd} score={score} />;
     case "pipe_puzzle": return <PipePuzzleGame onScore={onScore} onEnd={onEnd} score={score} />;
     case "mixing": return <MixingGame onScore={onScore} onEnd={onEnd} score={score} />;
     case "sorting": return <SortingGame onScore={onScore} onEnd={onEnd} score={score} />;
-    case "speed_quiz": return <SpeedQuizGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} />;
+    case "speed_quiz": return <SpeedQuizGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} yearLevel={yearLevel} />;
     case "clicker": return <ClickerGame onScore={onScore} onEnd={onEnd} score={score} />;
     case "launcher": return <LauncherGame onScore={onScore} onEnd={onEnd} score={score} />;
     case "slider_match": return <SliderMatchGame onScore={onScore} onEnd={onEnd} score={score} />;
@@ -680,17 +683,72 @@ function SortingGame({ onScore, onEnd, score }: MiniGameProps) {
   );
 }
 
-function SpeedQuizGame({ gameId, onScore, onEnd, score }: MiniGameProps & { gameId: string }) {
-  const elementQuestions = [
-    { q: "Symbol 'Fe' is which element?", a: "Iron", opts: ["Iron", "Fluorine", "Fermium", "Francium"] },
-    { q: "Symbol 'Au' is which element?", a: "Gold", opts: ["Gold", "Silver", "Aluminum", "Argon"] },
-    { q: "Symbol 'Na' is which element?", a: "Sodium", opts: ["Nitrogen", "Sodium", "Neon", "Nickel"] },
-    { q: "Symbol 'Hg' is which element?", a: "Mercury", opts: ["Mercury", "Helium", "Hydrogen", "Hafnium"] },
-    { q: "Atomic number 1 is?", a: "Hydrogen", opts: ["Helium", "Hydrogen", "Lithium", "Boron"] },
-    { q: "Symbol 'K' is which element?", a: "Potassium", opts: ["Krypton", "Potassium", "Calcium", "Carbon"] },
-    { q: "Which is a noble gas?", a: "Neon", opts: ["Nitrogen", "Neon", "Sodium", "Nickel"] },
-    { q: "Lightest element?", a: "Hydrogen", opts: ["Helium", "Hydrogen", "Lithium", "Carbon"] },
-  ];
+function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7 }: MiniGameProps & { gameId: string; yearLevel?: number }) {
+  const questionsByYear: Record<number, { q: string; a: string; opts: string[] }[]> = {
+    5: [
+      { q: "What planet do we live on?", a: "Earth", opts: ["Mars", "Earth", "Venus", "Jupiter"] },
+      { q: "What gas do plants breathe in?", a: "Carbon dioxide", opts: ["Oxygen", "Carbon dioxide", "Nitrogen", "Helium"] },
+      { q: "How many legs does a spider have?", a: "8", opts: ["6", "8", "10", "4"] },
+      { q: "What is H2O?", a: "Water", opts: ["Air", "Water", "Salt", "Sugar"] },
+      { q: "Which planet is closest to the Sun?", a: "Mercury", opts: ["Venus", "Mercury", "Earth", "Mars"] },
+      { q: "What force keeps us on the ground?", a: "Gravity", opts: ["Magnetism", "Gravity", "Friction", "Wind"] },
+      { q: "What do plants need to grow?", a: "Sunlight", opts: ["Darkness", "Sunlight", "Ice", "Metal"] },
+      { q: "Which state of matter is ice?", a: "Solid", opts: ["Liquid", "Solid", "Gas", "Plasma"] },
+      { q: "What organ pumps blood?", a: "Heart", opts: ["Brain", "Heart", "Lungs", "Stomach"] },
+      { q: "How many planets are in our solar system?", a: "8", opts: ["7", "8", "9", "10"] },
+    ],
+    6: [
+      { q: "What is the boiling point of water?", a: "100°C", opts: ["50°C", "100°C", "200°C", "0°C"] },
+      { q: "What gas do we breathe out?", a: "Carbon dioxide", opts: ["Oxygen", "Carbon dioxide", "Nitrogen", "Hydrogen"] },
+      { q: "Which organ controls your body?", a: "Brain", opts: ["Heart", "Brain", "Liver", "Lungs"] },
+      { q: "What type of rock forms from lava?", a: "Igneous", opts: ["Sedimentary", "Igneous", "Metamorphic", "Limestone"] },
+      { q: "What is the largest organ in the body?", a: "Skin", opts: ["Brain", "Skin", "Liver", "Heart"] },
+      { q: "What is the chemical symbol for oxygen?", a: "O", opts: ["Ox", "O", "O2", "Og"] },
+      { q: "Sound travels fastest through which material?", a: "Solids", opts: ["Air", "Solids", "Liquids", "Vacuum"] },
+      { q: "What gives plants their green colour?", a: "Chlorophyll", opts: ["Cellulose", "Chlorophyll", "Carbon", "Calcium"] },
+      { q: "What is the freezing point of water?", a: "0°C", opts: ["-10°C", "0°C", "10°C", "32°C"] },
+      { q: "Which planet is known as the Red Planet?", a: "Mars", opts: ["Venus", "Mars", "Jupiter", "Saturn"] },
+    ],
+    7: [
+      { q: "Symbol 'Fe' is which element?", a: "Iron", opts: ["Iron", "Fluorine", "Fermium", "Francium"] },
+      { q: "Symbol 'Au' is which element?", a: "Gold", opts: ["Gold", "Silver", "Aluminum", "Argon"] },
+      { q: "Symbol 'Na' is which element?", a: "Sodium", opts: ["Nitrogen", "Sodium", "Neon", "Nickel"] },
+      { q: "Symbol 'Hg' is which element?", a: "Mercury", opts: ["Mercury", "Helium", "Hydrogen", "Hafnium"] },
+      { q: "Atomic number 1 is?", a: "Hydrogen", opts: ["Helium", "Hydrogen", "Lithium", "Boron"] },
+      { q: "Symbol 'K' is which element?", a: "Potassium", opts: ["Krypton", "Potassium", "Calcium", "Carbon"] },
+      { q: "Which is a noble gas?", a: "Neon", opts: ["Nitrogen", "Neon", "Sodium", "Nickel"] },
+      { q: "Lightest element?", a: "Hydrogen", opts: ["Helium", "Hydrogen", "Lithium", "Carbon"] },
+      { q: "What is photosynthesis?", a: "Plants making food from sunlight", opts: ["Plants making food from sunlight", "Animals breathing", "Rocks forming", "Water evaporating"] },
+      { q: "What particle has a negative charge?", a: "Electron", opts: ["Proton", "Electron", "Neutron", "Photon"] },
+    ],
+    8: [
+      { q: "What is the pH of a neutral solution?", a: "7", opts: ["0", "7", "14", "1"] },
+      { q: "What is the powerhouse of the cell?", a: "Mitochondria", opts: ["Nucleus", "Mitochondria", "Ribosome", "Golgi body"] },
+      { q: "What is Newton's first law about?", a: "Inertia", opts: ["Gravity", "Inertia", "Acceleration", "Magnetism"] },
+      { q: "What is an isotope?", a: "Same element, different neutrons", opts: ["Same element, different neutrons", "Different element", "A type of molecule", "A charged atom"] },
+      { q: "What type of wave is sound?", a: "Longitudinal", opts: ["Transverse", "Longitudinal", "Electromagnetic", "Standing"] },
+      { q: "What is the formula for speed?", a: "Distance ÷ Time", opts: ["Force × Mass", "Distance ÷ Time", "Mass × Acceleration", "Energy ÷ Power"] },
+      { q: "What bonds share electrons?", a: "Covalent", opts: ["Ionic", "Covalent", "Metallic", "Hydrogen"] },
+      { q: "DNA stands for?", a: "Deoxyribonucleic acid", opts: ["Deoxyribonucleic acid", "Dynamic nuclear acid", "Dual nitrogen acid", "Direct nucleic acid"] },
+      { q: "What is the unit of force?", a: "Newton", opts: ["Joule", "Newton", "Watt", "Pascal"] },
+      { q: "Which gas makes up most of our atmosphere?", a: "Nitrogen", opts: ["Oxygen", "Nitrogen", "Carbon dioxide", "Argon"] },
+    ],
+    9: [
+      { q: "What is Avogadro's number?", a: "6.022 × 10²³", opts: ["3.14 × 10⁸", "6.022 × 10²³", "9.81 × 10²", "1.602 × 10⁻¹⁹"] },
+      { q: "What is the formula for kinetic energy?", a: "½mv²", opts: ["mgh", "½mv²", "F=ma", "P=IV"] },
+      { q: "What organelle does photosynthesis?", a: "Chloroplast", opts: ["Mitochondria", "Chloroplast", "Nucleus", "Ribosome"] },
+      { q: "What is an exothermic reaction?", a: "Releases heat", opts: ["Absorbs heat", "Releases heat", "No heat change", "Creates light only"] },
+      { q: "What is the unit of electrical resistance?", a: "Ohm", opts: ["Volt", "Ohm", "Ampere", "Watt"] },
+      { q: "What is the process of cell division called?", a: "Mitosis", opts: ["Meiosis", "Mitosis", "Osmosis", "Diffusion"] },
+      { q: "E = mc² was proposed by?", a: "Einstein", opts: ["Newton", "Einstein", "Bohr", "Curie"] },
+      { q: "What is the charge of a proton?", a: "Positive", opts: ["Negative", "Positive", "Neutral", "Variable"] },
+      { q: "What is the molar mass of water?", a: "18 g/mol", opts: ["16 g/mol", "18 g/mol", "20 g/mol", "2 g/mol"] },
+      { q: "Ohm's law states V = ?", a: "IR", opts: ["IR", "mc²", "Fd", "½mv²"] },
+    ],
+  };
+
+  const yr = yearLevel || 7;
+  const elementQuestions = (questionsByYear[yr] || questionsByYear[7]);
 
   const [questions] = useState(elementQuestions.sort(() => Math.random() - 0.5));
   const [current, setCurrent] = useState(0);

@@ -24,7 +24,7 @@ function Router() {
   const { user } = useAuth();
   const {
     progress, addXP, earnBadge, defeatBoss, recordGamePlay,
-    setAvatar, toggleMute,
+    setAvatar, setYearLevel, toggleMute,
   } = useLocalProgress();
 
   if (!user) {
@@ -58,6 +58,7 @@ function Router() {
             onPlayGame={recordGamePlay}
             onAddXP={addXP}
             onEarnBadge={earnBadge}
+            yearLevel={progress.yearLevel}
           />
         </Route>
         <Route path="/lobby" component={LobbyPage} />
@@ -65,7 +66,7 @@ function Router() {
           <LabPage onAddXP={addXP} onEarnBadge={earnBadge} />
         </Route>
         <Route path="/bosses">
-          <BossesPage onAddXP={addXP} onEarnBadge={earnBadge} onDefeatBoss={defeatBoss} bossesDefeated={progress.bossesDefeated} />
+          <BossesPage onAddXP={addXP} onEarnBadge={earnBadge} onDefeatBoss={defeatBoss} bossesDefeated={progress.bossesDefeated} yearLevel={progress.yearLevel} />
         </Route>
         <Route path="/shop" component={ShopPage} />
         <Route path="/leaderboard" component={LeaderboardPage} />
@@ -82,6 +83,8 @@ function Router() {
             gameScores={progress.gameScores}
             inventory={(user as any)?.inventory || []}
             onSetAvatar={setAvatar}
+            yearLevel={progress.yearLevel}
+            onSetYearLevel={setYearLevel}
           />
         </Route>
         <Route path="/teacher">

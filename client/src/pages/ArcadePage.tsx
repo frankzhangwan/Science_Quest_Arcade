@@ -28,9 +28,10 @@ interface ArcadePageProps {
   onPlayGame: (gameId: string, score: number) => void;
   onAddXP: (amount: number) => void;
   onEarnBadge: (badgeId: string) => void;
+  yearLevel: number;
 }
 
-export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge }: ArcadePageProps) {
+export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, yearLevel }: ArcadePageProps) {
   const [location] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -62,19 +63,18 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge }:
       const res = await apiRequest("POST", "/api/game/result", { gameId, score, won });
       const data = await res.json();
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      let desc = `You earned ${data.rewards.xp} XP and ${data.rewards.coins} coins!`;
+      if (data.rewards.badgesEarned && data.rewards.badgesEarned.length > 0) {
+        desc += ` New badge${data.rewards.badgesEarned.length > 1 ? "s" : ""} earned!`;
+      }
       toast({
         title: won ? "Great game!" : "Nice try!",
-        description: `You earned ${data.rewards.xp} XP and ${data.rewards.coins} coins!`,
+        description: desc,
       });
     } catch {
       onPlayGame(gameId, score);
       onAddXP(Math.floor(score / 10));
-    }
-    if (score >= 100) onEarnBadge("first-quest");
-    if (score >= 200) {
-      const { GAME_BADGE_MAP } = await import("@/lib/gameData");
-      const badgeId = GAME_BADGE_MAP[gameId];
-      if (badgeId) onEarnBadge(badgeId);
+      if (score >= 100) onEarnBadge("first-quest");
     }
     setPlayingGame(null);
   };
@@ -85,6 +85,7 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge }:
         game={playingGame}
         onBack={() => setPlayingGame(null)}
         onComplete={(score, won) => handleGameComplete(score, won, playingGame.id)}
+        yearLevel={yearLevel}
       />
     );
   }
