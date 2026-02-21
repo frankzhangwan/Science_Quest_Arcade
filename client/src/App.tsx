@@ -17,6 +17,7 @@ import AuthPage from "@/pages/AuthPage";
 import LobbyPage from "@/pages/LobbyPage";
 import ShopPage from "@/pages/ShopPage";
 import LeaderboardPage from "@/pages/LeaderboardPage";
+import CommunityPage from "@/pages/CommunityPage";
 import { useLocalProgress } from "@/lib/useLocalProgress";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -68,6 +69,7 @@ function Router() {
         <Route path="/bosses">
           <BossesPage onAddXP={addXP} onAddCoins={addCoins} onEarnBadge={earnBadge} onDefeatBoss={defeatBoss} bossesDefeated={progress.bossesDefeated} yearLevel={progress.yearLevel} />
         </Route>
+        <Route path="/community" component={CommunityPage} />
         <Route path="/shop" component={ShopPage} />
         <Route path="/leaderboard" component={LeaderboardPage} />
         <Route path="/profile">

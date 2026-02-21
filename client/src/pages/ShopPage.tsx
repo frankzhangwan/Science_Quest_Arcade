@@ -29,15 +29,24 @@ const RARITY_COLORS: Record<string, string> = {
   legendary: "text-yellow-500 bg-yellow-500/10 border-yellow-500/20",
 };
 
-const CATEGORIES = ["All", "avatar", "decoration", "follower", "badge_style", "theme", "powerup", "title"];
+const CATEGORIES = ["All", "avatar", "decoration", "follower", "badge_style", "theme", "powerup", "title", "upgrade"];
 const CATEGORY_LABELS: Record<string, string> = {
   All: "All", avatar: "Avatars", decoration: "Decorations", follower: "Mouse Followers",
-  badge_style: "Badge Styles", theme: "Themes", powerup: "Power-ups", title: "Titles",
+  badge_style: "Badge Styles", theme: "Themes", powerup: "Power-ups", title: "Titles", upgrade: "Upgrades (Gems)",
 };
 const CATEGORY_ICONS: Record<string, any> = {
   All: ShoppingBag, avatar: Bot, decoration: Sparkles, follower: Rocket,
-  badge_style: Star, theme: Palette, powerup: Zap, title: Crown,
+  badge_style: Star, theme: Palette, powerup: Zap, title: Crown, upgrade: Diamond,
 };
+
+const GEM_UPGRADES = [
+  { id: "upgrade-xp-boost", name: "XP Boost", description: "Earn 2x XP from all games permanently!", icon: "Zap", price: 10, rarity: "epic" },
+  { id: "upgrade-coin-magnet", name: "Coin Magnet", description: "Earn +25% coins from boss battles!", icon: "Coins", price: 8, rarity: "rare" },
+  { id: "upgrade-extra-time", name: "Time Extender", description: "+10 seconds on all timed games!", icon: "Shield", price: 5, rarity: "uncommon" },
+  { id: "upgrade-golden-profile", name: "Golden Profile", description: "Your profile shines with a golden border!", icon: "Crown", price: 15, rarity: "legendary" },
+  { id: "upgrade-star-trail", name: "Star Trail", description: "Leave sparkling stars behind your cursor!", icon: "Sparkles", price: 6, rarity: "rare" },
+  { id: "upgrade-boss-insight", name: "Boss Insight", description: "See a hint during boss battles!", icon: "Atom", price: 12, rarity: "epic" },
+];
 
 export default function ShopPage() {
   const { user } = useAuth();
@@ -78,10 +87,27 @@ export default function ShopPage() {
     selectedCategory === "All" || item.category === selectedCategory
   );
 
+  const buyUpgradeMutation = useMutation({
+    mutationFn: async ({ upgradeId }: { upgradeId: string }) => {
+      const res = await apiRequest("POST", "/api/shop/buy-upgrade", { upgradeId });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({ title: "Upgrade unlocked!", description: "Your new upgrade is now active!" });
+    },
+    onError: (err: any) => {
+      toast({ title: "Can't buy", description: err.message || "Something went wrong", variant: "destructive" });
+    },
+  });
+
   const userInventory = (user as any)?.inventory || [];
   const userCoins = (user as any)?.coins || 0;
+  const userGems = (user as any)?.gems || 0;
   const userLevel = (user as any)?.level || 1;
   const userAvatarId = (user as any)?.avatarId || "scientist";
+
+  const showUpgrades = selectedCategory === "All" || selectedCategory === "upgrade";
 
   return (
     <div className="min-h-screen max-w-6xl mx-auto px-4 py-8">
@@ -94,9 +120,12 @@ export default function ShopPage() {
             Spend your hard-earned coins on cool stuff!
           </p>
         </div>
-        <div className="flex gap-3 self-start md:self-auto">
+        <div className="flex gap-3 self-start md:self-auto flex-wrap">
           <Badge variant="secondary" className="text-lg font-bold px-4 py-2 gap-2">
             <Coins className="w-5 h-5 text-yellow-500" /> {userCoins.toLocaleString()} Coins
+          </Badge>
+          <Badge variant="secondary" className="text-lg font-bold px-4 py-2 gap-2 bg-purple-500/10 border-purple-500/30">
+            <Diamond className="w-5 h-5 text-purple-400" /> {userGems.toLocaleString()} Gems
           </Badge>
           <Badge variant="outline" className="text-sm font-bold px-3 py-2 gap-1.5">
             <Star className="w-4 h-4 text-purple-500" /> Lv.{userLevel}
@@ -216,6 +245,73 @@ export default function ShopPage() {
               </motion.div>
             );
           })}
+        </div>
+      )}
+
+      {showUpgrades && (
+        <div className="mt-8">
+          <h2 className="text-2xl font-black flex items-center gap-2 mb-4">
+            <Diamond className="w-6 h-6 text-purple-400" /> Gem Upgrades
+          </h2>
+          <p className="text-sm text-muted-foreground mb-4 font-medium">
+            Spend gems earned from boosting community packs on powerful upgrades!
+          </p>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {GEM_UPGRADES.map((upgrade, i) => {
+              const owned = userInventory.includes(upgrade.id);
+              const canAfford = userGems >= upgrade.price;
+              const IconComp = ICON_MAP[upgrade.icon] || Star;
+
+              return (
+                <motion.div
+                  key={upgrade.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: i * 0.05 }}
+                >
+                  <Card className={`p-5 border-purple-500/20 bg-gradient-to-br from-purple-500/5 to-pink-500/5 ${owned ? "opacity-75" : ""}`} data-testid={`card-upgrade-${upgrade.id}`}>
+                    <div className="flex items-center justify-between mb-3">
+                      <Badge className={`text-[10px] font-bold border ${RARITY_COLORS[upgrade.rarity]}`}>
+                        {upgrade.rarity.toUpperCase()}
+                      </Badge>
+                      <Badge variant="outline" className="text-xs font-semibold text-purple-400 border-purple-500/30">
+                        Upgrade
+                      </Badge>
+                    </div>
+
+                    <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center mx-auto mb-3">
+                      <IconComp className="w-8 h-8 text-purple-400" />
+                    </div>
+
+                    <h3 className="font-bold text-center">{upgrade.name}</h3>
+                    <p className="text-xs text-muted-foreground text-center mt-1 mb-3">{upgrade.description}</p>
+
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-1 font-bold text-purple-500">
+                        <Diamond className="w-4 h-4" /> {upgrade.price}
+                      </span>
+
+                      {owned ? (
+                        <Badge variant="secondary" className="font-bold gap-1">
+                          <Check className="w-3 h-3" /> Owned
+                        </Badge>
+                      ) : (
+                        <Button
+                          size="sm"
+                          className="font-bold bg-gradient-to-r from-purple-500 to-pink-500 border-0 text-white hover:opacity-90"
+                          disabled={!canAfford || buyUpgradeMutation.isPending}
+                          onClick={() => buyUpgradeMutation.mutate({ upgradeId: upgrade.id })}
+                          data-testid={`button-buy-upgrade-${upgrade.id}`}
+                        >
+                          {buyUpgradeMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : "Buy"}
+                        </Button>
+                      )}
+                    </div>
+                  </Card>
+                </motion.div>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

@@ -260,7 +260,7 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
       const allowedFields = [
-        "avatarId", "isMuted", "badges", "equippedTheme", "bossesDefeated", "yearLevel", "coins", "xp", "level",
+        "avatarId", "isMuted", "badges", "equippedTheme", "bossesDefeated", "yearLevel", "coins", "gems", "xp", "level",
         "gameScores", "totalGamesPlayed", "currentStreak", "longestStreak", "lastPlayDate"
       ];
       const safeUpdates: Record<string, any> = {};
@@ -614,6 +614,202 @@ export async function registerRoutes(
         broadcastLobby();
       }
     });
+  });
+
+  const GEM_UPGRADE_CATALOG: Record<string, number> = {
+    "upgrade-xp-boost": 10,
+    "upgrade-coin-magnet": 8,
+    "upgrade-extra-time": 5,
+    "upgrade-golden-profile": 15,
+    "upgrade-star-trail": 6,
+    "upgrade-boss-insight": 12,
+  };
+
+  app.post("/api/shop/buy-upgrade", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { upgradeId } = req.body;
+      if (!upgradeId) return res.status(400).json({ message: "Missing upgrade ID" });
+      const price = GEM_UPGRADE_CATALOG[upgradeId];
+      if (price === undefined) return res.status(400).json({ message: "Unknown upgrade" });
+      const user = req.user!;
+      const userGems = (user as any).gems || 0;
+      if (userGems < price) return res.status(400).json({ message: "Not enough gems!" });
+      const inventory = user.inventory || [];
+      if (inventory.includes(upgradeId)) return res.status(400).json({ message: "Already owned!" });
+      const newInventory = [...inventory, upgradeId];
+      const newGems = userGems - price;
+      await storage.updateUser(user.id, { inventory: newInventory, gems: newGems } as any);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to buy upgrade" });
+    }
+  });
+
+  app.get("/api/community/packs", async (_req, res) => {
+    try {
+      const packs = await storage.getCommunityPacks();
+      res.json(packs);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get community packs" });
+    }
+  });
+
+  app.get("/api/community/packs/:id", async (req, res) => {
+    try {
+      const pack = await storage.getCommunityPack(Number(req.params.id));
+      if (!pack) return res.status(404).json({ message: "Pack not found" });
+      const questions = await storage.getPackQuestions(pack.id);
+      res.json({ ...pack, questions });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get pack" });
+    }
+  });
+
+  app.get("/api/community/my-packs", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const packs = await storage.getPacksByCreator(req.user!.id);
+      res.json(packs);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get your packs" });
+    }
+  });
+
+  app.post("/api/community/packs", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { title, description, gameMode, yearLevel, questions } = req.body;
+      if (!title || !description || !questions || !Array.isArray(questions) || questions.length < 3) {
+        return res.status(400).json({ message: "Need a title, description, and at least 3 questions" });
+      }
+      if (questions.length > 20) {
+        return res.status(400).json({ message: "Maximum 20 questions per pack" });
+      }
+      for (const q of questions) {
+        if (!q.question || !q.options || q.options.length !== 4 || q.correctIndex === undefined) {
+          return res.status(400).json({ message: "Each question needs text, 4 options, and a correct answer" });
+        }
+      }
+
+      const pack = await storage.createCommunityPack({
+        creatorId: req.user!.id,
+        creatorName: req.user!.username,
+        title,
+        description,
+        gameMode: gameMode || "speed_quiz",
+        yearLevel: yearLevel || 7,
+        likes: 0,
+        boosts: 0,
+        plays: 0,
+        createdAt: new Date().toISOString(),
+      });
+
+      for (const q of questions) {
+        await storage.createPackQuestion({
+          packId: pack.id,
+          question: q.question,
+          options: q.options,
+          correctIndex: q.correctIndex,
+          explanation: q.explanation || null,
+        });
+      }
+
+      res.json(pack);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create pack" });
+    }
+  });
+
+  app.delete("/api/community/packs/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const deleted = await storage.deleteCommunityPack(Number(req.params.id), req.user!.id);
+      if (!deleted) return res.status(404).json({ message: "Pack not found or not yours" });
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete pack" });
+    }
+  });
+
+  app.post("/api/community/packs/:id/play", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const packId = Number(req.params.id);
+      const pack = await storage.getCommunityPack(packId);
+      if (!pack) return res.status(404).json({ message: "Pack not found" });
+
+      await storage.incrementPackPlays(packId);
+
+      const xpReward = 25;
+      const user = req.user!;
+      const newXP = user.xp + xpReward;
+      const newLevel = computeLevel(newXP);
+      await storage.updateUser(user.id, { xp: newXP, level: newLevel } as any);
+
+      res.json({ xpEarned: xpReward });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to record play" });
+    }
+  });
+
+  app.post("/api/community/packs/:id/react", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const packId = Number(req.params.id);
+      const { type } = req.body;
+      if (!type || !["like", "boost"].includes(type)) {
+        return res.status(400).json({ message: "Invalid reaction type" });
+      }
+
+      const pack = await storage.getCommunityPack(packId);
+      if (!pack) return res.status(404).json({ message: "Pack not found" });
+      if (pack.creatorId === req.user!.id) {
+        return res.status(400).json({ message: "You can't react to your own pack" });
+      }
+
+      const existing = await storage.getReaction(req.user!.id, packId, type);
+      if (existing) {
+        await storage.removeReaction(req.user!.id, packId, type);
+        if (type === "like") {
+          const creator = await storage.getUser(pack.creatorId);
+          if (creator && creator.coins > 0) {
+            await storage.updateUser(pack.creatorId, { coins: creator.coins - 5 } as any);
+          }
+        } else if (type === "boost") {
+          const creator = await storage.getUser(pack.creatorId);
+          if (creator && creator.gems > 0) {
+            await storage.updateUser(pack.creatorId, { gems: creator.gems - 1 } as any);
+          }
+        }
+        res.json({ action: "removed", type });
+      } else {
+        await storage.addReaction(req.user!.id, packId, type);
+        const creator = await storage.getUser(pack.creatorId);
+        if (creator) {
+          if (type === "like") {
+            await storage.updateUser(pack.creatorId, { coins: creator.coins + 5 } as any);
+          } else if (type === "boost") {
+            await storage.updateUser(pack.creatorId, { gems: (creator.gems || 0) + 1 } as any);
+          }
+        }
+        res.json({ action: "added", type });
+      }
+    } catch (error) {
+      res.status(500).json({ message: "Failed to react" });
+    }
+  });
+
+  app.get("/api/community/packs/:id/reactions", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const packId = Number(req.params.id);
+      const liked = await storage.getReaction(req.user!.id, packId, "like");
+      const boosted = await storage.getReaction(req.user!.id, packId, "boost");
+      res.json({ liked: !!liked, boosted: !!boosted });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get reactions" });
+    }
   });
 
   return httpServer;

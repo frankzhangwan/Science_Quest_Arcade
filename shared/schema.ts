@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, boolean, timestamp, jsonb, serial } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, boolean, timestamp, jsonb, serial, uniqueIndex } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -10,6 +10,7 @@ export const users = pgTable("users", {
   avatarId: text("avatar_id").notNull().default("astronaut"),
   xp: integer("xp").notNull().default(0),
   coins: integer("coins").notNull().default(0),
+  gems: integer("gems").notNull().default(0),
   level: integer("level").notNull().default(1),
   currentStreak: integer("current_streak").notNull().default(0),
   longestStreak: integer("longest_streak").notNull().default(0),
@@ -133,3 +134,43 @@ export interface AvatarInfo {
   icon: string;
   requiredLevel: number;
 }
+
+export const communityPacks = pgTable("community_packs", {
+  id: serial("id").primaryKey(),
+  creatorId: integer("creator_id").notNull(),
+  creatorName: text("creator_name").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  gameMode: text("game_mode").notNull().default("speed_quiz"),
+  yearLevel: integer("year_level").notNull().default(7),
+  likes: integer("likes").notNull().default(0),
+  boosts: integer("boosts").notNull().default(0),
+  plays: integer("plays").notNull().default(0),
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertCommunityPackSchema = createInsertSchema(communityPacks).omit({ id: true });
+export type InsertCommunityPack = z.infer<typeof insertCommunityPackSchema>;
+export type CommunityPack = typeof communityPacks.$inferSelect;
+
+export const communityQuestions = pgTable("community_questions", {
+  id: serial("id").primaryKey(),
+  packId: integer("pack_id").notNull(),
+  question: text("question").notNull(),
+  options: text("options").array().notNull(),
+  correctIndex: integer("correct_index").notNull(),
+  explanation: text("explanation"),
+});
+
+export const insertCommunityQuestionSchema = createInsertSchema(communityQuestions).omit({ id: true });
+export type InsertCommunityQuestion = z.infer<typeof insertCommunityQuestionSchema>;
+export type CommunityQuestion = typeof communityQuestions.$inferSelect;
+
+export const communityReactions = pgTable("community_reactions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  packId: integer("pack_id").notNull(),
+  type: text("type").notNull(),
+});
+
+export type CommunityReaction = typeof communityReactions.$inferSelect;

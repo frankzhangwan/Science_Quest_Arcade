@@ -7,6 +7,7 @@ interface LocalProgress {
   avatarId: string;
   xp: number;
   coins: number;
+  gems: number;
   level: number;
   currentStreak: number;
   longestStreak: number;
@@ -24,6 +25,7 @@ const DEFAULT_PROGRESS: LocalProgress = {
   avatarId: "astronaut",
   xp: 0,
   coins: 0,
+  gems: 0,
   level: 1,
   currentStreak: 0,
   longestStreak: 0,
@@ -59,6 +61,7 @@ export function useLocalProgress() {
       avatarId: user.avatarId,
       xp: user.xp,
       coins: user.coins,
+      gems: (user as any).gems ?? 0,
       level: user.level,
       currentStreak: user.currentStreak,
       longestStreak: user.longestStreak,

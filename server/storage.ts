@@ -1,6 +1,6 @@
-import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, users, dailyChallenges, shopItems } from "@shared/schema";
+import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and, sql } from "drizzle-orm";
 import pg from "pg";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
@@ -22,6 +22,17 @@ export interface IStorage {
   createDailyChallenge(challenge: InsertDailyChallenge): Promise<DailyChallenge>;
   getShopItems(): Promise<ShopItem[]>;
   getLeaderboard(limit?: number): Promise<User[]>;
+  getCommunityPacks(): Promise<CommunityPack[]>;
+  getCommunityPack(id: number): Promise<CommunityPack | undefined>;
+  getPacksByCreator(creatorId: number): Promise<CommunityPack[]>;
+  createCommunityPack(pack: InsertCommunityPack): Promise<CommunityPack>;
+  deleteCommunityPack(id: number, creatorId: number): Promise<boolean>;
+  getPackQuestions(packId: number): Promise<CommunityQuestion[]>;
+  createPackQuestion(question: InsertCommunityQuestion): Promise<CommunityQuestion>;
+  getReaction(userId: number, packId: number, type: string): Promise<CommunityReaction | undefined>;
+  addReaction(userId: number, packId: number, type: string): Promise<void>;
+  removeReaction(userId: number, packId: number, type: string): Promise<void>;
+  incrementPackPlays(packId: number): Promise<void>;
   sessionStore: session.Store;
 }
 
@@ -68,6 +79,73 @@ export class DatabaseStorage implements IStorage {
 
   async getLeaderboard(limit = 50): Promise<User[]> {
     return db.select().from(users).orderBy(desc(users.xp)).limit(limit);
+  }
+
+  async getCommunityPacks(): Promise<CommunityPack[]> {
+    return db.select().from(communityPacks).orderBy(desc(communityPacks.plays));
+  }
+
+  async getCommunityPack(id: number): Promise<CommunityPack | undefined> {
+    const [pack] = await db.select().from(communityPacks).where(eq(communityPacks.id, id));
+    return pack;
+  }
+
+  async getPacksByCreator(creatorId: number): Promise<CommunityPack[]> {
+    return db.select().from(communityPacks).where(eq(communityPacks.creatorId, creatorId)).orderBy(desc(communityPacks.createdAt));
+  }
+
+  async createCommunityPack(pack: InsertCommunityPack): Promise<CommunityPack> {
+    const [created] = await db.insert(communityPacks).values(pack).returning();
+    return created;
+  }
+
+  async deleteCommunityPack(id: number, creatorId: number): Promise<boolean> {
+    const [pack] = await db.select().from(communityPacks).where(and(eq(communityPacks.id, id), eq(communityPacks.creatorId, creatorId)));
+    if (!pack) return false;
+    await db.delete(communityQuestions).where(eq(communityQuestions.packId, id));
+    await db.delete(communityReactions).where(eq(communityReactions.packId, id));
+    await db.delete(communityPacks).where(eq(communityPacks.id, id));
+    return true;
+  }
+
+  async getPackQuestions(packId: number): Promise<CommunityQuestion[]> {
+    return db.select().from(communityQuestions).where(eq(communityQuestions.packId, packId));
+  }
+
+  async createPackQuestion(question: InsertCommunityQuestion): Promise<CommunityQuestion> {
+    const [created] = await db.insert(communityQuestions).values(question).returning();
+    return created;
+  }
+
+  async getReaction(userId: number, packId: number, type: string): Promise<CommunityReaction | undefined> {
+    const [reaction] = await db.select().from(communityReactions).where(
+      and(eq(communityReactions.userId, userId), eq(communityReactions.packId, packId), eq(communityReactions.type, type))
+    );
+    return reaction;
+  }
+
+  async addReaction(userId: number, packId: number, type: string): Promise<void> {
+    await db.insert(communityReactions).values({ userId, packId, type });
+    if (type === "like") {
+      await db.update(communityPacks).set({ likes: sql`${communityPacks.likes} + 1` }).where(eq(communityPacks.id, packId));
+    } else if (type === "boost") {
+      await db.update(communityPacks).set({ boosts: sql`${communityPacks.boosts} + 1` }).where(eq(communityPacks.id, packId));
+    }
+  }
+
+  async removeReaction(userId: number, packId: number, type: string): Promise<void> {
+    await db.delete(communityReactions).where(
+      and(eq(communityReactions.userId, userId), eq(communityReactions.packId, packId), eq(communityReactions.type, type))
+    );
+    if (type === "like") {
+      await db.update(communityPacks).set({ likes: sql`GREATEST(${communityPacks.likes} - 1, 0)` }).where(eq(communityPacks.id, packId));
+    } else if (type === "boost") {
+      await db.update(communityPacks).set({ boosts: sql`GREATEST(${communityPacks.boosts} - 1, 0)` }).where(eq(communityPacks.id, packId));
+    }
+  }
+
+  async incrementPackPlays(packId: number): Promise<void> {
+    await db.update(communityPacks).set({ plays: sql`${communityPacks.plays} + 1` }).where(eq(communityPacks.id, packId));
   }
 }
 

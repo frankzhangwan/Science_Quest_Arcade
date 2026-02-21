@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Home, Gamepad2, FlaskConical, Swords, User, BookOpen, ShieldCheck,
-  Volume2, VolumeX, Menu, X, LogOut, Users, ShoppingBag, Trophy, Coins
+  Volume2, VolumeX, Menu, X, LogOut, Users, ShoppingBag, Trophy, Coins, Globe, Sparkles
 } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { path: "/lobby", label: "Multiplayer", icon: Users },
   { path: "/lab", label: "Lab", icon: FlaskConical },
   { path: "/bosses", label: "Bosses", icon: Swords },
+  { path: "/community", label: "Community", icon: Globe },
   { path: "/shop", label: "Shop", icon: ShoppingBag },
   { path: "/leaderboard", label: "Ranks", icon: Trophy },
   { path: "/profile", label: "Profile", icon: User },
@@ -30,6 +31,7 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
   const { user, logoutMutation } = useAuth();
 
   const userCoins = (user as any)?.coins || 0;
+  const userGems = (user as any)?.gems || 0;
 
   return (
     <nav className="sticky top-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
@@ -72,9 +74,14 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
 
           <div className="flex items-center gap-2">
             {user && (
-              <Badge variant="secondary" className="font-bold text-xs gap-1 px-2 py-1" data-testid="text-coins">
-                <Coins className="w-3.5 h-3.5 text-yellow-500" /> {userCoins.toLocaleString()}
-              </Badge>
+              <div className="flex items-center gap-1.5">
+                <Badge variant="secondary" className="font-bold text-xs gap-1 px-2 py-1" data-testid="text-coins">
+                  <Coins className="w-3.5 h-3.5 text-yellow-500" /> {userCoins.toLocaleString()}
+                </Badge>
+                <Badge variant="secondary" className="font-bold text-xs gap-1 px-2 py-1" data-testid="text-gems">
+                  <Sparkles className="w-3.5 h-3.5 text-purple-400" /> {userGems.toLocaleString()}
+                </Badge>
+              </div>
             )}
             {user && (
               <span className="hidden sm:block text-xs font-bold text-muted-foreground" data-testid="text-username">

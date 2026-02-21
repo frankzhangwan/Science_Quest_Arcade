@@ -4,6 +4,7 @@
 A fun, colorful educational arcade website for kids ages 9-13 that combines science learning with exciting video game modes. Built with React, Express, and PostgreSQL.
 
 ## Recent Changes
+- **Feb 21, 2026 (v6)**: Community Hub feature - browse/create/play community question packs, like/boost reactions, gems currency (earned from boosts, spent on upgrades in shop), gem upgrades section in shop (6 upgrades), server-side upgrade catalog validation, ownership-first delete for packs.
 - **Feb 21, 2026 (v5)**: Fixed Lab Rat badge (now tracks experiment completion via API, awards on all 6 done), fixed game badges awarded server-side (first-quest at 100+, game-specific at 200+), added Year Level system (Y5-Y9) with age-appropriate questions for speed quiz and all 6 bosses. Year level selector on Profile page.
 - **Feb 21, 2026 (v4)**: Boss battles overhaul - 6 bosses (3 new: Professor Meltdown, Gravity King, Plague Lord), mutation system (2 mutation levels per boss), individual boss badges (18 total), fixed badge awarding on boss defeat, fixed game badges to award at score >= 200 with clear requirements.
 - **Feb 21, 2026 (v3)**: Added shop categories (decorations, mouse followers, badge styles), level-locked items, leaderboard rank on profile, fixed daily challenges to fetch from API with completion tracking.
@@ -28,6 +29,7 @@ client/src/
     BossesPage.tsx     - 3 science-themed boss battles
     ProfilePage.tsx    - XP/badges/avatars/streaks
     TeacherPage.tsx    - Printable progress reports
+    CommunityPage.tsx  - Browse/create/play community question packs
     SafetyPage.tsx     - Privacy and accessibility info
   components/
     Navbar.tsx         - Navigation with mute toggle
@@ -49,8 +51,10 @@ server/
 - 17 collectible badges
 - 8 unlockable avatars + 8 shop avatars
 - XP/level progression system
-- Coins/XP economy with shop (38 items across 7 categories)
-- Shop categories: Avatars, Decorations, Mouse Followers, Badge Styles, Themes, Power-ups, Titles
+- Coins/XP economy with shop (38 items across 8 categories)
+- Shop categories: Avatars, Decorations, Mouse Followers, Badge Styles, Themes, Power-ups, Titles, Gem Upgrades
+- Gems currency earned from boosting community packs
+- Community Hub: create/browse/play question packs, like/boost reactions
 - Level-locked shop items (requiredLevel field)
 - Daily challenge system (API-backed with completion tracking)
 - Leaderboard with rank shown on profile
