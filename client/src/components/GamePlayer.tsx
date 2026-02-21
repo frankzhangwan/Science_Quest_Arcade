@@ -859,6 +859,9 @@ function LauncherGame({ onScore, onEnd, score }: MiniGameProps) {
   const [targets, setTargets] = useState<{ x: number; y: number; hit: boolean }[]>([]);
   const [projectile, setProjectile] = useState<{ x: number; y: number; vx: number; vy: number } | null>(null);
   const animRef = useRef<number>();
+  const scoreRef = useRef(score);
+  const endedRef = useRef(false);
+  scoreRef.current = score;
 
   useEffect(() => {
     resetTargets();
@@ -958,20 +961,31 @@ function LauncherGame({ onScore, onEnd, score }: MiniGameProps) {
     return () => clearInterval(interval);
   }, [projectile]);
 
+  const allTargetsHit = targets.length > 0 && targets.every((t) => t.hit);
+
+  useEffect(() => {
+    if (allTargetsHit && shots > 0 && !endedRef.current) {
+      endedRef.current = true;
+      const bonus = shots * 15;
+      onScore(bonus);
+      setTimeout(() => {
+        onEnd(scoreRef.current + bonus);
+      }, 1500);
+    }
+  }, [allTargetsHit, shots]);
+
   const launch = () => {
-    if (shots <= 0) { onEnd(score); return; }
+    if (shots <= 0 || allTargetsHit || endedRef.current) { if (!endedRef.current) { endedRef.current = true; onEnd(scoreRef.current); } return; }
     const rad = angle * Math.PI / 180;
     const speed = power / 8;
     setProjectile({ x: 50, y: 340, vx: Math.cos(rad) * speed, vy: -Math.sin(rad) * speed });
     setShots((s) => {
       const newS = s - 1;
-      if (newS <= 0 && targets.every((t) => !t.hit || t.hit)) {
+      if (newS <= 0) {
         setTimeout(() => {
-          if (targets.filter((t) => t.hit).length === targets.length) {
-            resetTargets();
-            setShots(5);
-          } else {
-            onEnd(score);
+          if (!endedRef.current) {
+            endedRef.current = true;
+            onEnd(scoreRef.current);
           }
         }, 2000);
       }
@@ -987,6 +1001,13 @@ function LauncherGame({ onScore, onEnd, score }: MiniGameProps) {
           Targets: {targets.filter((t) => t.hit).length}/{targets.length}
         </Badge>
       </div>
+      {allTargetsHit && shots > 0 && (
+        <div className="text-center mb-3 p-2 rounded-lg bg-green-500/20 border border-green-500/30">
+          <p className="text-green-600 dark:text-green-400 font-black text-lg">
+            All targets hit! +{shots * 15} bonus points for {shots} extra shot{shots > 1 ? "s" : ""}!
+          </p>
+        </div>
+      )}
       <canvas ref={canvasRef} width={600} height={400} className="rounded-xl border-2 border-border w-full" data-testid="launcher-canvas" />
       <div className="grid grid-cols-2 gap-4 mt-4">
         <div>
@@ -998,7 +1019,7 @@ function LauncherGame({ onScore, onEnd, score }: MiniGameProps) {
           <input type="range" min={10} max={100} value={power} onChange={(e) => setPower(+e.target.value)} className="w-full" data-testid="slider-power" />
         </div>
       </div>
-      <Button onClick={launch} className="w-full mt-3 font-bold" disabled={shots <= 0} data-testid="button-launch">
+      <Button onClick={launch} className="w-full mt-3 font-bold" disabled={shots <= 0 || allTargetsHit} data-testid="button-launch">
         Launch!
       </Button>
     </div>

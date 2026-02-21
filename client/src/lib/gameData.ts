@@ -371,6 +371,17 @@ export const AVATARS: AvatarInfo[] = [
   { id: "scientist", name: "Scientist", icon: "FlaskConical", requiredLevel: 1 },
 ];
 
+export const SHOP_AVATARS: { id: string; name: string; icon: string }[] = [
+  { id: "avatar-robot", name: "Robot", icon: "Bot" },
+  { id: "avatar-alien", name: "Alien Explorer", icon: "Sparkles" },
+  { id: "avatar-ninja", name: "Ninja Scientist", icon: "Swords" },
+  { id: "avatar-wizard", name: "Science Wizard", icon: "Wand2" },
+  { id: "avatar-dragon", name: "Lab Dragon", icon: "Flame" },
+  { id: "avatar-phoenix", name: "Phoenix", icon: "Bird" },
+  { id: "avatar-crystal", name: "Crystal Guardian", icon: "Diamond" },
+  { id: "avatar-galaxy", name: "Galaxy Explorer", icon: "Star" },
+];
+
 export function getXPForLevel(level: number): number {
   return level * 100 + (level - 1) * 50;
 }

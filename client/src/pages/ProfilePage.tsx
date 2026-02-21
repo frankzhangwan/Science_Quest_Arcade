@@ -8,11 +8,12 @@ import {
   Dna, Clock, Atom, TreePine, Puzzle, CloudLightning, Shield,
   Microscope, GraduationCap
 } from "lucide-react";
-import { BADGES, AVATARS, getXPForLevel } from "@/lib/gameData";
+import { BADGES, AVATARS, SHOP_AVATARS, getXPForLevel } from "@/lib/gameData";
 import { motion } from "framer-motion";
+import { Diamond } from "lucide-react";
 
 const AVATAR_ICONS: Record<string, any> = {
-  Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Flame, Bird,
+  Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond, Star,
 };
 
 const BADGE_ICONS: Record<string, any> = {
@@ -30,12 +31,13 @@ interface ProfilePageProps {
   badges: string[];
   totalGamesPlayed: number;
   gameScores: Record<string, number>;
+  inventory: string[];
   onSetAvatar: (avatarId: string) => void;
 }
 
 export default function ProfilePage({
   nickname, avatarId, xp, level, currentStreak, longestStreak,
-  badges, totalGamesPlayed, gameScores, onSetAvatar,
+  badges, totalGamesPlayed, gameScores, inventory, onSetAvatar,
 }: ProfilePageProps) {
 
   const xpForCurrentLevel = getXPForLevel(level);
@@ -45,7 +47,7 @@ export default function ProfilePage({
   }
   const progressPercent = Math.min(100, (xpIntoLevel / xpForCurrentLevel) * 100);
 
-  const currentAvatarIcon = AVATARS.find((a) => a.id === avatarId);
+  const currentAvatarIcon = AVATARS.find((a) => a.id === avatarId) || SHOP_AVATARS.find((a) => a.id === avatarId);
   const AvatarIcon = currentAvatarIcon ? (AVATAR_ICONS[currentAvatarIcon.icon] || User) : User;
 
   return (
@@ -187,6 +189,32 @@ export default function ProfilePage({
                 <p className="text-sm font-bold">{avatar.name}</p>
                 <p className="text-[10px] text-muted-foreground font-medium">
                   {isUnlocked ? (isActive ? "Active" : "Click to use") : `Level ${avatar.requiredLevel}`}
+                </p>
+              </Card>
+            );
+          })}
+          {SHOP_AVATARS.map((avatar) => {
+            const IconComp = AVATAR_ICONS[avatar.icon] || User;
+            const isOwned = inventory.includes(avatar.id);
+            const isActive = avatarId === avatar.id;
+
+            return (
+              <Card
+                key={avatar.id}
+                className={`p-4 border-border text-center cursor-pointer ${isActive ? "ring-2 ring-purple-500" : ""} ${
+                  isOwned ? "hover-elevate" : "opacity-40"
+                }`}
+                onClick={() => isOwned && onSetAvatar(avatar.id)}
+                data-testid={`avatar-${avatar.id}`}
+              >
+                <div className={`w-14 h-14 rounded-full mx-auto mb-2 flex items-center justify-center ${
+                  isActive ? "bg-gradient-to-br from-purple-500 to-blue-500" : "bg-muted"
+                }`}>
+                  <IconComp className={`w-7 h-7 ${isActive ? "text-white" : "text-muted-foreground"}`} />
+                </div>
+                <p className="text-sm font-bold">{avatar.name}</p>
+                <p className="text-[10px] text-muted-foreground font-medium">
+                  {isOwned ? (isActive ? "Active" : "Click to use") : "Shop item"}
                 </p>
               </Card>
             );

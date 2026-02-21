@@ -80,6 +80,7 @@ function Router() {
             badges={progress.badges}
             totalGamesPlayed={progress.totalGamesPlayed}
             gameScores={progress.gameScores}
+            inventory={(user as any)?.inventory || []}
             onSetAvatar={setAvatar}
           />
         </Route>

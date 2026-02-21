@@ -12,6 +12,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { motion } from "framer-motion";
 import type { ShopItem } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
 
 const ICON_MAP: Record<string, any> = {
   Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond, Star, Crown,
@@ -37,6 +38,8 @@ export default function ShopPage() {
     queryKey: ["/api/shop"],
   });
 
+  const { toast } = useToast();
+
   const buyMutation = useMutation({
     mutationFn: async (itemId: string) => {
       const res = await apiRequest("POST", "/api/shop/buy", { itemId });
@@ -44,6 +47,18 @@ export default function ShopPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({ title: "Purchased!", description: "Item added to your collection." });
+    },
+  });
+
+  const equipMutation = useMutation({
+    mutationFn: async (avatarId: string) => {
+      const res = await apiRequest("PATCH", "/api/user/progress", { avatarId });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({ title: "Equipped!", description: "Your new avatar is now active." });
     },
   });
 
@@ -53,6 +68,7 @@ export default function ShopPage() {
 
   const userInventory = (user as any)?.inventory || [];
   const userCoins = (user as any)?.coins || 0;
+  const userAvatarId = (user as any)?.avatarId || "scientist";
 
   return (
     <div className="min-h-screen max-w-6xl mx-auto px-4 py-8">
@@ -126,9 +142,28 @@ export default function ShopPage() {
                     </span>
 
                     {owned ? (
-                      <Badge variant="secondary" className="font-bold gap-1">
-                        <Check className="w-3 h-3" /> Owned
-                      </Badge>
+                      item.category === "avatar" ? (
+                        userAvatarId === item.id ? (
+                          <Badge variant="default" className="font-bold gap-1 bg-green-600">
+                            <Check className="w-3 h-3" /> Equipped
+                          </Badge>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            className="font-bold"
+                            disabled={equipMutation.isPending}
+                            onClick={() => equipMutation.mutate(item.id)}
+                            data-testid={`button-equip-${item.id}`}
+                          >
+                            Equip
+                          </Button>
+                        )
+                      ) : (
+                        <Badge variant="secondary" className="font-bold gap-1">
+                          <Check className="w-3 h-3" /> Owned
+                        </Badge>
+                      )
                     ) : (
                       <Button
                         size="sm"
