@@ -1,0 +1,234 @@
+import { useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
+import {
+  User, Trophy, Star, Flame, Zap, Target, Calendar, Award,
+  Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Bird,
+  Dna, Clock, Atom, TreePine, Puzzle, CloudLightning, Shield,
+  Microscope, GraduationCap, Edit2, Check
+} from "lucide-react";
+import { BADGES, AVATARS, getXPForLevel } from "@/lib/gameData";
+import { motion } from "framer-motion";
+
+const AVATAR_ICONS: Record<string, any> = {
+  Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Flame, Bird,
+};
+
+const BADGE_ICONS: Record<string, any> = {
+  Star, Rocket, Dna, Zap, FlaskConical, Clock, Atom, TreePine, Puzzle,
+  CloudLightning, Shield, Microscope, Swords, Flame, Trophy, GraduationCap, Calendar,
+};
+
+interface ProfilePageProps {
+  nickname: string;
+  avatarId: string;
+  xp: number;
+  level: number;
+  currentStreak: number;
+  longestStreak: number;
+  badges: string[];
+  totalGamesPlayed: number;
+  gameScores: Record<string, number>;
+  onSetNickname: (name: string) => void;
+  onSetAvatar: (avatarId: string) => void;
+}
+
+export default function ProfilePage({
+  nickname, avatarId, xp, level, currentStreak, longestStreak,
+  badges, totalGamesPlayed, gameScores, onSetNickname, onSetAvatar,
+}: ProfilePageProps) {
+  const [editingName, setEditingName] = useState(false);
+  const [nameInput, setNameInput] = useState(nickname);
+
+  const xpForCurrentLevel = getXPForLevel(level);
+  let xpIntoLevel = xp;
+  for (let l = 1; l < level; l++) {
+    xpIntoLevel -= getXPForLevel(l);
+  }
+  const progressPercent = Math.min(100, (xpIntoLevel / xpForCurrentLevel) * 100);
+
+  const currentAvatarIcon = AVATARS.find((a) => a.id === avatarId);
+  const AvatarIcon = currentAvatarIcon ? (AVATAR_ICONS[currentAvatarIcon.icon] || User) : User;
+
+  return (
+    <div className="min-h-screen max-w-5xl mx-auto px-4 py-8">
+      <div className="mb-8">
+        <h1 className="text-3xl md:text-4xl font-black flex items-center gap-3">
+          <User className="w-8 h-8 text-purple-500" /> Player Profile
+        </h1>
+        <p className="text-muted-foreground font-medium mt-1">
+          Track your progress, badges, and achievements!
+        </p>
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-6">
+        <Card className="p-6 border-border lg:col-span-1">
+          <div className="text-center">
+            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center mx-auto mb-4">
+              <AvatarIcon className="w-12 h-12 text-white" />
+            </div>
+
+            {editingName ? (
+              <div className="flex items-center gap-2 justify-center mb-2">
+                <Input
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  className="max-w-[160px] text-center font-bold"
+                  maxLength={20}
+                  data-testid="input-nickname"
+                />
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => {
+                    if (nameInput.trim()) onSetNickname(nameInput.trim());
+                    setEditingName(false);
+                  }}
+                  data-testid="button-save-nickname"
+                >
+                  <Check className="w-4 h-4" />
+                </Button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 justify-center mb-2">
+                <h2 className="text-xl font-black">{nickname}</h2>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => setEditingName(true)}
+                  data-testid="button-edit-nickname"
+                >
+                  <Edit2 className="w-4 h-4" />
+                </Button>
+              </div>
+            )}
+
+            <Badge variant="default" className="mb-4 font-bold">
+              Level {level}
+            </Badge>
+
+            <div className="mt-4">
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <p className="text-xs font-semibold text-muted-foreground">XP Progress</p>
+                <p className="text-xs font-bold">{xpIntoLevel} / {xpForCurrentLevel}</p>
+              </div>
+              <Progress value={progressPercent} className="h-3" />
+              <p className="text-xs text-muted-foreground mt-1.5 font-medium">Total: {xp.toLocaleString()} XP</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-6 border-border lg:col-span-2">
+          <h3 className="font-bold mb-4 flex items-center gap-2">
+            <Target className="w-5 h-5 text-blue-500" /> Quick Stats
+          </h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="text-center p-3 rounded-md bg-muted/50">
+              <Zap className="w-6 h-6 mx-auto mb-1 text-purple-500" />
+              <p className="text-2xl font-black">{xp.toLocaleString()}</p>
+              <p className="text-[10px] text-muted-foreground font-semibold uppercase">Total XP</p>
+            </div>
+            <div className="text-center p-3 rounded-md bg-muted/50">
+              <Trophy className="w-6 h-6 mx-auto mb-1 text-yellow-500" />
+              <p className="text-2xl font-black">{badges.length}</p>
+              <p className="text-[10px] text-muted-foreground font-semibold uppercase">Badges</p>
+            </div>
+            <div className="text-center p-3 rounded-md bg-muted/50">
+              <Flame className="w-6 h-6 mx-auto mb-1 text-orange-500" />
+              <p className="text-2xl font-black">{currentStreak}</p>
+              <p className="text-[10px] text-muted-foreground font-semibold uppercase">Day Streak</p>
+            </div>
+            <div className="text-center p-3 rounded-md bg-muted/50">
+              <Star className="w-6 h-6 mx-auto mb-1 text-emerald-500" />
+              <p className="text-2xl font-black">{totalGamesPlayed}</p>
+              <p className="text-[10px] text-muted-foreground font-semibold uppercase">Games Played</p>
+            </div>
+          </div>
+
+          <div className="mt-4 p-3 rounded-md bg-muted/50">
+            <p className="text-xs font-semibold text-muted-foreground mb-1">Longest Streak</p>
+            <p className="text-lg font-black flex items-center gap-1.5">
+              <Flame className="w-5 h-5 text-orange-500" /> {longestStreak} days
+            </p>
+          </div>
+        </Card>
+      </div>
+
+      <div className="mt-8">
+        <h2 className="text-xl font-black mb-4 flex items-center gap-2">
+          <Award className="w-6 h-6 text-yellow-500" /> Badges ({badges.length}/{BADGES.length})
+        </h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          {BADGES.map((badge, i) => {
+            const earned = badges.includes(badge.id);
+            const IconComp = BADGE_ICONS[badge.icon] || Star;
+            return (
+              <motion.div
+                key={badge.id}
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: i * 0.03 }}
+              >
+                <Card className={`p-4 border-border ${earned ? "" : "opacity-40"}`} data-testid={`badge-${badge.id}`}>
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0 ${
+                        earned ? "" : "grayscale"
+                      }`}
+                      style={earned ? { backgroundColor: `${badge.color}20`, color: badge.color } : { backgroundColor: "var(--muted)" }}
+                    >
+                      <IconComp className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-sm truncate">{badge.name}</h4>
+                      <p className="text-[10px] text-muted-foreground font-medium truncate">
+                        {earned ? badge.description : badge.requirement}
+                      </p>
+                    </div>
+                  </div>
+                </Card>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mt-8">
+        <h2 className="text-xl font-black mb-4 flex items-center gap-2">
+          <Sparkles className="w-6 h-6 text-purple-500" /> Avatars
+        </h2>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {AVATARS.map((avatar) => {
+            const IconComp = AVATAR_ICONS[avatar.icon] || User;
+            const isUnlocked = level >= avatar.requiredLevel;
+            const isActive = avatarId === avatar.id;
+
+            return (
+              <Card
+                key={avatar.id}
+                className={`p-4 border-border text-center cursor-pointer ${isActive ? "ring-2 ring-purple-500" : ""} ${
+                  isUnlocked ? "hover-elevate" : "opacity-40"
+                }`}
+                onClick={() => isUnlocked && onSetAvatar(avatar.id)}
+                data-testid={`avatar-${avatar.id}`}
+              >
+                <div className={`w-14 h-14 rounded-full mx-auto mb-2 flex items-center justify-center ${
+                  isActive ? "bg-gradient-to-br from-purple-500 to-blue-500" : "bg-muted"
+                }`}>
+                  <IconComp className={`w-7 h-7 ${isActive ? "text-white" : "text-muted-foreground"}`} />
+                </div>
+                <p className="text-sm font-bold">{avatar.name}</p>
+                <p className="text-[10px] text-muted-foreground font-medium">
+                  {isUnlocked ? (isActive ? "Active" : "Click to use") : `Level ${avatar.requiredLevel}`}
+                </p>
+              </Card>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

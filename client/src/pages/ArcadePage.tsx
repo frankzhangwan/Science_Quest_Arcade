@@ -1,0 +1,257 @@
+import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Gamepad2, Star, Lock, Trophy, ArrowLeft, Zap, Target,
+  Rocket, Dna, FlaskConical, Clock, Atom, TreePine, Puzzle,
+  CloudLightning, Shield, Orbit, Sparkles, Pickaxe, Play, X
+} from "lucide-react";
+import { GAME_MODES } from "@/lib/gameData";
+import type { GameMode } from "@shared/schema";
+import { motion, AnimatePresence } from "framer-motion";
+import GamePlayer from "@/components/GamePlayer";
+
+const ICON_MAP: Record<string, any> = {
+  Rocket, Dna, Zap, FlaskConical, Clock, Atom, TreePine, Puzzle,
+  CloudLightning, Shield, Orbit, Sparkles, Pickaxe
+};
+
+const CATEGORIES = ["All", "Physics", "Biology", "Chemistry", "Earth Science", "History", "Engineering"];
+
+interface ArcadePageProps {
+  badges: string[];
+  onPlayGame: (gameId: string, score: number) => void;
+  onAddXP: (amount: number) => void;
+  onEarnBadge: (badgeId: string) => void;
+}
+
+export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge }: ArcadePageProps) {
+  const [location] = useLocation();
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedGame, setSelectedGame] = useState<GameMode | null>(null);
+  const [playingGame, setPlayingGame] = useState<GameMode | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.split("?")[1] || "");
+    const gameId = params.get("game");
+    if (gameId) {
+      const game = GAME_MODES.find((g) => g.id === gameId);
+      if (game) setSelectedGame(game);
+    }
+  }, [location]);
+
+  const filteredGames = GAME_MODES.filter((game) => {
+    if (selectedCategory !== "All" && game.category !== selectedCategory) return false;
+    if (game.isSecret && game.requiredBadges && badges.length < game.requiredBadges) return false;
+    return true;
+  });
+
+  const lockedSecrets = GAME_MODES.filter(
+    (g) => g.isSecret && g.requiredBadges && badges.length < g.requiredBadges
+  );
+
+  if (playingGame) {
+    return (
+      <GamePlayer
+        game={playingGame}
+        onBack={() => setPlayingGame(null)}
+        onComplete={(score) => {
+          onPlayGame(playingGame.id, score);
+          onAddXP(Math.floor(score / 10));
+          if (score >= 100) {
+            onEarnBadge("first-quest");
+          }
+          setPlayingGame(null);
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="min-h-screen max-w-6xl mx-auto px-4 py-8">
+      <AnimatePresence mode="wait">
+        {selectedGame ? (
+          <motion.div
+            key="detail"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+          >
+            <Button
+              variant="ghost"
+              onClick={() => setSelectedGame(null)}
+              className="gap-2 mb-4 font-semibold"
+              data-testid="button-back-arcade"
+            >
+              <ArrowLeft className="w-4 h-4" /> Back to Arcade
+            </Button>
+
+            <Card className={`p-8 bg-gradient-to-br ${selectedGame.gradient} text-white relative border-0`}>
+              <div className="absolute inset-0 bg-black/10 rounded-md" />
+              <div className="relative">
+                <Badge variant="secondary" className="mb-3 bg-white/20 text-white border-white/20 text-xs font-bold">
+                  {selectedGame.category}
+                </Badge>
+                <h1 className="text-3xl md:text-4xl font-black mb-3">{selectedGame.name}</h1>
+                <p className="text-lg text-white/90 mb-6 max-w-2xl">{selectedGame.description}</p>
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  className="gap-2 font-bold bg-white text-gray-900"
+                  onClick={() => setPlayingGame(selectedGame)}
+                  data-testid="button-start-game"
+                >
+                  <Play className="w-5 h-5" /> Start Playing
+                </Button>
+              </div>
+            </Card>
+
+            <div className="grid md:grid-cols-2 gap-4 mt-6">
+              <Card className="p-5 border-border">
+                <h3 className="font-bold text-sm uppercase text-muted-foreground mb-2 tracking-wider">How to Play</h3>
+                <p className="text-sm leading-relaxed">{selectedGame.howToPlay}</p>
+              </Card>
+              <Card className="p-5 border-border">
+                <h3 className="font-bold text-sm uppercase text-muted-foreground mb-2 tracking-wider">Science Concept</h3>
+                <p className="text-sm leading-relaxed">{selectedGame.scienceConcept}</p>
+              </Card>
+              <Card className="p-5 border-border">
+                <h3 className="font-bold text-sm uppercase text-muted-foreground mb-2 tracking-wider flex items-center gap-1.5">
+                  <Target className="w-4 h-4" /> Scoring
+                </h3>
+                <p className="text-sm leading-relaxed">{selectedGame.scoring}</p>
+              </Card>
+              <Card className="p-5 border-border">
+                <h3 className="font-bold text-sm uppercase text-muted-foreground mb-2 tracking-wider flex items-center gap-1.5">
+                  <Trophy className="w-4 h-4" /> Rewards
+                </h3>
+                <p className="text-sm leading-relaxed">{selectedGame.reward}</p>
+              </Card>
+              <Card className="p-5 border-border md:col-span-2">
+                <h3 className="font-bold text-sm uppercase text-muted-foreground mb-2 tracking-wider flex items-center gap-1.5">
+                  <Star className="w-4 h-4" /> Level Progression
+                </h3>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {selectedGame.levelProgression.split(" > ").map((lvl, i) => (
+                    <Badge key={i} variant="secondary" className="text-xs font-semibold">
+                      {i + 1}. {lvl}
+                    </Badge>
+                  ))}
+                </div>
+              </Card>
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div
+            key="list"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+          >
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+              <div>
+                <h1 className="text-3xl md:text-4xl font-black flex items-center gap-3">
+                  <Gamepad2 className="w-8 h-8 text-purple-500" /> Game Arcade
+                </h1>
+                <p className="text-muted-foreground font-medium mt-1">
+                  Choose a game mode and start your science adventure!
+                </p>
+              </div>
+              <Badge variant="secondary" className="text-sm font-bold self-start md:self-auto">
+                {filteredGames.length} Games Available
+              </Badge>
+            </div>
+
+            <div className="flex flex-wrap gap-2 mb-6">
+              {CATEGORIES.map((cat) => (
+                <Button
+                  key={cat}
+                  variant={selectedCategory === cat ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSelectedCategory(cat)}
+                  className="font-semibold text-xs"
+                  data-testid={`button-filter-${cat.toLowerCase().replace(" ", "-")}`}
+                >
+                  {cat}
+                </Button>
+              ))}
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredGames.map((game, i) => {
+                const IconComp = ICON_MAP[game.icon] || Gamepad2;
+                return (
+                  <motion.div
+                    key={game.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, delay: i * 0.05 }}
+                  >
+                    <Card
+                      className="p-5 border-border cursor-pointer hover-elevate group"
+                      onClick={() => setSelectedGame(game)}
+                      data-testid={`card-game-${game.id}`}
+                    >
+                      <div className="flex items-start gap-4">
+                        <div className={`w-14 h-14 rounded-md bg-gradient-to-br ${game.gradient} flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform`}>
+                          <IconComp className="w-7 h-7 text-white" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="font-bold">{game.name}</h3>
+                            {game.isSecret && (
+                              <Badge variant="destructive" className="text-[10px] font-bold">
+                                <Sparkles className="w-3 h-3 mr-0.5" /> SECRET
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground font-medium mt-0.5 line-clamp-2">
+                            {game.description}
+                          </p>
+                          <Badge variant="outline" className="mt-2 text-[10px] font-semibold">
+                            {game.category}
+                          </Badge>
+                        </div>
+                      </div>
+                    </Card>
+                  </motion.div>
+                );
+              })}
+            </div>
+
+            {lockedSecrets.length > 0 && (
+              <div className="mt-8">
+                <h2 className="text-xl font-black mb-4 flex items-center gap-2">
+                  <Lock className="w-5 h-5 text-muted-foreground" /> Locked Secret Modes
+                </h2>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {lockedSecrets.map((game) => (
+                    <Card key={game.id} className="p-5 border-border opacity-60">
+                      <div className="flex items-start gap-4">
+                        <div className="w-14 h-14 rounded-md bg-muted flex items-center justify-center flex-shrink-0">
+                          <Lock className="w-7 h-7 text-muted-foreground" />
+                        </div>
+                        <div>
+                          <h3 className="font-bold">???</h3>
+                          <p className="text-xs text-muted-foreground font-medium mt-0.5">
+                            Earn {game.requiredBadges} badges to unlock this secret mode!
+                          </p>
+                          <Badge variant="outline" className="mt-2 text-[10px] font-semibold">
+                            {badges.length}/{game.requiredBadges} badges
+                          </Badge>
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

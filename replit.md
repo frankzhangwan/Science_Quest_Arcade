@@ -1,0 +1,57 @@
+# Science Quest Arcade
+
+## Overview
+A fun, colorful educational arcade website for kids ages 9-13 that combines science learning with exciting video game modes. Built with React, Express, and PostgreSQL.
+
+## Recent Changes
+- **Feb 21, 2026**: Initial build of full Science Quest Arcade with all pages, game modes, experiments, boss battles, progression system.
+
+## Architecture
+- **Frontend**: React + Tailwind CSS + Shadcn UI + Framer Motion
+- **Backend**: Express.js with PostgreSQL (Drizzle ORM)
+- **Progress Storage**: LocalStorage (no personal data collection per privacy requirements)
+- **Database**: Used for daily challenges
+- **Font**: Oxanium (arcade style)
+- **Theme**: Vibrant purple/blue/green/orange arcade palette
+
+## Project Structure
+```
+client/src/
+  pages/
+    HomePage.tsx       - Hero, featured game, daily challenge, quick play
+    ArcadePage.tsx     - 13 game modes with filtering, detail views
+    LabPage.tsx        - 6 interactive experiments with sliders
+    BossesPage.tsx     - 3 science-themed boss battles
+    ProfilePage.tsx    - XP/badges/avatars/streaks
+    TeacherPage.tsx    - Printable progress reports
+    SafetyPage.tsx     - Privacy and accessibility info
+  components/
+    Navbar.tsx         - Navigation with mute toggle
+    GamePlayer.tsx     - Interactive quiz-based game player
+  lib/
+    gameData.ts        - All game, badge, avatar, experiment data
+    useLocalProgress.ts- LocalStorage progress hook
+shared/
+  schema.ts           - Database schema + TypeScript types
+server/
+  routes.ts           - API endpoints (daily challenge)
+  storage.ts          - Database storage layer
+```
+
+## Key Features
+- 10 standard game modes + 3 unlockable secret modes
+- 3 boss battles with multi-phase combat
+- 6 interactive lab experiments with live visualizations
+- 17 collectible badges
+- 8 unlockable avatars
+- XP/level progression system
+- Daily challenge system
+- Streak tracking
+- Teacher/parent progress reports (printable)
+- No personal data collection
+
+## User Preferences
+- Kid-friendly, encouraging language throughout
+- Large buttons, high contrast colors
+- No chat features, no external links
+- Mute button always available

@@ -1,38 +1,48 @@
-import { type User, type InsertUser } from "@shared/schema";
+import { type PlayerProfile, type InsertPlayerProfile, type DailyChallenge, type InsertDailyChallenge, playerProfiles, dailyChallenges } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { eq } from "drizzle-orm";
+import pg from "pg";
 
-// modify the interface with any CRUD methods
-// you might need
+const pool = new pg.Pool({
+  connectionString: process.env.DATABASE_URL,
+});
+
+export const db = drizzle(pool);
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getProfile(id: string): Promise<PlayerProfile | undefined>;
+  createProfile(profile: InsertPlayerProfile): Promise<PlayerProfile>;
+  updateProfile(id: string, updates: Partial<InsertPlayerProfile>): Promise<PlayerProfile | undefined>;
+  getDailyChallenge(date: string): Promise<DailyChallenge | undefined>;
+  createDailyChallenge(challenge: InsertDailyChallenge): Promise<DailyChallenge>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  async getProfile(id: string): Promise<PlayerProfile | undefined> {
+    const [profile] = await db.select().from(playerProfiles).where(eq(playerProfiles.id, id));
+    return profile;
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async createProfile(profile: InsertPlayerProfile): Promise<PlayerProfile> {
+    const [created] = await db.insert(playerProfiles).values(profile).returning();
+    return created;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async updateProfile(id: string, updates: Partial<InsertPlayerProfile>): Promise<PlayerProfile | undefined> {
+    const [updated] = await db.update(playerProfiles).set(updates).where(eq(playerProfiles.id, id)).returning();
+    return updated;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async getDailyChallenge(date: string): Promise<DailyChallenge | undefined> {
+    const [challenge] = await db.select().from(dailyChallenges).where(eq(dailyChallenges.date, date));
+    return challenge;
+  }
+
+  async createDailyChallenge(challenge: InsertDailyChallenge): Promise<DailyChallenge> {
+    const [created] = await db.insert(dailyChallenges).values(challenge).returning();
+    return created;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
