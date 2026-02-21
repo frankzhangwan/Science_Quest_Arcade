@@ -250,9 +250,11 @@ function getBossForm(boss: BossBattle, defeatCount: number): { name: string; tit
 }
 
 function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: { boss: BossBattle; bossForm: ReturnType<typeof getBossForm>; onComplete: (won: boolean) => void; onBack: () => void; yearLevel?: number }) {
-  const allQuestions = getBossQuestions(boss.id, yearLevel, bossForm.mutationLevel);
-  const questionCount = Math.min(allQuestions.length, bossForm.phases + 3);
-  const questions = allQuestions.slice(0, questionCount);
+  const [questions] = useState(() => {
+    const allQuestions = getBossQuestions(boss.id, yearLevel, bossForm.mutationLevel);
+    const questionCount = Math.min(allQuestions.length, bossForm.phases + 3);
+    return allQuestions.slice(0, questionCount);
+  });
 
   const [phase, setPhase] = useState(0);
   const [bossHP, setBossHP] = useState(100);
