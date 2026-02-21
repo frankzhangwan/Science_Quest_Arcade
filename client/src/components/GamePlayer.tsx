@@ -1519,17 +1519,22 @@ function MazeGame({ onScore, onEnd, score }: MiniGameProps) {
     return () => clearInterval(timer);
   }, []);
 
+  const playerPosRef = useRef(playerPos);
+  playerPosRef.current = playerPos;
+
   useEffect(() => {
     const shift = setInterval(() => {
+      const pp = playerPosRef.current;
       setWalls(Array.from({ length: SIZE }, (_, r) =>
         Array.from({ length: SIZE }, (_, c) => {
-          if ((r === playerPos.y && c === playerPos.x) || (r === exitPos.y && c === exitPos.x)) return false;
+          if ((r === pp.y && c === pp.x) || (r === exitPos.y && c === exitPos.x)) return false;
+          if (r === 0 && c === 0) return false;
           return Math.random() < 0.2;
         })
       ));
-    }, 4000);
+    }, 3000);
     return () => clearInterval(shift);
-  }, [playerPos]);
+  }, []);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
