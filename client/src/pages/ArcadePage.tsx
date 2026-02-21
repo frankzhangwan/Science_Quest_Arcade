@@ -7,12 +7,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Gamepad2, Star, Lock, Trophy, ArrowLeft, Zap, Target,
   Rocket, Dna, FlaskConical, Clock, Atom, TreePine, Puzzle,
-  CloudLightning, Shield, Orbit, Sparkles, Pickaxe, Play, X
+  CloudLightning, Shield, Orbit, Sparkles, Pickaxe, Play, X, Users
 } from "lucide-react";
 import { GAME_MODES } from "@/lib/gameData";
 import type { GameMode } from "@shared/schema";
 import { motion, AnimatePresence } from "framer-motion";
 import GamePlayer from "@/components/GamePlayer";
+import MultiplayerGame from "@/components/MultiplayerGame";
 
 const ICON_MAP: Record<string, any> = {
   Rocket, Dna, Zap, FlaskConical, Clock, Atom, TreePine, Puzzle,
@@ -33,6 +34,7 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge }:
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedGame, setSelectedGame] = useState<GameMode | null>(null);
   const [playingGame, setPlayingGame] = useState<GameMode | null>(null);
+  const [multiplayerGame, setMultiplayerGame] = useState<GameMode | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(location.split("?")[1] || "");
@@ -52,6 +54,20 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge }:
   const lockedSecrets = GAME_MODES.filter(
     (g) => g.isSecret && g.requiredBadges && badges.length < g.requiredBadges
   );
+
+  if (multiplayerGame) {
+    return (
+      <MultiplayerGame
+        game={multiplayerGame}
+        onBack={() => setMultiplayerGame(null)}
+        onComplete={(score) => {
+          onPlayGame(multiplayerGame.id, score);
+          onAddXP(Math.floor(score / 10));
+          setMultiplayerGame(null);
+        }}
+      />
+    );
+  }
 
   if (playingGame) {
     return (
@@ -97,15 +113,26 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge }:
                 </Badge>
                 <h1 className="text-3xl md:text-4xl font-black mb-3">{selectedGame.name}</h1>
                 <p className="text-lg text-white/90 mb-6 max-w-2xl">{selectedGame.description}</p>
-                <Button
-                  size="lg"
-                  variant="secondary"
-                  className="gap-2 font-bold bg-white text-gray-900"
-                  onClick={() => setPlayingGame(selectedGame)}
-                  data-testid="button-start-game"
-                >
-                  <Play className="w-5 h-5" /> Start Playing
-                </Button>
+                <div className="flex gap-3 flex-wrap">
+                  <Button
+                    size="lg"
+                    variant="secondary"
+                    className="gap-2 font-bold bg-white text-gray-900"
+                    onClick={() => setPlayingGame(selectedGame)}
+                    data-testid="button-start-game"
+                  >
+                    <Play className="w-5 h-5" /> Solo Play
+                  </Button>
+                  <Button
+                    size="lg"
+                    variant="secondary"
+                    className="gap-2 font-bold bg-white/20 text-white border-white/30"
+                    onClick={() => setMultiplayerGame(selectedGame)}
+                    data-testid="button-start-multiplayer"
+                  >
+                    <Users className="w-5 h-5" /> 2 Player Battle
+                  </Button>
+                </div>
               </div>
             </Card>
 

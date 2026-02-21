@@ -3,6 +3,7 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider } from "@/hooks/use-auth";
 import NotFound from "@/pages/not-found";
 import Navbar from "@/components/Navbar";
 import HomePage from "@/pages/HomePage";
@@ -12,13 +13,28 @@ import BossesPage from "@/pages/BossesPage";
 import ProfilePage from "@/pages/ProfilePage";
 import TeacherPage from "@/pages/TeacherPage";
 import SafetyPage from "@/pages/SafetyPage";
+import AuthPage from "@/pages/AuthPage";
 import { useLocalProgress } from "@/lib/useLocalProgress";
+import { useAuth } from "@/hooks/use-auth";
 
 function Router() {
+  const { user } = useAuth();
   const {
     progress, addXP, earnBadge, recordGamePlay,
-    setNickname, setAvatar, toggleMute,
+    setAvatar, toggleMute,
   } = useLocalProgress();
+
+  if (!user) {
+    return (
+      <Switch>
+        <Route path="/auth" component={AuthPage} />
+        <Route path="/safety" component={SafetyPage} />
+        <Route>
+          <AuthPage />
+        </Route>
+      </Switch>
+    );
+  }
 
   return (
     <>
@@ -58,7 +74,6 @@ function Router() {
             badges={progress.badges}
             totalGamesPlayed={progress.totalGamesPlayed}
             gameScores={progress.gameScores}
-            onSetNickname={setNickname}
             onSetAvatar={setAvatar}
           />
         </Route>
@@ -77,6 +92,9 @@ function Router() {
         <Route path="/safety">
           <SafetyPage />
         </Route>
+        <Route path="/auth">
+          <AuthPage />
+        </Route>
         <Route component={NotFound} />
       </Switch>
     </>
@@ -86,10 +104,12 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

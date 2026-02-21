@@ -2,9 +2,10 @@ import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import {
   Home, Gamepad2, FlaskConical, Swords, User, BookOpen, ShieldCheck,
-  Volume2, VolumeX, Menu, X
+  Volume2, VolumeX, Menu, X, LogOut
 } from "lucide-react";
 import { useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
 
 const NAV_ITEMS = [
   { path: "/", label: "Home", icon: Home },
@@ -24,6 +25,7 @@ interface NavbarProps {
 export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
   const [location] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, logoutMutation } = useAuth();
 
   return (
     <nav className="sticky top-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
@@ -65,6 +67,11 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
           </div>
 
           <div className="flex items-center gap-2">
+            {user && (
+              <span className="hidden sm:block text-xs font-bold text-muted-foreground" data-testid="text-username">
+                {user.username}
+              </span>
+            )}
             <Button
               size="icon"
               variant="ghost"
@@ -73,6 +80,17 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
             >
               {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
             </Button>
+            {user && (
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => logoutMutation.mutate()}
+                data-testid="button-logout"
+                title="Log out"
+              >
+                <LogOut className="w-5 h-5" />
+              </Button>
+            )}
             <Button
               size="icon"
               variant="ghost"
@@ -105,6 +123,17 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
                 </Link>
               );
             })}
+            {user && (
+              <Button
+                variant="ghost"
+                className="w-full justify-start gap-2 font-semibold text-red-500"
+                onClick={() => { logoutMutation.mutate(); setMobileOpen(false); }}
+                data-testid="link-mobile-logout"
+              >
+                <LogOut className="w-5 h-5" />
+                Log Out
+              </Button>
+            )}
           </div>
         </div>
       )}

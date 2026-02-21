@@ -1,11 +1,14 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { setupAuth } from "./auth";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  setupAuth(app);
+
   app.get("/api/daily-challenge", async (req, res) => {
     try {
       const today = new Date().toISOString().split("T")[0];
@@ -45,6 +48,27 @@ export async function registerRoutes(
       res.json(challenge);
     } catch (error) {
       res.status(500).json({ message: "Failed to get daily challenge" });
+    }
+  });
+
+  app.patch("/api/user/progress", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const allowedFields = [
+        "avatarId", "xp", "level", "currentStreak", "longestStreak",
+        "lastPlayDate", "badges", "gameScores", "totalGamesPlayed", "isMuted"
+      ];
+      const safeUpdates: Record<string, any> = {};
+      for (const key of allowedFields) {
+        if (key in req.body) {
+          safeUpdates[key] = req.body[key];
+        }
+      }
+      const updated = await storage.updateUser(req.user!.id, safeUpdates);
+      if (!updated) return res.status(404).json({ message: "User not found" });
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update progress" });
     }
   });
 

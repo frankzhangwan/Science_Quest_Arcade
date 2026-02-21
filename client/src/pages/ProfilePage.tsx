@@ -1,14 +1,12 @@
-import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Input } from "@/components/ui/input";
 import {
   User, Trophy, Star, Flame, Zap, Target, Calendar, Award,
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Bird,
   Dna, Clock, Atom, TreePine, Puzzle, CloudLightning, Shield,
-  Microscope, GraduationCap, Edit2, Check
+  Microscope, GraduationCap
 } from "lucide-react";
 import { BADGES, AVATARS, getXPForLevel } from "@/lib/gameData";
 import { motion } from "framer-motion";
@@ -32,16 +30,13 @@ interface ProfilePageProps {
   badges: string[];
   totalGamesPlayed: number;
   gameScores: Record<string, number>;
-  onSetNickname: (name: string) => void;
   onSetAvatar: (avatarId: string) => void;
 }
 
 export default function ProfilePage({
   nickname, avatarId, xp, level, currentStreak, longestStreak,
-  badges, totalGamesPlayed, gameScores, onSetNickname, onSetAvatar,
+  badges, totalGamesPlayed, gameScores, onSetAvatar,
 }: ProfilePageProps) {
-  const [editingName, setEditingName] = useState(false);
-  const [nameInput, setNameInput] = useState(nickname);
 
   const xpForCurrentLevel = getXPForLevel(level);
   let xpIntoLevel = xp;
@@ -71,40 +66,9 @@ export default function ProfilePage({
               <AvatarIcon className="w-12 h-12 text-white" />
             </div>
 
-            {editingName ? (
-              <div className="flex items-center gap-2 justify-center mb-2">
-                <Input
-                  value={nameInput}
-                  onChange={(e) => setNameInput(e.target.value)}
-                  className="max-w-[160px] text-center font-bold"
-                  maxLength={20}
-                  data-testid="input-nickname"
-                />
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => {
-                    if (nameInput.trim()) onSetNickname(nameInput.trim());
-                    setEditingName(false);
-                  }}
-                  data-testid="button-save-nickname"
-                >
-                  <Check className="w-4 h-4" />
-                </Button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 justify-center mb-2">
-                <h2 className="text-xl font-black">{nickname}</h2>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => setEditingName(true)}
-                  data-testid="button-edit-nickname"
-                >
-                  <Edit2 className="w-4 h-4" />
-                </Button>
-              </div>
-            )}
+            <div className="flex items-center gap-2 justify-center mb-2">
+              <h2 className="text-xl font-black" data-testid="text-username">{nickname}</h2>
+            </div>
 
             <Badge variant="default" className="mb-4 font-bold">
               Level {level}

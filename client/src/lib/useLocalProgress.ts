@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 interface LocalProgress {
   nickname: string;
@@ -9,7 +11,6 @@ interface LocalProgress {
   longestStreak: number;
   lastPlayDate: string | null;
   badges: string[];
-  unlockedGames: string[];
   gameScores: Record<string, number>;
   totalGamesPlayed: number;
   isMuted: boolean;
@@ -24,59 +25,74 @@ const DEFAULT_PROGRESS: LocalProgress = {
   longestStreak: 0,
   lastPlayDate: null,
   badges: [],
-  unlockedGames: [],
   gameScores: {},
   totalGamesPlayed: 0,
   isMuted: false,
 };
 
-const STORAGE_KEY = "science-quest-progress";
-
-function loadProgress(): LocalProgress {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      return { ...DEFAULT_PROGRESS, ...JSON.parse(stored) };
+function computeLevel(xp: number): number {
+  let level = 1;
+  let xpCheck = 0;
+  for (let l = 1; l <= 100; l++) {
+    xpCheck += l * 100 + (l - 1) * 50;
+    if (xp < xpCheck) {
+      level = l;
+      break;
     }
-  } catch {}
-  return { ...DEFAULT_PROGRESS };
-}
-
-function saveProgress(progress: LocalProgress) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-  } catch {}
+  }
+  return level;
 }
 
 export function useLocalProgress() {
-  const [progress, setProgress] = useState<LocalProgress>(loadProgress);
+  const { user } = useAuth();
+
+  const progressFromUser = useCallback((): LocalProgress => {
+    if (!user) return { ...DEFAULT_PROGRESS };
+    return {
+      nickname: user.username,
+      avatarId: user.avatarId,
+      xp: user.xp,
+      level: user.level,
+      currentStreak: user.currentStreak,
+      longestStreak: user.longestStreak,
+      lastPlayDate: user.lastPlayDate ?? null,
+      badges: user.badges ?? [],
+      gameScores: (user.gameScores as Record<string, number>) ?? {},
+      totalGamesPlayed: user.totalGamesPlayed,
+      isMuted: user.isMuted,
+    };
+  }, [user]);
+
+  const [progress, setProgress] = useState<LocalProgress>(progressFromUser);
 
   useEffect(() => {
-    saveProgress(progress);
-  }, [progress]);
+    setProgress(progressFromUser());
+  }, [user, progressFromUser]);
+
+  const syncToServer = useCallback(async (updates: Partial<any>) => {
+    try {
+      await apiRequest("PATCH", "/api/user/progress", updates);
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+    } catch {}
+  }, []);
 
   const addXP = useCallback((amount: number) => {
     setProgress((prev) => {
       const newXP = prev.xp + amount;
-      let newLevel = prev.level;
-      let xpCheck = 0;
-      for (let l = 1; l <= 100; l++) {
-        xpCheck += l * 100 + (l - 1) * 50;
-        if (newXP < xpCheck) {
-          newLevel = l;
-          break;
-        }
-      }
+      const newLevel = computeLevel(newXP);
+      syncToServer({ xp: newXP, level: newLevel });
       return { ...prev, xp: newXP, level: newLevel };
     });
-  }, []);
+  }, [syncToServer]);
 
   const earnBadge = useCallback((badgeId: string) => {
     setProgress((prev) => {
       if (prev.badges.includes(badgeId)) return prev;
-      return { ...prev, badges: [...prev.badges, badgeId] };
+      const newBadges = [...prev.badges, badgeId];
+      syncToServer({ badges: newBadges });
+      return { ...prev, badges: newBadges };
     });
-  }, []);
+  }, [syncToServer]);
 
   const recordGamePlay = useCallback((gameId: string, score: number) => {
     setProgress((prev) => {
@@ -94,28 +110,43 @@ export function useLocalProgress() {
       }
 
       const existingScore = (prev.gameScores[gameId] as number) || 0;
+      const newScores = { ...prev.gameScores, [gameId]: Math.max(existingScore, score) };
+      const newTotal = prev.totalGamesPlayed + 1;
+
+      syncToServer({
+        gameScores: newScores,
+        totalGamesPlayed: newTotal,
+        lastPlayDate: today,
+        currentStreak: streak,
+        longestStreak: longest,
+      });
+
       return {
         ...prev,
-        gameScores: { ...prev.gameScores, [gameId]: Math.max(existingScore, score) },
-        totalGamesPlayed: prev.totalGamesPlayed + 1,
+        gameScores: newScores,
+        totalGamesPlayed: newTotal,
         lastPlayDate: today,
         currentStreak: streak,
         longestStreak: longest,
       };
     });
-  }, []);
+  }, [syncToServer]);
 
-  const setNickname = useCallback((name: string) => {
-    setProgress((prev) => ({ ...prev, nickname: name }));
+  const setNickname = useCallback((_name: string) => {
   }, []);
 
   const setAvatar = useCallback((avatarId: string) => {
     setProgress((prev) => ({ ...prev, avatarId }));
-  }, []);
+    syncToServer({ avatarId });
+  }, [syncToServer]);
 
   const toggleMute = useCallback(() => {
-    setProgress((prev) => ({ ...prev, isMuted: !prev.isMuted }));
-  }, []);
+    setProgress((prev) => {
+      const newMuted = !prev.isMuted;
+      syncToServer({ isMuted: newMuted });
+      return { ...prev, isMuted: newMuted };
+    });
+  }, [syncToServer]);
 
   const resetProgress = useCallback(() => {
     setProgress({ ...DEFAULT_PROGRESS });
