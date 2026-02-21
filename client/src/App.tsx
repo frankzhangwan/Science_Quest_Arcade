@@ -14,6 +14,9 @@ import ProfilePage from "@/pages/ProfilePage";
 import TeacherPage from "@/pages/TeacherPage";
 import SafetyPage from "@/pages/SafetyPage";
 import AuthPage from "@/pages/AuthPage";
+import LobbyPage from "@/pages/LobbyPage";
+import ShopPage from "@/pages/ShopPage";
+import LeaderboardPage from "@/pages/LeaderboardPage";
 import { useLocalProgress } from "@/lib/useLocalProgress";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -57,12 +60,15 @@ function Router() {
             onEarnBadge={earnBadge}
           />
         </Route>
+        <Route path="/lobby" component={LobbyPage} />
         <Route path="/lab">
           <LabPage onAddXP={addXP} onEarnBadge={earnBadge} />
         </Route>
         <Route path="/bosses">
           <BossesPage onAddXP={addXP} onEarnBadge={earnBadge} />
         </Route>
+        <Route path="/shop" component={ShopPage} />
+        <Route path="/leaderboard" component={LeaderboardPage} />
         <Route path="/profile">
           <ProfilePage
             nickname={progress.nickname}

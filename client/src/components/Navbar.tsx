@@ -1,8 +1,9 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Home, Gamepad2, FlaskConical, Swords, User, BookOpen, ShieldCheck,
-  Volume2, VolumeX, Menu, X, LogOut
+  Volume2, VolumeX, Menu, X, LogOut, Users, ShoppingBag, Trophy, Coins
 } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
@@ -10,11 +11,12 @@ import { useAuth } from "@/hooks/use-auth";
 const NAV_ITEMS = [
   { path: "/", label: "Home", icon: Home },
   { path: "/arcade", label: "Arcade", icon: Gamepad2 },
+  { path: "/lobby", label: "Multiplayer", icon: Users },
   { path: "/lab", label: "Lab", icon: FlaskConical },
   { path: "/bosses", label: "Bosses", icon: Swords },
+  { path: "/shop", label: "Shop", icon: ShoppingBag },
+  { path: "/leaderboard", label: "Ranks", icon: Trophy },
   { path: "/profile", label: "Profile", icon: User },
-  { path: "/teacher", label: "Reports", icon: BookOpen },
-  { path: "/safety", label: "Safety", icon: ShieldCheck },
 ];
 
 interface NavbarProps {
@@ -26,6 +28,8 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
   const [location] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, logoutMutation } = useAuth();
+
+  const userCoins = (user as any)?.coins || 0;
 
   return (
     <nav className="sticky top-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
@@ -47,7 +51,7 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
             </div>
           </Link>
 
-          <div className="hidden md:flex items-center gap-1">
+          <div className="hidden lg:flex items-center gap-0.5">
             {NAV_ITEMS.map((item) => {
               const isActive = location === item.path;
               return (
@@ -67,6 +71,11 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
           </div>
 
           <div className="flex items-center gap-2">
+            {user && (
+              <Badge variant="secondary" className="font-bold text-xs gap-1 px-2 py-1" data-testid="text-coins">
+                <Coins className="w-3.5 h-3.5 text-yellow-500" /> {userCoins.toLocaleString()}
+              </Badge>
+            )}
             {user && (
               <span className="hidden sm:block text-xs font-bold text-muted-foreground" data-testid="text-username">
                 {user.username}
@@ -94,7 +103,7 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
             <Button
               size="icon"
               variant="ghost"
-              className="md:hidden"
+              className="lg:hidden"
               onClick={() => setMobileOpen(!mobileOpen)}
               data-testid="button-mobile-menu"
             >
@@ -105,7 +114,7 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
       </div>
 
       {mobileOpen && (
-        <div className="md:hidden border-t border-border bg-background px-4 pb-4 pt-2">
+        <div className="lg:hidden border-t border-border bg-background px-4 pb-4 pt-2">
           <div className="flex flex-col gap-1">
             {NAV_ITEMS.map((item) => {
               const isActive = location === item.path;

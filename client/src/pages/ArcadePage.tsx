@@ -1,19 +1,20 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Gamepad2, Star, Lock, Trophy, ArrowLeft, Zap, Target,
   Rocket, Dna, FlaskConical, Clock, Atom, TreePine, Puzzle,
-  CloudLightning, Shield, Orbit, Sparkles, Pickaxe, Play, X, Users
+  CloudLightning, Shield, Orbit, Sparkles, Pickaxe, Play, Users, Coins
 } from "lucide-react";
 import { GAME_MODES } from "@/lib/gameData";
 import type { GameMode } from "@shared/schema";
 import { motion, AnimatePresence } from "framer-motion";
 import GamePlayer from "@/components/GamePlayer";
-import MultiplayerGame from "@/components/MultiplayerGame";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
 
 const ICON_MAP: Record<string, any> = {
   Rocket, Dna, Zap, FlaskConical, Clock, Atom, TreePine, Puzzle,
@@ -31,10 +32,11 @@ interface ArcadePageProps {
 
 export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge }: ArcadePageProps) {
   const [location] = useLocation();
+  const { user } = useAuth();
+  const { toast } = useToast();
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedGame, setSelectedGame] = useState<GameMode | null>(null);
   const [playingGame, setPlayingGame] = useState<GameMode | null>(null);
-  const [multiplayerGame, setMultiplayerGame] = useState<GameMode | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(location.split("?")[1] || "");
@@ -55,33 +57,29 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge }:
     (g) => g.isSecret && g.requiredBadges && badges.length < g.requiredBadges
   );
 
-  if (multiplayerGame) {
-    return (
-      <MultiplayerGame
-        game={multiplayerGame}
-        onBack={() => setMultiplayerGame(null)}
-        onComplete={(score) => {
-          onPlayGame(multiplayerGame.id, score);
-          onAddXP(Math.floor(score / 10));
-          setMultiplayerGame(null);
-        }}
-      />
-    );
-  }
+  const handleGameComplete = async (score: number, won: boolean, gameId: string) => {
+    try {
+      const res = await apiRequest("POST", "/api/game/result", { gameId, score, won });
+      const data = await res.json();
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({
+        title: won ? "Great game!" : "Nice try!",
+        description: `You earned ${data.rewards.xp} XP and ${data.rewards.coins} coins!`,
+      });
+    } catch {
+      onPlayGame(gameId, score);
+      onAddXP(Math.floor(score / 10));
+    }
+    if (score >= 100) onEarnBadge("first-quest");
+    setPlayingGame(null);
+  };
 
   if (playingGame) {
     return (
       <GamePlayer
         game={playingGame}
         onBack={() => setPlayingGame(null)}
-        onComplete={(score) => {
-          onPlayGame(playingGame.id, score);
-          onAddXP(Math.floor(score / 10));
-          if (score >= 100) {
-            onEarnBadge("first-quest");
-          }
-          setPlayingGame(null);
-        }}
+        onComplete={(score, won) => handleGameComplete(score, won, playingGame.id)}
       />
     );
   }
@@ -123,15 +121,16 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge }:
                   >
                     <Play className="w-5 h-5" /> Solo Play
                   </Button>
-                  <Button
-                    size="lg"
-                    variant="secondary"
-                    className="gap-2 font-bold bg-white/20 text-white border-white/30"
-                    onClick={() => setMultiplayerGame(selectedGame)}
-                    data-testid="button-start-multiplayer"
-                  >
-                    <Users className="w-5 h-5" /> 2 Player Battle
-                  </Button>
+                  <Link href="/lobby">
+                    <Button
+                      size="lg"
+                      variant="secondary"
+                      className="gap-2 font-bold bg-white/20 text-white border-white/30"
+                      data-testid="button-start-multiplayer"
+                    >
+                      <Users className="w-5 h-5" /> Multiplayer
+                    </Button>
+                  </Link>
                 </div>
               </div>
             </Card>
@@ -156,18 +155,6 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge }:
                   <Trophy className="w-4 h-4" /> Rewards
                 </h3>
                 <p className="text-sm leading-relaxed">{selectedGame.reward}</p>
-              </Card>
-              <Card className="p-5 border-border md:col-span-2">
-                <h3 className="font-bold text-sm uppercase text-muted-foreground mb-2 tracking-wider flex items-center gap-1.5">
-                  <Star className="w-4 h-4" /> Level Progression
-                </h3>
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {selectedGame.levelProgression.split(" > ").map((lvl, i) => (
-                    <Badge key={i} variant="secondary" className="text-xs font-semibold">
-                      {i + 1}. {lvl}
-                    </Badge>
-                  ))}
-                </div>
               </Card>
             </div>
           </motion.div>

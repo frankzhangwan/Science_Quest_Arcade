@@ -2,6 +2,44 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
+import { WebSocketServer, WebSocket } from "ws";
+
+interface LobbyPlayer {
+  id: number;
+  username: string;
+  ws: WebSocket;
+  status: "idle" | "queued" | "in_game";
+  gameId?: string;
+}
+
+interface GameRoom {
+  id: string;
+  gameId: string;
+  players: { id: number; username: string; ws: WebSocket; score: number; ready: boolean }[];
+  state: "waiting" | "playing" | "finished";
+  currentQuestion: number;
+  startTime?: number;
+}
+
+const lobby = new Map<number, LobbyPlayer>();
+const queue = new Map<string, number[]>();
+const rooms = new Map<string, GameRoom>();
+
+function broadcastLobby() {
+  const players = Array.from(lobby.values()).map((p) => ({
+    id: p.id,
+    username: p.username,
+    status: p.status,
+  }));
+  const msg = JSON.stringify({ type: "lobby_update", players });
+  for (const p of lobby.values()) {
+    if (p.ws.readyState === WebSocket.OPEN) p.ws.send(msg);
+  }
+}
+
+function generateRoomId() {
+  return "room_" + Math.random().toString(36).substring(2, 8);
+}
 
 export async function registerRoutes(
   httpServer: Server,
@@ -22,7 +60,7 @@ export async function registerRoutes(
         ];
         const dayIndex = Math.floor(Date.now() / 86400000) % gameIds.length;
         const gameId = gameIds[dayIndex];
-        const titles = {
+        const titles: Record<string, string> = {
           "gravity-dash": "Gravity Sprint Challenge",
           "dna-decoder": "DNA Speed Round",
           "circuit-crafter": "Circuit Rush",
@@ -38,7 +76,7 @@ export async function registerRoutes(
         challenge = await storage.createDailyChallenge({
           date: today,
           gameId,
-          title: titles[gameId as keyof typeof titles] || "Daily Challenge",
+          title: titles[gameId] || "Daily Challenge",
           description: `Score 500+ points in ${gameId.replace(/-/g, " ")} to earn bonus XP!`,
           targetScore: 500,
           xpReward: 50,
@@ -51,12 +89,63 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/game/result", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { gameId, score, won } = req.body;
+      if (!gameId || typeof score !== "number") {
+        return res.status(400).json({ message: "Invalid game result" });
+      }
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const xpEarned = Math.floor(score / 5) + (won ? 25 : 10);
+      const coinsEarned = Math.floor(score / 10) + (won ? 15 : 5);
+
+      const existingScore = ((user.gameScores as Record<string, number>)?.[gameId]) || 0;
+      const newScores = { ...(user.gameScores as Record<string, number>), [gameId]: Math.max(existingScore, score) };
+
+      const today = new Date().toISOString().split("T")[0];
+      let streak = user.currentStreak;
+      let longest = user.longestStreak;
+      if (user.lastPlayDate !== today) {
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        streak = user.lastPlayDate === yesterday.toISOString().split("T")[0] ? streak + 1 : 1;
+        longest = Math.max(longest, streak);
+      }
+
+      const newXP = user.xp + xpEarned;
+      const newLevel = computeLevel(newXP);
+
+      const updated = await storage.updateUser(user.id, {
+        xp: newXP,
+        coins: user.coins + coinsEarned,
+        level: newLevel,
+        gameScores: newScores,
+        totalGamesPlayed: user.totalGamesPlayed + 1,
+        gamesWon: user.gamesWon + (won ? 1 : 0),
+        lastPlayDate: today,
+        currentStreak: streak,
+        longestStreak: longest,
+      });
+
+      const { password: _, ...safeUser } = updated as any;
+      res.json({
+        user: safeUser,
+        rewards: { xp: xpEarned, coins: coinsEarned },
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to record game result" });
+    }
+  });
+
   app.patch("/api/user/progress", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
       const allowedFields = [
-        "avatarId", "xp", "level", "currentStreak", "longestStreak",
-        "lastPlayDate", "badges", "gameScores", "totalGamesPlayed", "isMuted"
+        "avatarId", "isMuted", "badges", "equippedTheme"
       ];
       const safeUpdates: Record<string, any> = {};
       for (const key of allowedFields) {
@@ -66,11 +155,340 @@ export async function registerRoutes(
       }
       const updated = await storage.updateUser(req.user!.id, safeUpdates);
       if (!updated) return res.status(404).json({ message: "User not found" });
-      res.json(updated);
+      const { password: _, ...safeUser } = updated as any;
+      res.json(safeUser);
     } catch (error) {
       res.status(500).json({ message: "Failed to update progress" });
     }
   });
 
+  app.get("/api/shop", async (_req, res) => {
+    try {
+      const items = await storage.getShopItems();
+      res.json(items);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get shop items" });
+    }
+  });
+
+  app.post("/api/shop/buy", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { itemId } = req.body;
+      if (!itemId) return res.status(400).json({ message: "Item ID required" });
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      if (user.inventory.includes(itemId)) {
+        return res.status(400).json({ message: "You already own this item" });
+      }
+
+      const items = await storage.getShopItems();
+      const item = items.find((i) => i.id === itemId);
+      if (!item) return res.status(404).json({ message: "Item not found" });
+
+      if (user.coins < item.price) {
+        return res.status(400).json({ message: "Not enough coins" });
+      }
+
+      const updated = await storage.updateUser(user.id, {
+        coins: user.coins - item.price,
+        inventory: [...user.inventory, itemId],
+      });
+
+      const { password: _, ...safeUser } = updated as any;
+      res.json({ user: safeUser, item });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to purchase item" });
+    }
+  });
+
+  app.get("/api/leaderboard", async (_req, res) => {
+    try {
+      const leaders = await storage.getLeaderboard(50);
+      const safe = leaders.map(({ password, ...u }) => u);
+      res.json(safe);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get leaderboard" });
+    }
+  });
+
+  const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
+
+  wss.on("connection", (ws, req) => {
+    let playerId: number | null = null;
+
+    ws.on("message", (raw) => {
+      try {
+        const msg = JSON.parse(raw.toString());
+
+        if (msg.type === "join_lobby") {
+          playerId = msg.userId;
+          lobby.set(playerId, {
+            id: playerId,
+            username: msg.username,
+            ws,
+            status: "idle",
+          });
+          broadcastLobby();
+        }
+
+        if (msg.type === "queue" && playerId) {
+          const gameId = msg.gameId || "gravity-dash";
+          const player = lobby.get(playerId);
+          if (!player) return;
+          player.status = "queued";
+          player.gameId = gameId;
+
+          if (!queue.has(gameId)) queue.set(gameId, []);
+          const q = queue.get(gameId)!;
+          q.push(playerId);
+
+          if (q.length >= 2) {
+            const p1Id = q.shift()!;
+            const p2Id = q.shift()!;
+            const p1 = lobby.get(p1Id);
+            const p2 = lobby.get(p2Id);
+            if (p1 && p2) {
+              const roomId = generateRoomId();
+              const room: GameRoom = {
+                id: roomId,
+                gameId,
+                players: [
+                  { id: p1.id, username: p1.username, ws: p1.ws, score: 0, ready: false },
+                  { id: p2.id, username: p2.username, ws: p2.ws, score: 0, ready: false },
+                ],
+                state: "waiting",
+                currentQuestion: 0,
+              };
+              rooms.set(roomId, room);
+              p1.status = "in_game";
+              p2.status = "in_game";
+
+              const matchMsg = JSON.stringify({
+                type: "match_found",
+                roomId,
+                gameId,
+                opponent: { id: p2.id, username: p2.username },
+              });
+              const matchMsg2 = JSON.stringify({
+                type: "match_found",
+                roomId,
+                gameId,
+                opponent: { id: p1.id, username: p1.username },
+              });
+              p1.ws.send(matchMsg);
+              p2.ws.send(matchMsg2);
+              broadcastLobby();
+            }
+          } else {
+            setTimeout(() => {
+              const stillQueued = queue.get(gameId);
+              if (stillQueued && stillQueued.includes(playerId!)) {
+                const idx = stillQueued.indexOf(playerId!);
+                stillQueued.splice(idx, 1);
+                const player = lobby.get(playerId!);
+                if (player) {
+                  const roomId = generateRoomId();
+                  const room: GameRoom = {
+                    id: roomId,
+                    gameId,
+                    players: [
+                      { id: player.id, username: player.username, ws: player.ws, score: 0, ready: false },
+                      { id: -1, username: "SciBot 🤖", ws: null as any, score: 0, ready: true },
+                    ],
+                    state: "waiting",
+                    currentQuestion: 0,
+                  };
+                  rooms.set(roomId, room);
+                  player.status = "in_game";
+
+                  player.ws.send(JSON.stringify({
+                    type: "match_found",
+                    roomId,
+                    gameId,
+                    opponent: { id: -1, username: "SciBot 🤖" },
+                    isBot: true,
+                  }));
+                  broadcastLobby();
+                }
+              }
+            }, 5000);
+
+            ws.send(JSON.stringify({ type: "queued", gameId }));
+          }
+          broadcastLobby();
+        }
+
+        if (msg.type === "cancel_queue" && playerId) {
+          const player = lobby.get(playerId);
+          if (player) {
+            player.status = "idle";
+            for (const [gid, q] of queue.entries()) {
+              const idx = q.indexOf(playerId);
+              if (idx >= 0) q.splice(idx, 1);
+            }
+          }
+          broadcastLobby();
+        }
+
+        if (msg.type === "challenge" && playerId) {
+          const target = lobby.get(msg.targetId);
+          const challenger = lobby.get(playerId);
+          if (target && challenger && target.status === "idle") {
+            target.ws.send(JSON.stringify({
+              type: "challenge_received",
+              from: { id: challenger.id, username: challenger.username },
+              gameId: msg.gameId,
+            }));
+          }
+        }
+
+        if (msg.type === "accept_challenge" && playerId) {
+          const challenger = lobby.get(msg.challengerId);
+          const accepter = lobby.get(playerId);
+          if (challenger && accepter) {
+            const roomId = generateRoomId();
+            const gameId = msg.gameId || "gravity-dash";
+            const room: GameRoom = {
+              id: roomId,
+              gameId,
+              players: [
+                { id: challenger.id, username: challenger.username, ws: challenger.ws, score: 0, ready: false },
+                { id: accepter.id, username: accepter.username, ws: accepter.ws, score: 0, ready: false },
+              ],
+              state: "waiting",
+              currentQuestion: 0,
+            };
+            rooms.set(roomId, room);
+            challenger.status = "in_game";
+            accepter.status = "in_game";
+
+            challenger.ws.send(JSON.stringify({
+              type: "match_found",
+              roomId,
+              gameId,
+              opponent: { id: accepter.id, username: accepter.username },
+            }));
+            accepter.ws.send(JSON.stringify({
+              type: "match_found",
+              roomId,
+              gameId,
+              opponent: { id: challenger.id, username: challenger.username },
+            }));
+            broadcastLobby();
+          }
+        }
+
+        if (msg.type === "decline_challenge" && playerId) {
+          const challenger = lobby.get(msg.challengerId);
+          if (challenger) {
+            challenger.ws.send(JSON.stringify({
+              type: "challenge_declined",
+              by: playerId,
+            }));
+          }
+        }
+
+        if (msg.type === "game_score" && playerId) {
+          const room = rooms.get(msg.roomId);
+          if (room) {
+            const player = room.players.find((p) => p.id === playerId);
+            if (player) {
+              player.score = msg.score;
+              player.ready = true;
+
+              const botPlayer = room.players.find((p) => p.id === -1);
+              if (botPlayer && !botPlayer.ready) {
+                botPlayer.score = Math.floor(Math.random() * 80) + 40;
+                botPlayer.ready = true;
+              }
+
+              if (room.players.every((p) => p.ready)) {
+                room.state = "finished";
+                const results = {
+                  type: "game_results",
+                  players: room.players.map((p) => ({
+                    id: p.id,
+                    username: p.username,
+                    score: p.score,
+                  })),
+                };
+                const resultsStr = JSON.stringify(results);
+                for (const p of room.players) {
+                  if (p.ws && p.ws.readyState === WebSocket.OPEN) {
+                    p.ws.send(resultsStr);
+                  }
+                }
+
+                for (const p of room.players) {
+                  const lobbyPlayer = lobby.get(p.id);
+                  if (lobbyPlayer) lobbyPlayer.status = "idle";
+                }
+                rooms.delete(msg.roomId);
+                broadcastLobby();
+              }
+            }
+          }
+        }
+
+        if (msg.type === "leave_room" && playerId) {
+          const room = rooms.get(msg.roomId);
+          if (room) {
+            for (const p of room.players) {
+              if (p.ws && p.ws.readyState === WebSocket.OPEN && p.id !== playerId) {
+                p.ws.send(JSON.stringify({ type: "opponent_left" }));
+              }
+              const lp = lobby.get(p.id);
+              if (lp) lp.status = "idle";
+            }
+            rooms.delete(msg.roomId);
+            broadcastLobby();
+          }
+        }
+      } catch {}
+    });
+
+    ws.on("close", () => {
+      if (playerId) {
+        for (const [gid, q] of queue.entries()) {
+          const idx = q.indexOf(playerId);
+          if (idx >= 0) q.splice(idx, 1);
+        }
+
+        for (const [roomId, room] of rooms.entries()) {
+          const inRoom = room.players.find((p) => p.id === playerId);
+          if (inRoom) {
+            for (const p of room.players) {
+              if (p.id !== playerId && p.ws && p.ws.readyState === WebSocket.OPEN) {
+                p.ws.send(JSON.stringify({ type: "opponent_left" }));
+              }
+              const lp = lobby.get(p.id);
+              if (lp) lp.status = "idle";
+            }
+            rooms.delete(roomId);
+          }
+        }
+
+        lobby.delete(playerId);
+        broadcastLobby();
+      }
+    });
+  });
+
   return httpServer;
+}
+
+function computeLevel(xp: number): number {
+  let level = 1;
+  let xpCheck = 0;
+  for (let l = 1; l <= 100; l++) {
+    xpCheck += l * 100 + (l - 1) * 50;
+    if (xp < xpCheck) {
+      level = l;
+      break;
+    }
+  }
+  return level;
 }

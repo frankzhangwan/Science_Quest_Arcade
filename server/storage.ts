@@ -1,6 +1,6 @@
-import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfile, type DailyChallenge, type InsertDailyChallenge, users, playerProfiles, dailyChallenges } from "@shared/schema";
+import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, users, dailyChallenges, shopItems } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { eq } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import pg from "pg";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
@@ -18,11 +18,10 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: number, updates: Partial<InsertUser>): Promise<User | undefined>;
-  getProfile(id: string): Promise<PlayerProfile | undefined>;
-  createProfile(profile: InsertPlayerProfile): Promise<PlayerProfile>;
-  updateProfile(id: string, updates: Partial<InsertPlayerProfile>): Promise<PlayerProfile | undefined>;
   getDailyChallenge(date: string): Promise<DailyChallenge | undefined>;
   createDailyChallenge(challenge: InsertDailyChallenge): Promise<DailyChallenge>;
+  getShopItems(): Promise<ShopItem[]>;
+  getLeaderboard(limit?: number): Promise<User[]>;
   sessionStore: session.Store;
 }
 
@@ -53,21 +52,6 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  async getProfile(id: string): Promise<PlayerProfile | undefined> {
-    const [profile] = await db.select().from(playerProfiles).where(eq(playerProfiles.id, id));
-    return profile;
-  }
-
-  async createProfile(profile: InsertPlayerProfile): Promise<PlayerProfile> {
-    const [created] = await db.insert(playerProfiles).values(profile).returning();
-    return created;
-  }
-
-  async updateProfile(id: string, updates: Partial<InsertPlayerProfile>): Promise<PlayerProfile | undefined> {
-    const [updated] = await db.update(playerProfiles).set(updates).where(eq(playerProfiles.id, id)).returning();
-    return updated;
-  }
-
   async getDailyChallenge(date: string): Promise<DailyChallenge | undefined> {
     const [challenge] = await db.select().from(dailyChallenges).where(eq(dailyChallenges.date, date));
     return challenge;
@@ -76,6 +60,14 @@ export class DatabaseStorage implements IStorage {
   async createDailyChallenge(challenge: InsertDailyChallenge): Promise<DailyChallenge> {
     const [created] = await db.insert(dailyChallenges).values(challenge).returning();
     return created;
+  }
+
+  async getShopItems(): Promise<ShopItem[]> {
+    return db.select().from(shopItems);
+  }
+
+  async getLeaderboard(limit = 50): Promise<User[]> {
+    return db.select().from(users).orderBy(desc(users.xp)).limit(limit);
   }
 }
 

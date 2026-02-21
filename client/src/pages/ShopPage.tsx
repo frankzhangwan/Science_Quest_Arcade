@@ -1,0 +1,152 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  ShoppingBag, Coins, Star, Sparkles, Crown, Check, Loader2,
+  Palette, Zap, Shield, Trophy, Wand2, Flame, Bird, Bot,
+  Swords, TreePine, Diamond, Compass
+} from "lucide-react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/use-auth";
+import { motion } from "framer-motion";
+import type { ShopItem } from "@shared/schema";
+
+const ICON_MAP: Record<string, any> = {
+  Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond, Star, Crown,
+  TreePine, Palette, Zap, Shield, Coins, Trophy, Compass,
+};
+
+const RARITY_COLORS: Record<string, string> = {
+  common: "text-gray-500 bg-gray-500/10 border-gray-500/20",
+  uncommon: "text-green-500 bg-green-500/10 border-green-500/20",
+  rare: "text-blue-500 bg-blue-500/10 border-blue-500/20",
+  epic: "text-purple-500 bg-purple-500/10 border-purple-500/20",
+  legendary: "text-yellow-500 bg-yellow-500/10 border-yellow-500/20",
+};
+
+const CATEGORIES = ["All", "avatar", "theme", "powerup", "title"];
+const CATEGORY_LABELS: Record<string, string> = { All: "All", avatar: "Avatars", theme: "Themes", powerup: "Power-ups", title: "Titles" };
+
+export default function ShopPage() {
+  const { user } = useAuth();
+  const [selectedCategory, setSelectedCategory] = useState("All");
+
+  const { data: items = [], isLoading } = useQuery<ShopItem[]>({
+    queryKey: ["/api/shop"],
+  });
+
+  const buyMutation = useMutation({
+    mutationFn: async (itemId: string) => {
+      const res = await apiRequest("POST", "/api/shop/buy", { itemId });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+    },
+  });
+
+  const filteredItems = items.filter((item) =>
+    selectedCategory === "All" || item.category === selectedCategory
+  );
+
+  const userInventory = (user as any)?.inventory || [];
+  const userCoins = (user as any)?.coins || 0;
+
+  return (
+    <div className="min-h-screen max-w-6xl mx-auto px-4 py-8">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl md:text-4xl font-black flex items-center gap-3">
+            <ShoppingBag className="w-8 h-8 text-purple-500" /> Science Shop
+          </h1>
+          <p className="text-muted-foreground font-medium mt-1">
+            Spend your hard-earned coins on cool stuff!
+          </p>
+        </div>
+        <Badge variant="secondary" className="text-lg font-bold px-4 py-2 self-start md:self-auto gap-2">
+          <Coins className="w-5 h-5 text-yellow-500" /> {userCoins.toLocaleString()} Coins
+        </Badge>
+      </div>
+
+      <div className="flex flex-wrap gap-2 mb-6">
+        {CATEGORIES.map((cat) => (
+          <Button
+            key={cat}
+            variant={selectedCategory === cat ? "default" : "outline"}
+            size="sm"
+            onClick={() => setSelectedCategory(cat)}
+            className="font-semibold text-xs"
+            data-testid={`button-filter-${cat}`}
+          >
+            {CATEGORY_LABELS[cat]}
+          </Button>
+        ))}
+      </div>
+
+      {isLoading ? (
+        <div className="flex justify-center py-16">
+          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        </div>
+      ) : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {filteredItems.map((item, i) => {
+            const owned = userInventory.includes(item.id);
+            const canAfford = userCoins >= item.price;
+            const IconComp = ICON_MAP[item.icon] || Star;
+
+            return (
+              <motion.div
+                key={item.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: i * 0.05 }}
+              >
+                <Card className={`p-5 border-border ${owned ? "opacity-75" : ""}`} data-testid={`card-item-${item.id}`}>
+                  <div className="flex items-center justify-between mb-3">
+                    <Badge className={`text-[10px] font-bold border ${RARITY_COLORS[item.rarity]}`}>
+                      {item.rarity.toUpperCase()}
+                    </Badge>
+                    <Badge variant="outline" className="text-xs font-semibold capitalize">
+                      {item.category}
+                    </Badge>
+                  </div>
+
+                  <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center mx-auto mb-3">
+                    <IconComp className="w-8 h-8 text-purple-500" />
+                  </div>
+
+                  <h3 className="font-bold text-center">{item.name}</h3>
+                  <p className="text-xs text-muted-foreground text-center mt-1 mb-3">{item.description}</p>
+
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1 font-bold text-yellow-600 dark:text-yellow-400">
+                      <Coins className="w-4 h-4" /> {item.price}
+                    </span>
+
+                    {owned ? (
+                      <Badge variant="secondary" className="font-bold gap-1">
+                        <Check className="w-3 h-3" /> Owned
+                      </Badge>
+                    ) : (
+                      <Button
+                        size="sm"
+                        className="font-bold"
+                        disabled={!canAfford || buyMutation.isPending}
+                        onClick={() => buyMutation.mutate(item.id)}
+                        data-testid={`button-buy-${item.id}`}
+                      >
+                        {buyMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : "Buy"}
+                      </Button>
+                    )}
+                  </div>
+                </Card>
+              </motion.div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

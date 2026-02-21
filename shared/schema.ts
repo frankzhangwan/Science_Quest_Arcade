@@ -9,13 +9,17 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   avatarId: text("avatar_id").notNull().default("astronaut"),
   xp: integer("xp").notNull().default(0),
+  coins: integer("coins").notNull().default(0),
   level: integer("level").notNull().default(1),
   currentStreak: integer("current_streak").notNull().default(0),
   longestStreak: integer("longest_streak").notNull().default(0),
   lastPlayDate: text("last_play_date"),
   badges: text("badges").array().notNull().default(sql`ARRAY[]::text[]`),
   gameScores: jsonb("game_scores").notNull().default(sql`'{}'::jsonb`),
+  gamesWon: integer("games_won").notNull().default(0),
   totalGamesPlayed: integer("total_games_played").notNull().default(0),
+  inventory: text("inventory").array().notNull().default(sql`ARRAY[]::text[]`),
+  equippedTheme: text("equipped_theme").notNull().default("default"),
   isMuted: boolean("is_muted").notNull().default(false),
 });
 
@@ -23,24 +27,19 @@ export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
-export const playerProfiles = pgTable("player_profiles", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  nickname: text("nickname").notNull(),
-  avatarId: text("avatar_id").notNull().default("astronaut"),
-  xp: integer("xp").notNull().default(0),
-  level: integer("level").notNull().default(1),
-  currentStreak: integer("current_streak").notNull().default(0),
-  longestStreak: integer("longest_streak").notNull().default(0),
-  lastPlayDate: text("last_play_date"),
-  badges: text("badges").array().notNull().default(sql`ARRAY[]::text[]`),
-  unlockedGames: text("unlocked_games").array().notNull().default(sql`ARRAY[]::text[]`),
-  gameScores: jsonb("game_scores").notNull().default(sql`'{}'::jsonb`),
-  totalGamesPlayed: integer("total_games_played").notNull().default(0),
+export const shopItems = pgTable("shop_items", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  category: text("category").notNull(),
+  price: integer("price").notNull(),
+  icon: text("icon").notNull(),
+  rarity: text("rarity").notNull().default("common"),
 });
 
-export const insertPlayerProfileSchema = createInsertSchema(playerProfiles).omit({ id: true });
-export type InsertPlayerProfile = z.infer<typeof insertPlayerProfileSchema>;
-export type PlayerProfile = typeof playerProfiles.$inferSelect;
+export const insertShopItemSchema = createInsertSchema(shopItems);
+export type InsertShopItem = z.infer<typeof insertShopItemSchema>;
+export type ShopItem = typeof shopItems.$inferSelect;
 
 export const dailyChallenges = pgTable("daily_challenges", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -71,6 +70,7 @@ export interface GameMode {
   reward: string;
   isSecret: boolean;
   requiredBadges?: number;
+  gameType: string;
 }
 
 export interface BossBattle {
