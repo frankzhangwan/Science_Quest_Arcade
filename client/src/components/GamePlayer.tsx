@@ -90,14 +90,16 @@ export default function GamePlayer({ game, onBack, onComplete }: GamePlayerProps
   }
 
   return (
-    <div className="min-h-screen max-w-4xl mx-auto px-4 py-4">
-      <div className="flex items-center justify-between mb-4">
+    <div className="min-h-screen max-w-4xl mx-auto px-4 py-4 relative">
+      <div className="fixed top-3 right-4 z-50 flex items-center gap-2" data-testid="score-overlay">
+        <Badge className="font-black text-lg px-4 py-2 bg-purple-600 text-white shadow-lg border-0 gap-1.5">
+          <Star className="w-5 h-5 text-yellow-300" /> {score}
+        </Badge>
+      </div>
+      <div className="mb-4">
         <Button variant="ghost" size="sm" onClick={() => handleGameEnd(score)} data-testid="button-quit">
           <X className="w-4 h-4 mr-1" /> Quit
         </Button>
-        <Badge variant="secondary" className="font-bold text-lg px-4 py-1">
-          <Star className="w-4 h-4 mr-1 text-yellow-500" /> {score}
-        </Badge>
       </div>
 
       <GameEngine
