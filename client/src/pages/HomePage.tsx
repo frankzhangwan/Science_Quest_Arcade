@@ -5,10 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
   Gamepad2, Rocket, Star, Zap, Trophy, ArrowRight, Sparkles,
-  FlaskConical, Swords, Clock, Flame, Target
+  FlaskConical, Swords, Clock, Flame, Target, Loader2, CheckCircle
 } from "lucide-react";
 import { GAME_MODES, BADGES } from "@/lib/gameData";
 import { motion } from "framer-motion";
+import { useQuery } from "@tanstack/react-query";
+import type { DailyChallenge } from "@shared/schema";
 
 interface HomePageProps {
   xp: number;
@@ -20,7 +22,14 @@ interface HomePageProps {
 
 export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }: HomePageProps) {
   const featuredGame = GAME_MODES[Math.floor(Date.now() / 86400000) % 10];
-  const dailyChallengeGame = GAME_MODES[(Math.floor(Date.now() / 86400000) + 3) % 10];
+
+  const { data: dailyChallenge, isLoading: challengeLoading } = useQuery<DailyChallenge & { completed?: boolean }>({
+    queryKey: ["/api/daily-challenge"],
+  });
+
+  const dailyChallengeGame = dailyChallenge
+    ? GAME_MODES.find((g) => g.id === dailyChallenge.gameId) || GAME_MODES[0]
+    : GAME_MODES[(Math.floor(Date.now() / 86400000) + 3) % 10];
 
   return (
     <div className="min-h-screen">
@@ -149,34 +158,48 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
             transition={{ duration: 0.5, delay: 0.5 }}
           >
             <Card className="p-6 border-border border-2 border-dashed border-yellow-500/30 dark:border-yellow-500/40 bg-yellow-500/5 dark:bg-yellow-500/5">
-              <div className="flex items-center gap-2 mb-3">
-                <div className="w-10 h-10 rounded-md bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center">
-                  <Target className="w-5 h-5 text-white" />
+              {challengeLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="w-6 h-6 animate-spin text-yellow-500" />
                 </div>
-                <div>
-                  <p className="text-xs font-bold text-yellow-600 dark:text-yellow-400 uppercase tracking-wider">Daily Challenge</p>
-                  <h3 className="font-bold text-lg">{dailyChallengeGame.name}</h3>
-                </div>
-              </div>
-              <p className="text-sm text-muted-foreground mb-4">
-                Score 500+ points in {dailyChallengeGame.name} to earn 50 bonus XP!
-                Challenges reset every day.
-              </p>
-              <div className="flex items-center justify-between gap-2 mb-4">
-                <div className="flex items-center gap-4 text-sm">
-                  <span className="flex items-center gap-1 font-semibold text-yellow-600 dark:text-yellow-400">
-                    <Zap className="w-4 h-4" /> +50 XP
-                  </span>
-                  <span className="flex items-center gap-1 font-semibold text-orange-600 dark:text-orange-400">
-                    <Clock className="w-4 h-4" /> Resets at midnight
-                  </span>
-                </div>
-              </div>
-              <Link href={`/arcade?game=${dailyChallengeGame.id}`}>
-                <Button className="gap-2 font-bold w-full" data-testid="button-daily-challenge">
-                  Accept Challenge <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="w-10 h-10 rounded-md bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center">
+                      <Target className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-yellow-600 dark:text-yellow-400 uppercase tracking-wider">Daily Challenge</p>
+                      <h3 className="font-bold text-lg">{dailyChallenge?.title || dailyChallengeGame.name}</h3>
+                    </div>
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    {dailyChallenge?.description || `Score ${dailyChallenge?.targetScore || 500}+ points to earn bonus XP!`}
+                    {" "}Challenges reset every day.
+                  </p>
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <div className="flex items-center gap-4 text-sm">
+                      <span className="flex items-center gap-1 font-semibold text-yellow-600 dark:text-yellow-400">
+                        <Zap className="w-4 h-4" /> +{dailyChallenge?.xpReward || 50} XP
+                      </span>
+                      <span className="flex items-center gap-1 font-semibold text-orange-600 dark:text-orange-400">
+                        <Clock className="w-4 h-4" /> Resets at midnight
+                      </span>
+                    </div>
+                  </div>
+                  <Link href={`/arcade?game=${dailyChallengeGame.id}`}>
+                    {dailyChallenge?.completed ? (
+                      <Button variant="secondary" className="gap-2 font-bold w-full" data-testid="button-daily-challenge-completed" disabled>
+                        <CheckCircle className="w-4 h-4 text-green-500" /> Completed Today!
+                      </Button>
+                    ) : (
+                      <Button className="gap-2 font-bold w-full" data-testid="button-daily-challenge">
+                        Accept Challenge <ArrowRight className="w-4 h-4" />
+                      </Button>
+                    )}
+                  </Link>
+                </>
+              )}
             </Card>
           </motion.div>
         </div>

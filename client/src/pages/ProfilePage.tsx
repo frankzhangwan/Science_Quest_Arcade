@@ -6,11 +6,13 @@ import {
   User, Trophy, Star, Flame, Zap, Target, Calendar, Award,
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Bird,
   Dna, Clock, Atom, TreePine, Puzzle, CloudLightning, Shield,
-  Microscope, GraduationCap
+  Microscope, GraduationCap, Crown, Medal
 } from "lucide-react";
 import { BADGES, AVATARS, SHOP_AVATARS, getXPForLevel } from "@/lib/gameData";
 import { motion } from "framer-motion";
 import { Diamond } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
 
 const AVATAR_ICONS: Record<string, any> = {
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond, Star,
@@ -39,6 +41,11 @@ export default function ProfilePage({
   nickname, avatarId, xp, level, currentStreak, longestStreak,
   badges, totalGamesPlayed, gameScores, inventory, onSetAvatar,
 }: ProfilePageProps) {
+  const { user } = useAuth();
+  const { data: leaders = [] } = useQuery<{ id: number; username: string; xp: number; level: number }[]>({
+    queryKey: ["/api/leaderboard"],
+  });
+  const myRank = user ? leaders.findIndex((l) => l.id === user.id) + 1 : 0;
 
   const xpForCurrentLevel = getXPForLevel(level);
   let xpIntoLevel = xp;
@@ -88,6 +95,25 @@ export default function ProfilePage({
         </Card>
 
         <Card className="p-6 border-border lg:col-span-2">
+          {myRank > 0 && (
+            <div className="mb-5 p-4 rounded-lg bg-gradient-to-r from-yellow-500/10 to-orange-500/10 border border-yellow-500/20" data-testid="card-leaderboard-rank">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  {myRank === 1 ? <Crown className="w-6 h-6 text-yellow-500" /> :
+                   myRank <= 3 ? <Medal className="w-6 h-6 text-yellow-500" /> :
+                   <Trophy className="w-6 h-6 text-yellow-500" />}
+                  <div>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase">Leaderboard Rank</p>
+                    <p className="text-2xl font-black text-yellow-600 dark:text-yellow-400" data-testid="text-leaderboard-rank">#{myRank}</p>
+                  </div>
+                </div>
+                <Badge variant="secondary" className="font-bold text-xs" data-testid="text-leaderboard-total">
+                  out of {leaders.length} players
+                </Badge>
+              </div>
+            </div>
+          )}
+
           <h3 className="font-bold mb-4 flex items-center gap-2">
             <Target className="w-5 h-5 text-blue-500" /> Quick Stats
           </h3>

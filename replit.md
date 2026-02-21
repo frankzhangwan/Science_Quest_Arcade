@@ -4,6 +4,8 @@
 A fun, colorful educational arcade website for kids ages 9-13 that combines science learning with exciting video game modes. Built with React, Express, and PostgreSQL.
 
 ## Recent Changes
+- **Feb 21, 2026 (v3)**: Added shop categories (decorations, mouse followers, badge styles), level-locked items, leaderboard rank on profile, fixed daily challenges to fetch from API with completion tracking.
+- **Feb 21, 2026 (v2)**: Bot score simulation, launcher continuous rounds, inline score display.
 - **Feb 21, 2026**: Initial build of full Science Quest Arcade with all pages, game modes, experiments, boss battles, progression system.
 
 ## Architecture
@@ -43,9 +45,14 @@ server/
 - 3 boss battles with multi-phase combat
 - 6 interactive lab experiments with live visualizations
 - 17 collectible badges
-- 8 unlockable avatars
+- 8 unlockable avatars + 8 shop avatars
 - XP/level progression system
-- Daily challenge system
+- Coins/XP economy with shop (38 items across 7 categories)
+- Shop categories: Avatars, Decorations, Mouse Followers, Badge Styles, Themes, Power-ups, Titles
+- Level-locked shop items (requiredLevel field)
+- Daily challenge system (API-backed with completion tracking)
+- Leaderboard with rank shown on profile
+- Multiplayer lobby with bot opponents
 - Streak tracking
 - Teacher/parent progress reports (printable)
 - No personal data collection

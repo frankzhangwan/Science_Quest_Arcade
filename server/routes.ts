@@ -83,7 +83,15 @@ export async function registerRoutes(
         });
       }
 
-      res.json(challenge);
+      let completed = false;
+      if (req.isAuthenticated()) {
+        const user = await storage.getUser(req.user!.id);
+        if (user && user.lastDailyChallengeDate === today) {
+          completed = true;
+        }
+      }
+
+      res.json({ ...challenge, completed });
     } catch (error) {
       res.status(500).json({ message: "Failed to get daily challenge" });
     }
@@ -116,12 +124,27 @@ export async function registerRoutes(
         longest = Math.max(longest, streak);
       }
 
-      const newXP = user.xp + xpEarned;
+      let dailyBonusXP = 0;
+      let dailyBonusCoins = 0;
+      let dailyChallengesCompleted = user.dailyChallengesCompleted;
+      let lastDailyChallengeDate = user.lastDailyChallengeDate;
+
+      const challenge = await storage.getDailyChallenge(today);
+      if (challenge && challenge.gameId === gameId && score >= challenge.targetScore && user.lastDailyChallengeDate !== today) {
+        dailyBonusXP = challenge.xpReward;
+        dailyBonusCoins = 25;
+        dailyChallengesCompleted = user.dailyChallengesCompleted + 1;
+        lastDailyChallengeDate = today;
+      }
+
+      const totalXPEarned = xpEarned + dailyBonusXP;
+      const totalCoinsEarned = coinsEarned + dailyBonusCoins;
+      const newXP = user.xp + totalXPEarned;
       const newLevel = computeLevel(newXP);
 
       const updated = await storage.updateUser(user.id, {
         xp: newXP,
-        coins: user.coins + coinsEarned,
+        coins: user.coins + totalCoinsEarned,
         level: newLevel,
         gameScores: newScores,
         totalGamesPlayed: user.totalGamesPlayed + 1,
@@ -129,12 +152,18 @@ export async function registerRoutes(
         lastPlayDate: today,
         currentStreak: streak,
         longestStreak: longest,
+        dailyChallengesCompleted,
+        lastDailyChallengeDate,
       });
 
       const { password: _, ...safeUser } = updated as any;
       res.json({
         user: safeUser,
-        rewards: { xp: xpEarned, coins: coinsEarned },
+        rewards: {
+          xp: xpEarned,
+          coins: coinsEarned,
+          dailyBonus: dailyBonusXP > 0 ? { xp: dailyBonusXP, coins: dailyBonusCoins } : null,
+        },
       });
     } catch (error) {
       res.status(500).json({ message: "Failed to record game result" });
@@ -187,6 +216,10 @@ export async function registerRoutes(
       const items = await storage.getShopItems();
       const item = items.find((i) => i.id === itemId);
       if (!item) return res.status(404).json({ message: "Item not found" });
+
+      if (item.requiredLevel && user.level < item.requiredLevel) {
+        return res.status(400).json({ message: `You need to be Level ${item.requiredLevel} to buy this item` });
+      }
 
       if (user.coins < item.price) {
         return res.status(400).json({ message: "Not enough coins" });

@@ -21,6 +21,8 @@ export const users = pgTable("users", {
   inventory: text("inventory").array().notNull().default(sql`ARRAY[]::text[]`),
   equippedTheme: text("equipped_theme").notNull().default("default"),
   isMuted: boolean("is_muted").notNull().default(false),
+  dailyChallengesCompleted: integer("daily_challenges_completed").notNull().default(0),
+  lastDailyChallengeDate: text("last_daily_challenge_date"),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
@@ -35,6 +37,7 @@ export const shopItems = pgTable("shop_items", {
   price: integer("price").notNull(),
   icon: text("icon").notNull(),
   rarity: text("rarity").notNull().default("common"),
+  requiredLevel: integer("required_level").notNull().default(1),
 });
 
 export const insertShopItemSchema = createInsertSchema(shopItems);

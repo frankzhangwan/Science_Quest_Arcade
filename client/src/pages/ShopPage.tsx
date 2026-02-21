@@ -5,7 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import {
   ShoppingBag, Coins, Star, Sparkles, Crown, Check, Loader2,
   Palette, Zap, Shield, Trophy, Wand2, Flame, Bird, Bot,
-  Swords, TreePine, Diamond, Compass
+  Swords, TreePine, Diamond, Compass, Lock, Atom, Rocket,
+  Circle, Dna, Rainbow
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -16,7 +17,8 @@ import { useToast } from "@/hooks/use-toast";
 
 const ICON_MAP: Record<string, any> = {
   Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond, Star, Crown,
-  TreePine, Palette, Zap, Shield, Coins, Trophy, Compass,
+  TreePine, Palette, Zap, Shield, Coins, Trophy, Compass, Atom,
+  Rocket, Circle, Dna, Rainbow,
 };
 
 const RARITY_COLORS: Record<string, string> = {
@@ -27,8 +29,15 @@ const RARITY_COLORS: Record<string, string> = {
   legendary: "text-yellow-500 bg-yellow-500/10 border-yellow-500/20",
 };
 
-const CATEGORIES = ["All", "avatar", "theme", "powerup", "title"];
-const CATEGORY_LABELS: Record<string, string> = { All: "All", avatar: "Avatars", theme: "Themes", powerup: "Power-ups", title: "Titles" };
+const CATEGORIES = ["All", "avatar", "decoration", "follower", "badge_style", "theme", "powerup", "title"];
+const CATEGORY_LABELS: Record<string, string> = {
+  All: "All", avatar: "Avatars", decoration: "Decorations", follower: "Mouse Followers",
+  badge_style: "Badge Styles", theme: "Themes", powerup: "Power-ups", title: "Titles",
+};
+const CATEGORY_ICONS: Record<string, any> = {
+  All: ShoppingBag, avatar: Bot, decoration: Sparkles, follower: Rocket,
+  badge_style: Star, theme: Palette, powerup: Zap, title: Crown,
+};
 
 export default function ShopPage() {
   const { user } = useAuth();
@@ -49,6 +58,9 @@ export default function ShopPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({ title: "Purchased!", description: "Item added to your collection." });
     },
+    onError: (err: any) => {
+      toast({ title: "Can't buy", description: err.message || "Something went wrong", variant: "destructive" });
+    },
   });
 
   const equipMutation = useMutation({
@@ -68,6 +80,7 @@ export default function ShopPage() {
 
   const userInventory = (user as any)?.inventory || [];
   const userCoins = (user as any)?.coins || 0;
+  const userLevel = (user as any)?.level || 1;
   const userAvatarId = (user as any)?.avatarId || "scientist";
 
   return (
@@ -81,24 +94,33 @@ export default function ShopPage() {
             Spend your hard-earned coins on cool stuff!
           </p>
         </div>
-        <Badge variant="secondary" className="text-lg font-bold px-4 py-2 self-start md:self-auto gap-2">
-          <Coins className="w-5 h-5 text-yellow-500" /> {userCoins.toLocaleString()} Coins
-        </Badge>
+        <div className="flex gap-3 self-start md:self-auto">
+          <Badge variant="secondary" className="text-lg font-bold px-4 py-2 gap-2">
+            <Coins className="w-5 h-5 text-yellow-500" /> {userCoins.toLocaleString()} Coins
+          </Badge>
+          <Badge variant="outline" className="text-sm font-bold px-3 py-2 gap-1.5">
+            <Star className="w-4 h-4 text-purple-500" /> Lv.{userLevel}
+          </Badge>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2 mb-6">
-        {CATEGORIES.map((cat) => (
-          <Button
-            key={cat}
-            variant={selectedCategory === cat ? "default" : "outline"}
-            size="sm"
-            onClick={() => setSelectedCategory(cat)}
-            className="font-semibold text-xs"
-            data-testid={`button-filter-${cat}`}
-          >
-            {CATEGORY_LABELS[cat]}
-          </Button>
-        ))}
+        {CATEGORIES.map((cat) => {
+          const CatIcon = CATEGORY_ICONS[cat] || ShoppingBag;
+          return (
+            <Button
+              key={cat}
+              variant={selectedCategory === cat ? "default" : "outline"}
+              size="sm"
+              onClick={() => setSelectedCategory(cat)}
+              className="font-semibold text-xs gap-1.5"
+              data-testid={`button-filter-${cat}`}
+            >
+              <CatIcon className="w-3.5 h-3.5" />
+              {CATEGORY_LABELS[cat]}
+            </Button>
+          );
+        })}
       </div>
 
       {isLoading ? (
@@ -110,6 +132,7 @@ export default function ShopPage() {
           {filteredItems.map((item, i) => {
             const owned = userInventory.includes(item.id);
             const canAfford = userCoins >= item.price;
+            const levelLocked = userLevel < item.requiredLevel;
             const IconComp = ICON_MAP[item.icon] || Star;
 
             return (
@@ -117,24 +140,37 @@ export default function ShopPage() {
                 key={item.id}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, delay: i * 0.05 }}
+                transition={{ duration: 0.3, delay: i * 0.04 }}
               >
-                <Card className={`p-5 border-border ${owned ? "opacity-75" : ""}`} data-testid={`card-item-${item.id}`}>
+                <Card className={`p-5 border-border ${owned ? "opacity-75" : ""} ${levelLocked && !owned ? "opacity-50" : ""}`} data-testid={`card-item-${item.id}`}>
                   <div className="flex items-center justify-between mb-3">
                     <Badge className={`text-[10px] font-bold border ${RARITY_COLORS[item.rarity]}`}>
                       {item.rarity.toUpperCase()}
                     </Badge>
                     <Badge variant="outline" className="text-xs font-semibold capitalize">
-                      {item.category}
+                      {CATEGORY_LABELS[item.category] || item.category}
                     </Badge>
                   </div>
 
-                  <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center mx-auto mb-3">
+                  <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center mx-auto mb-3 relative">
                     <IconComp className="w-8 h-8 text-purple-500" />
+                    {levelLocked && !owned && (
+                      <div className="absolute inset-0 rounded-xl bg-background/60 flex items-center justify-center">
+                        <Lock className="w-5 h-5 text-muted-foreground" />
+                      </div>
+                    )}
                   </div>
 
                   <h3 className="font-bold text-center">{item.name}</h3>
                   <p className="text-xs text-muted-foreground text-center mt-1 mb-3">{item.description}</p>
+
+                  {levelLocked && !owned && (
+                    <div className="text-center mb-2">
+                      <Badge variant="secondary" className="text-[10px] font-bold gap-1">
+                        <Lock className="w-3 h-3" /> Requires Level {item.requiredLevel}
+                      </Badge>
+                    </div>
+                  )}
 
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-1 font-bold text-yellow-600 dark:text-yellow-400">
@@ -168,11 +204,11 @@ export default function ShopPage() {
                       <Button
                         size="sm"
                         className="font-bold"
-                        disabled={!canAfford || buyMutation.isPending}
+                        disabled={!canAfford || buyMutation.isPending || levelLocked}
                         onClick={() => buyMutation.mutate(item.id)}
                         data-testid={`button-buy-${item.id}`}
                       >
-                        {buyMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : "Buy"}
+                        {buyMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : levelLocked ? <Lock className="w-3 h-3" /> : "Buy"}
                       </Button>
                     )}
                   </div>
