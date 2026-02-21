@@ -90,16 +90,14 @@ export default function GamePlayer({ game, onBack, onComplete }: GamePlayerProps
   }
 
   return (
-    <div className="min-h-screen max-w-4xl mx-auto px-4 py-4 relative">
-      <div className="flex items-center justify-between mb-4">
+    <div className="min-h-screen max-w-4xl mx-auto px-4 py-4">
+      <div className="flex items-center justify-between mb-3">
         <Button variant="ghost" size="sm" onClick={() => handleGameEnd(score)} data-testid="button-quit">
           <X className="w-4 h-4 mr-1" /> Quit
         </Button>
-        <div className="fixed top-16 right-4 z-50" data-testid="score-overlay">
-          <Badge className="font-black text-xl px-5 py-2.5 bg-purple-600 text-white shadow-lg border-0 gap-2 rounded-full">
-            <Star className="w-5 h-5 text-yellow-300" /> {score} pts
-          </Badge>
-        </div>
+        <Badge className="font-black text-xl px-5 py-2 bg-purple-600 text-white border-0 gap-2 rounded-full" data-testid="score-overlay">
+          <Star className="w-5 h-5 text-yellow-300" /> {score} pts
+        </Badge>
       </div>
 
       <GameEngine
@@ -860,21 +858,28 @@ function LauncherGame({ onScore, onEnd, score }: MiniGameProps) {
   const [shots, setShots] = useState(5);
   const [targets, setTargets] = useState<{ x: number; y: number; hit: boolean }[]>([]);
   const [projectile, setProjectile] = useState<{ x: number; y: number; vx: number; vy: number } | null>(null);
+  const [round, setRound] = useState(1);
+  const [bonusMsg, setBonusMsg] = useState("");
   const animRef = useRef<number>();
   const scoreRef = useRef(score);
   const endedRef = useRef(false);
+  const roundClearedRef = useRef(false);
+  const endTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
   scoreRef.current = score;
 
   useEffect(() => {
-    resetTargets();
+    spawnTargets(1);
   }, []);
 
-  const resetTargets = () => {
-    setTargets([
-      { x: 200 + Math.random() * 100, y: 300, hit: false },
-      { x: 350 + Math.random() * 100, y: 300, hit: false },
-      { x: 450 + Math.random() * 100, y: 300, hit: false },
-    ]);
+  const spawnTargets = (r: number) => {
+    const count = Math.min(3 + Math.floor((r - 1) / 2), 6);
+    const newTargets = [];
+    for (let i = 0; i < count; i++) {
+      const x = 150 + Math.random() * 400;
+      const y = 200 + Math.random() * 130;
+      newTargets.push({ x, y, hit: false });
+    }
+    setTargets(newTargets);
   };
 
   useEffect(() => {
@@ -966,26 +971,41 @@ function LauncherGame({ onScore, onEnd, score }: MiniGameProps) {
   const allTargetsHit = targets.length > 0 && targets.every((t) => t.hit);
 
   useEffect(() => {
-    if (allTargetsHit && shots > 0 && !endedRef.current) {
-      endedRef.current = true;
+    if (allTargetsHit && !endedRef.current) {
+      roundClearedRef.current = true;
+      if (endTimeoutRef.current) clearTimeout(endTimeoutRef.current);
       const bonus = shots * 15;
-      onScore(bonus);
+      if (bonus > 0) {
+        onScore(bonus);
+        setBonusMsg(`Round ${round} clear! +${bonus} bonus for ${shots} extra shot${shots > 1 ? "s" : ""}!`);
+      } else {
+        setBonusMsg(`Round ${round} clear!`);
+      }
       setTimeout(() => {
-        onEnd(scoreRef.current + bonus);
-      }, 1500);
+        const nextRound = round + 1;
+        setRound(nextRound);
+        spawnTargets(nextRound);
+        setShots(5);
+        setProjectile(null);
+        roundClearedRef.current = false;
+        setTimeout(() => setBonusMsg(""), 1500);
+      }, 1200);
     }
-  }, [allTargetsHit, shots]);
+  }, [allTargetsHit]);
 
   const launch = () => {
-    if (shots <= 0 || allTargetsHit || endedRef.current) { if (!endedRef.current) { endedRef.current = true; onEnd(scoreRef.current); } return; }
+    if (shots <= 0 || allTargetsHit || endedRef.current) {
+      if (!endedRef.current && shots <= 0 && !roundClearedRef.current) { endedRef.current = true; onEnd(scoreRef.current); }
+      return;
+    }
     const rad = angle * Math.PI / 180;
     const speed = power / 8;
     setProjectile({ x: 50, y: 340, vx: Math.cos(rad) * speed, vy: -Math.sin(rad) * speed });
     setShots((s) => {
       const newS = s - 1;
       if (newS <= 0) {
-        setTimeout(() => {
-          if (!endedRef.current) {
+        endTimeoutRef.current = setTimeout(() => {
+          if (!endedRef.current && !roundClearedRef.current) {
             endedRef.current = true;
             onEnd(scoreRef.current);
           }
@@ -999,14 +1019,15 @@ function LauncherGame({ onScore, onEnd, score }: MiniGameProps) {
     <div className="max-w-[600px] mx-auto">
       <div className="flex justify-between items-center mb-3">
         <Badge variant="secondary" className="font-bold">Shots: {shots}</Badge>
+        <Badge className="font-bold bg-purple-600 text-white border-0">Round {round}</Badge>
         <Badge variant="outline" className="font-bold">
           Targets: {targets.filter((t) => t.hit).length}/{targets.length}
         </Badge>
       </div>
-      {allTargetsHit && shots > 0 && (
+      {bonusMsg && (
         <div className="text-center mb-3 p-2 rounded-lg bg-green-500/20 border border-green-500/30">
           <p className="text-green-600 dark:text-green-400 font-black text-lg">
-            All targets hit! +{shots * 15} bonus points for {shots} extra shot{shots > 1 ? "s" : ""}!
+            {bonusMsg}
           </p>
         </div>
       )}

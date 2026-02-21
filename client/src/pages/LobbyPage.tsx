@@ -34,6 +34,7 @@ export default function LobbyPage() {
   const [match, setMatch] = useState<{ roomId: string; gameId: string; opponent: { id: number; username: string }; isBot?: boolean } | null>(null);
   const [gameResults, setGameResults] = useState<{ players: { id: number; username: string; score: number }[] } | null>(null);
   const [playingGame, setPlayingGame] = useState<string | null>(null);
+  const [botScore, setBotScore] = useState(0);
 
   const connect = useCallback(() => {
     if (!user) return;
@@ -61,6 +62,11 @@ export default function LobbyPage() {
         setMyStatus("in_game");
         setMatch(msg);
         setPlayingGame(msg.gameId);
+        setBotScore(0);
+      }
+
+      if (msg.type === "bot_score_update") {
+        setBotScore(msg.botScore);
       }
 
       if (msg.type === "challenge_received") {
@@ -159,6 +165,11 @@ export default function LobbyPage() {
                 <span className="font-bold text-sm">VS {match.opponent.username}</span>
                 {match.isBot && <Badge variant="secondary" className="text-xs"><Bot className="w-3 h-3 mr-1" /> Bot</Badge>}
               </div>
+              {match.isBot && (
+                <Badge variant="outline" className="font-bold text-sm gap-1.5">
+                  <Bot className="w-4 h-4 text-orange-500" /> {botScore} pts
+                </Badge>
+              )}
             </Card>
           </div>
           <GamePlayer

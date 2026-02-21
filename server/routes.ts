@@ -312,6 +312,25 @@ export async function registerRoutes(
                     isBot: true,
                   }));
                   broadcastLobby();
+
+                  let botScore = 0;
+                  const botInterval = setInterval(() => {
+                    const activeRoom = rooms.get(roomId);
+                    if (!activeRoom || activeRoom.state === "finished") {
+                      clearInterval(botInterval);
+                      return;
+                    }
+                    botScore += Math.floor(Math.random() * 20) + 5;
+                    const botP = activeRoom.players.find((p) => p.id === -1);
+                    if (botP) botP.score = botScore;
+                    const humanP = activeRoom.players.find((p) => p.id !== -1);
+                    if (humanP && humanP.ws && humanP.ws.readyState === WebSocket.OPEN) {
+                      humanP.ws.send(JSON.stringify({
+                        type: "bot_score_update",
+                        botScore,
+                      }));
+                    }
+                  }, 2000);
                 }
               }
             }, 5000);
