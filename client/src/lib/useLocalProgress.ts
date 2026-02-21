@@ -6,6 +6,7 @@ interface LocalProgress {
   nickname: string;
   avatarId: string;
   xp: number;
+  coins: number;
   level: number;
   currentStreak: number;
   longestStreak: number;
@@ -22,6 +23,7 @@ const DEFAULT_PROGRESS: LocalProgress = {
   nickname: "Player",
   avatarId: "astronaut",
   xp: 0,
+  coins: 0,
   level: 1,
   currentStreak: 0,
   longestStreak: 0,
@@ -56,6 +58,7 @@ export function useLocalProgress() {
       nickname: user.username,
       avatarId: user.avatarId,
       xp: user.xp,
+      coins: user.coins,
       level: user.level,
       currentStreak: user.currentStreak,
       longestStreak: user.longestStreak,
@@ -88,6 +91,14 @@ export function useLocalProgress() {
       const newLevel = computeLevel(newXP);
       syncToServer({ xp: newXP, level: newLevel });
       return { ...prev, xp: newXP, level: newLevel };
+    });
+  }, [syncToServer]);
+
+  const addCoins = useCallback((amount: number) => {
+    setProgress((prev) => {
+      const newCoins = prev.coins + amount;
+      syncToServer({ coins: newCoins });
+      return { ...prev, coins: newCoins };
     });
   }, [syncToServer]);
 
@@ -175,6 +186,7 @@ export function useLocalProgress() {
   return {
     progress,
     addXP,
+    addCoins,
     earnBadge,
     defeatBoss,
     recordGamePlay,

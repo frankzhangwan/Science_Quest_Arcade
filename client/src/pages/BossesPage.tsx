@@ -17,6 +17,7 @@ const ICON_MAP: Record<string, any> = {
 
 interface BossPageProps {
   onAddXP: (amount: number) => void;
+  onAddCoins: (amount: number) => void;
   onEarnBadge: (badgeId: string) => void;
   onDefeatBoss: (bossId: string) => void;
   bossesDefeated: Record<string, number>;
@@ -208,13 +209,35 @@ const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
   },
 };
 
-function getBossQuestions(bossId: string, yearLevel: number): BossQ[] {
+function getBossQuestions(bossId: string, yearLevel: number, mutationLevel: number = 0): BossQ[] {
   const bossQs = BOSS_QUESTIONS_BY_YEAR[bossId];
   if (!bossQs) return [];
-  if (bossQs[yearLevel]) return bossQs[yearLevel];
-  if (yearLevel <= 6) return bossQs[5] || bossQs[7] || [];
-  if (yearLevel >= 8) return bossQs[9] || bossQs[7] || [];
-  return bossQs[7] || [];
+
+  let effectiveYear = yearLevel;
+  if (mutationLevel === 1) {
+    effectiveYear = Math.min(yearLevel + 2, 9);
+  } else if (mutationLevel >= 2) {
+    effectiveYear = 9;
+  }
+
+  let baseQuestions: BossQ[];
+  if (bossQs[effectiveYear]) baseQuestions = bossQs[effectiveYear];
+  else if (effectiveYear <= 6) baseQuestions = bossQs[5] || bossQs[7] || [];
+  else if (effectiveYear >= 8) baseQuestions = bossQs[9] || bossQs[7] || [];
+  else baseQuestions = bossQs[7] || [];
+
+  if (mutationLevel > 0) {
+    const allTierQuestions: BossQ[] = [];
+    for (const tier of [5, 7, 9]) {
+      if (bossQs[tier]) allTierQuestions.push(...bossQs[tier]);
+    }
+    const extraQuestions = allTierQuestions.filter(q => !baseQuestions.includes(q));
+    const shuffledExtra = extraQuestions.sort(() => Math.random() - 0.5);
+    const combined = [...baseQuestions, ...shuffledExtra.slice(0, mutationLevel * 2)];
+    return combined.sort(() => Math.random() - 0.5);
+  }
+
+  return [...baseQuestions].sort(() => Math.random() - 0.5);
 }
 
 function getBossForm(boss: BossBattle, defeatCount: number): { name: string; title: string; description: string; icon: string; gradient: string; phases: number; difficulty: string; reward: string; badgeId: string; mutationLevel: number } {
@@ -227,7 +250,7 @@ function getBossForm(boss: BossBattle, defeatCount: number): { name: string; tit
 }
 
 function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: { boss: BossBattle; bossForm: ReturnType<typeof getBossForm>; onComplete: (won: boolean) => void; onBack: () => void; yearLevel?: number }) {
-  const allQuestions = getBossQuestions(boss.id, yearLevel);
+  const allQuestions = getBossQuestions(boss.id, yearLevel, bossForm.mutationLevel);
   const questionCount = Math.min(allQuestions.length, bossForm.phases + 3);
   const questions = allQuestions.slice(0, questionCount);
 
@@ -297,6 +320,16 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: { boss
                 ? `You defeated ${bossForm.name}! Incredible science knowledge!`
                 : `${bossForm.name} was too powerful this time. Keep learning and try again!`}
             </p>
+            {won && (
+              <div className="flex gap-3 justify-center mb-3">
+                <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 font-bold">
+                  +{bossForm.mutationLevel === 0 ? 500 : bossForm.mutationLevel === 1 ? 750 : 1500} XP
+                </Badge>
+                <Badge className="bg-yellow-500/20 text-yellow-500 border-yellow-500/30 font-bold">
+                  +{bossForm.mutationLevel === 0 ? 100 : bossForm.mutationLevel === 1 ? 200 : 500} Coins
+                </Badge>
+              </div>
+            )}
             {won && bossForm.mutationLevel < boss.mutations.length && (
               <p className="text-sm font-bold text-orange-500 mb-4">
                 The boss is mutating... A stronger form awaits!
@@ -425,7 +458,7 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: { boss
   );
 }
 
-export default function BossesPage({ onAddXP, onEarnBadge, onDefeatBoss, bossesDefeated, yearLevel }: BossPageProps) {
+export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatBoss, bossesDefeated, yearLevel }: BossPageProps) {
   const [fightingBoss, setFightingBoss] = useState<BossBattle | null>(null);
   const [fightingForm, setFightingForm] = useState<ReturnType<typeof getBossForm> | null>(null);
 
@@ -446,7 +479,9 @@ export default function BossesPage({ onAddXP, onEarnBadge, onDefeatBoss, bossesD
         onComplete={(won) => {
           if (won) {
             const xpReward = fightingForm.mutationLevel === 0 ? 500 : fightingForm.mutationLevel === 1 ? 750 : 1500;
+            const coinReward = fightingForm.mutationLevel === 0 ? 100 : fightingForm.mutationLevel === 1 ? 200 : 500;
             onAddXP(xpReward);
+            onAddCoins(coinReward);
             onEarnBadge(fightingForm.badgeId);
             onDefeatBoss(fightingBoss.id);
             const allDefeated = BOSS_BATTLES.every(b => (bossesDefeated[b.id] || 0) > 0 || b.id === fightingBoss.id);
@@ -532,7 +567,7 @@ export default function BossesPage({ onAddXP, onEarnBadge, onDefeatBoss, bossesD
 
                   <div className="flex items-center gap-2 mb-4 text-xs">
                     <Trophy className="w-4 h-4 text-yellow-300" />
-                    <span className="font-bold text-yellow-200">{form.reward}</span>
+                    <span className="font-bold text-yellow-200">{form.reward} + {form.mutationLevel === 0 ? 100 : form.mutationLevel === 1 ? 200 : 500} Coins</span>
                   </div>
 
                   {defeatCount > 0 && defeatCount <= maxMutations && (

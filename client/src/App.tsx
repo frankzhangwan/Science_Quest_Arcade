@@ -23,7 +23,7 @@ import { useAuth } from "@/hooks/use-auth";
 function Router() {
   const { user } = useAuth();
   const {
-    progress, addXP, earnBadge, defeatBoss, recordGamePlay,
+    progress, addXP, addCoins, earnBadge, defeatBoss, recordGamePlay,
     setAvatar, setYearLevel, toggleMute,
   } = useLocalProgress();
 
@@ -66,7 +66,7 @@ function Router() {
           <LabPage onAddXP={addXP} onEarnBadge={earnBadge} />
         </Route>
         <Route path="/bosses">
-          <BossesPage onAddXP={addXP} onEarnBadge={earnBadge} onDefeatBoss={defeatBoss} bossesDefeated={progress.bossesDefeated} yearLevel={progress.yearLevel} />
+          <BossesPage onAddXP={addXP} onAddCoins={addCoins} onEarnBadge={earnBadge} onDefeatBoss={defeatBoss} bossesDefeated={progress.bossesDefeated} yearLevel={progress.yearLevel} />
         </Route>
         <Route path="/shop" component={ShopPage} />
         <Route path="/leaderboard" component={LeaderboardPage} />

@@ -134,6 +134,7 @@ function GameEngine({ gameType, gameId, onScore, onEnd, score, yearLevel }: Game
     case "launcher": return <LauncherGame onScore={onScore} onEnd={onEnd} score={score} />;
     case "slider_match": return <SliderMatchGame onScore={onScore} onEnd={onEnd} score={score} />;
     case "defense": return <DefenseGame onScore={onScore} onEnd={onEnd} score={score} />;
+    case "space_builder": return <SpaceBuilderGame onScore={onScore} onEnd={onEnd} score={score} />;
     case "maze": return <MazeGame onScore={onScore} onEnd={onEnd} score={score} />;
     case "memory": return <MemoryGame onScore={onScore} onEnd={onEnd} score={score} />;
     default: return <RunnerGame onScore={onScore} onEnd={onEnd} score={score} />;
@@ -311,13 +312,15 @@ function MatchingGame({ onScore, onEnd, score }: MiniGameProps) {
   const [timeLeft, setTimeLeft] = useState(30);
   const [localScore, setLocalScore] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
 
   useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft((t) => {
         if (t <= 1) {
           clearInterval(timer);
-          onEnd(score);
+          onEnd(scoreRef.current);
           return 0;
         }
         return t - 1;
@@ -405,11 +408,13 @@ function PipePuzzleGame({ onScore, onEnd, score }: MiniGameProps) {
   const [solved, setSolved] = useState(false);
   const [level, setLevel] = useState(1);
   const [timeLeft, setTimeLeft] = useState(45);
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
 
   useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft((t) => {
-        if (t <= 1) { clearInterval(timer); onEnd(score); return 0; }
+        if (t <= 1) { clearInterval(timer); onEnd(scoreRef.current); return 0; }
         return t - 1;
       });
     }, 1000);
@@ -504,11 +509,13 @@ function MixingGame({ onScore, onEnd, score }: MiniGameProps) {
   const [timeLeft, setTimeLeft] = useState(40);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [round, setRound] = useState(1);
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
 
   useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft((t) => {
-        if (t <= 1) { clearInterval(timer); onEnd(score); return 0; }
+        if (t <= 1) { clearInterval(timer); onEnd(scoreRef.current); return 0; }
         return t - 1;
       });
     }, 1000);
@@ -602,6 +609,8 @@ function SortingGame({ onScore, onEnd, score }: MiniGameProps) {
   const [round, setRound] = useState(1);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
 
   useEffect(() => {
     loadRound();
@@ -610,7 +619,7 @@ function SortingGame({ onScore, onEnd, score }: MiniGameProps) {
   useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft((t) => {
-        if (t <= 1) { clearInterval(timer); onEnd(score); return 0; }
+        if (t <= 1) { clearInterval(timer); onEnd(scoreRef.current); return 0; }
         return t - 1;
       });
     }, 1000);
@@ -755,11 +764,13 @@ function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7 }: MiniGam
   const [timeLeft, setTimeLeft] = useState(30);
   const [combo, setCombo] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
 
   useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft((t) => {
-        if (t <= 0) { clearInterval(timer); onEnd(score); return 0; }
+        if (t <= 0) { clearInterval(timer); onEnd(scoreRef.current); return 0; }
         return t - 1;
       });
     }, 1000);
@@ -767,7 +778,7 @@ function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7 }: MiniGam
   }, []);
 
   const answer = (choice: string) => {
-    if (current >= questions.length) { onEnd(score); return; }
+    if (current >= questions.length) { onEnd(scoreRef.current); return; }
     const q = questions[current];
     if (choice === q.a) {
       const pts = 15 + combo * 5;
@@ -782,7 +793,7 @@ function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7 }: MiniGam
     }
     setTimeout(() => setFeedback(null), 500);
     if (current + 1 >= questions.length) {
-      setTimeout(() => onEnd(score), 600);
+      setTimeout(() => onEnd(scoreRef.current), 600);
     } else {
       setCurrent((c) => c + 1);
     }
@@ -827,11 +838,13 @@ function ClickerGame({ onScore, onEnd, score }: MiniGameProps) {
   const [balance, setBalance] = useState(50);
   const [timeLeft, setTimeLeft] = useState(35);
   const nextId = useRef(0);
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
 
   useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft((t) => {
-        if (t <= 1) { clearInterval(timer); onEnd(score); return 0; }
+        if (t <= 1) { clearInterval(timer); onEnd(scoreRef.current); return 0; }
         return t - 1;
       });
     }, 1000);
@@ -1124,11 +1137,13 @@ function SliderMatchGame({ onScore, onEnd, score }: MiniGameProps) {
   const [timeLeft, setTimeLeft] = useState(40);
   const [round, setRound] = useState(1);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
 
   useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft((t) => {
-        if (t <= 1) { clearInterval(timer); onEnd(score); return 0; }
+        if (t <= 1) { clearInterval(timer); onEnd(scoreRef.current); return 0; }
         return t - 1;
       });
     }, 1000);
@@ -1208,11 +1223,13 @@ function DefenseGame({ onScore, onEnd, score }: MiniGameProps) {
   const [timeLeft, setTimeLeft] = useState(30);
   const [wave, setWave] = useState(1);
   const nextId = useRef(0);
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
 
   useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft((t) => {
-        if (t <= 1) { clearInterval(timer); onEnd(score); return 0; }
+        if (t <= 1) { clearInterval(timer); onEnd(scoreRef.current); return 0; }
         return t - 1;
       });
     }, 1000);
@@ -1256,7 +1273,7 @@ function DefenseGame({ onScore, onEnd, score }: MiniGameProps) {
         if (reached > 0) {
           setHealth((h) => {
             const newH = h - reached * 10;
-            if (newH <= 0) { onEnd(score); return 0; }
+            if (newH <= 0) { onEnd(scoreRef.current); return 0; }
             return newH;
           });
         }
@@ -1308,6 +1325,166 @@ function DefenseGame({ onScore, onEnd, score }: MiniGameProps) {
   );
 }
 
+function SpaceBuilderGame({ onScore, onEnd, score }: MiniGameProps) {
+  const MODULES = [
+    { id: "power", emoji: "⚡", name: "Power Core", color: "#eab308" },
+    { id: "life", emoji: "🫁", name: "Life Support", color: "#22c55e" },
+    { id: "lab", emoji: "🔬", name: "Science Lab", color: "#3b82f6" },
+    { id: "dock", emoji: "🚀", name: "Docking Bay", color: "#8b5cf6" },
+    { id: "comm", emoji: "📡", name: "Comms Array", color: "#ef4444" },
+    { id: "shield", emoji: "🛡️", name: "Shield Gen", color: "#06b6d4" },
+  ];
+
+  const SIZE = 4;
+  const generateBlueprint = (level: number) => {
+    const count = Math.min(3 + level, SIZE * SIZE);
+    const positions: { x: number; y: number; moduleId: string }[] = [];
+    const used = new Set<string>();
+    for (let i = 0; i < count; i++) {
+      let x: number, y: number;
+      do {
+        x = Math.floor(Math.random() * SIZE);
+        y = Math.floor(Math.random() * SIZE);
+      } while (used.has(`${x},${y}`));
+      used.add(`${x},${y}`);
+      positions.push({ x, y, moduleId: MODULES[i % MODULES.length].id });
+    }
+    return positions;
+  };
+
+  const [blueprint, setBlueprint] = useState(() => generateBlueprint(1));
+  const [placed, setPlaced] = useState<Record<string, string>>({});
+  const [selectedModule, setSelectedModule] = useState<string | null>(null);
+  const [level, setLevel] = useState(1);
+  const [timeLeft, setTimeLeft] = useState(45);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeLeft((t) => {
+        if (t <= 1) { clearInterval(timer); onEnd(scoreRef.current); return 0; }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const placeModule = (x: number, y: number) => {
+    if (!selectedModule) return;
+    const key = `${x},${y}`;
+    const target = blueprint.find((b) => b.x === x && b.y === y);
+    if (!target) {
+      setFeedback("No module needed here!");
+      setTimeout(() => setFeedback(null), 800);
+      return;
+    }
+    if (placed[key]) return;
+
+    const newPlaced = { ...placed, [key]: selectedModule };
+    setPlaced(newPlaced);
+
+    if (target.moduleId === selectedModule) {
+      onScore(30);
+      setFeedback("Correct placement! +30");
+    } else {
+      setFeedback("Wrong module type!");
+    }
+    setTimeout(() => setFeedback(null), 800);
+
+    const correctCount = blueprint.filter((b) => newPlaced[`${b.x},${b.y}`] === b.moduleId).length;
+    if (Object.keys(newPlaced).length >= blueprint.length) {
+      const bonus = correctCount === blueprint.length ? 50 : 0;
+      if (bonus > 0) {
+        onScore(bonus);
+        setFeedback("Perfect build! +50 bonus!");
+      }
+      setTimeout(() => {
+        const nextLevel = level + 1;
+        setLevel(nextLevel);
+        setBlueprint(generateBlueprint(nextLevel));
+        setPlaced({});
+        setSelectedModule(null);
+        setFeedback(null);
+      }, 1200);
+    }
+  };
+
+  return (
+    <Card className="p-6 max-w-md mx-auto border-border">
+      <div className="flex justify-between items-center mb-4">
+        <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
+        <Badge variant="outline" className="font-bold">Station Level {level}</Badge>
+      </div>
+
+      <p className="text-sm text-muted-foreground mb-3 text-center font-medium">
+        Build the space station! Select a module, then place it on the matching blueprint position.
+      </p>
+
+      <div className="flex flex-wrap gap-2 justify-center mb-4">
+        {MODULES.map((mod) => (
+          <Button
+            key={mod.id}
+            variant={selectedModule === mod.id ? "default" : "outline"}
+            size="sm"
+            className={`gap-1 font-bold text-xs ${selectedModule === mod.id ? "ring-2 ring-offset-2" : ""}`}
+            onClick={() => setSelectedModule(mod.id)}
+            data-testid={`button-module-${mod.id}`}
+          >
+            {mod.emoji} {mod.name}
+          </Button>
+        ))}
+      </div>
+
+      <div className="grid gap-1 mx-auto mb-4" style={{ gridTemplateColumns: `repeat(${SIZE}, 1fr)`, maxWidth: 260 }}>
+        {Array.from({ length: SIZE }, (_, y) =>
+          Array.from({ length: SIZE }, (_, x) => {
+            const key = `${x},${y}`;
+            const target = blueprint.find((b) => b.x === x && b.y === y);
+            const placedMod = placed[key] ? MODULES.find((m) => m.id === placed[key]) : null;
+            const isCorrect = target && placed[key] === target.moduleId;
+
+            return (
+              <motion.button
+                key={key}
+                whileTap={{ scale: 0.9 }}
+                className={`w-15 h-15 rounded-lg border-2 flex flex-col items-center justify-center text-lg transition-colors p-1 ${
+                  placedMod
+                    ? isCorrect ? "bg-green-500/20 border-green-500" : "bg-red-500/20 border-red-500"
+                    : target
+                    ? "bg-indigo-500/10 border-indigo-500/40 border-dashed hover:border-indigo-500 cursor-pointer"
+                    : "bg-muted/30 border-border/30"
+                }`}
+                onClick={() => placeModule(x, y)}
+                data-testid={`cell-${x}-${y}`}
+              >
+                {placedMod ? (
+                  <span className="text-xl">{placedMod.emoji}</span>
+                ) : target ? (
+                  <span className="text-[10px] font-bold text-muted-foreground">
+                    {MODULES.find((m) => m.id === target.moduleId)?.emoji}
+                  </span>
+                ) : null}
+              </motion.button>
+            );
+          })
+        )}
+      </div>
+
+      {feedback && (
+        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`text-center font-bold mb-3 ${feedback.includes("+") ? "text-green-500" : "text-orange-500"}`}>
+          {feedback}
+        </motion.p>
+      )}
+
+      <p className="text-xs text-muted-foreground text-center font-medium">
+        Match the blueprint hints to build your station correctly!
+      </p>
+    </Card>
+  );
+}
+
 function MazeGame({ onScore, onEnd, score }: MiniGameProps) {
   const SIZE = 7;
   const [playerPos, setPlayerPos] = useState({ x: 0, y: 0 });
@@ -1324,6 +1501,8 @@ function MazeGame({ onScore, onEnd, score }: MiniGameProps) {
     }
     return s;
   });
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
 
   useEffect(() => {
     walls[0][0] = false;
@@ -1333,7 +1512,7 @@ function MazeGame({ onScore, onEnd, score }: MiniGameProps) {
   useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft((t) => {
-        if (t <= 1) { clearInterval(timer); onEnd(score); return 0; }
+        if (t <= 1) { clearInterval(timer); onEnd(scoreRef.current); return 0; }
         return t - 1;
       });
     }, 1000);
@@ -1457,6 +1636,8 @@ function MemoryGame({ onScore, onEnd, score }: MiniGameProps) {
   const [selected, setSelected] = useState<number[]>([]);
   const [timeLeft, setTimeLeft] = useState(60);
   const [pairs, setPairs] = useState(0);
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
 
   useEffect(() => {
     const subset = fossils.slice(0, 6);
@@ -1469,7 +1650,7 @@ function MemoryGame({ onScore, onEnd, score }: MiniGameProps) {
   useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft((t) => {
-        if (t <= 1) { clearInterval(timer); onEnd(score); return 0; }
+        if (t <= 1) { clearInterval(timer); onEnd(scoreRef.current); return 0; }
         return t - 1;
       });
     }, 1000);
