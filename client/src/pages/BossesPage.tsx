@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -250,11 +250,13 @@ function getBossForm(boss: BossBattle, defeatCount: number): { name: string; tit
 }
 
 function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: { boss: BossBattle; bossForm: ReturnType<typeof getBossForm>; onComplete: (won: boolean) => void; onBack: () => void; yearLevel?: number }) {
-  const [questions] = useState(() => {
+  const questionsRef = useRef<BossQ[] | null>(null);
+  if (!questionsRef.current) {
     const allQuestions = getBossQuestions(boss.id, yearLevel, bossForm.mutationLevel);
     const questionCount = Math.min(allQuestions.length, bossForm.phases + 3);
-    return allQuestions.slice(0, questionCount);
-  });
+    questionsRef.current = allQuestions.slice(0, questionCount);
+  }
+  const questions = questionsRef.current;
 
   const [phase, setPhase] = useState(0);
   const [bossHP, setBossHP] = useState(100);
@@ -264,15 +266,18 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: { boss
   const [showExplanation, setShowExplanation] = useState(false);
   const [gameOver, setGameOver] = useState(false);
   const [won, setWon] = useState(false);
+  const [lockedQuestion, setLockedQuestion] = useState<BossQ | null>(null);
 
   const wrongDamage = bossForm.mutationLevel === 0 ? 25 : bossForm.mutationLevel === 1 ? 30 : 35;
 
   const handleAnswer = (idx: number) => {
     if (selected !== null) return;
+    const currentQuestion = questions[currentQ];
+    setLockedQuestion(currentQuestion);
     setSelected(idx);
     setShowExplanation(true);
 
-    const isCorrect = idx === questions[currentQ].correct;
+    const isCorrect = idx === currentQuestion.correct;
     const damage = 100 / questions.length + 5;
     const nextBossHP = isCorrect ? Math.max(0, bossHP - damage) : bossHP;
     const nextPlayerHP = isCorrect ? playerHP : Math.max(0, playerHP - wrongDamage);
@@ -283,6 +288,7 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: { boss
     setTimeout(() => {
       setSelected(null);
       setShowExplanation(false);
+      setLockedQuestion(null);
 
       if (nextBossHP <= 0) {
         setWon(true);
@@ -351,7 +357,7 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: { boss
     );
   }
 
-  const q = questions[currentQ];
+  const q = lockedQuestion || questions[currentQ];
   const IconComp = ICON_MAP[bossForm.icon] || Swords;
 
   return (
