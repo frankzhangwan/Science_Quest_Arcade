@@ -71,6 +71,11 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge }:
       onAddXP(Math.floor(score / 10));
     }
     if (score >= 100) onEarnBadge("first-quest");
+    if (score >= 200) {
+      const { GAME_BADGE_MAP } = await import("@/lib/gameData");
+      const badgeId = GAME_BADGE_MAP[gameId];
+      if (badgeId) onEarnBadge(badgeId);
+    }
     setPlayingGame(null);
   };
 

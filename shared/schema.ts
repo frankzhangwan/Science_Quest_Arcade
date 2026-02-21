@@ -23,6 +23,7 @@ export const users = pgTable("users", {
   isMuted: boolean("is_muted").notNull().default(false),
   dailyChallengesCompleted: integer("daily_challenges_completed").notNull().default(0),
   lastDailyChallengeDate: text("last_daily_challenge_date"),
+  bossesDefeated: jsonb("bosses_defeated").notNull().default(sql`'{}'::jsonb`),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
@@ -76,6 +77,18 @@ export interface GameMode {
   gameType: string;
 }
 
+export interface BossMutation {
+  name: string;
+  title: string;
+  description: string;
+  icon: string;
+  gradient: string;
+  phases: number;
+  difficulty: string;
+  reward: string;
+  badgeId: string;
+}
+
 export interface BossBattle {
   id: string;
   name: string;
@@ -89,6 +102,8 @@ export interface BossBattle {
   color: string;
   gradient: string;
   reward: string;
+  badgeId: string;
+  mutations: BossMutation[];
 }
 
 export interface LabExperiment {

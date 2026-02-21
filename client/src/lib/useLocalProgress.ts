@@ -14,6 +14,7 @@ interface LocalProgress {
   gameScores: Record<string, number>;
   totalGamesPlayed: number;
   isMuted: boolean;
+  bossesDefeated: Record<string, number>;
 }
 
 const DEFAULT_PROGRESS: LocalProgress = {
@@ -28,6 +29,7 @@ const DEFAULT_PROGRESS: LocalProgress = {
   gameScores: {},
   totalGamesPlayed: 0,
   isMuted: false,
+  bossesDefeated: {},
 };
 
 function computeLevel(xp: number): number {
@@ -60,6 +62,7 @@ export function useLocalProgress() {
       gameScores: (user.gameScores as Record<string, number>) ?? {},
       totalGamesPlayed: user.totalGamesPlayed,
       isMuted: user.isMuted,
+      bossesDefeated: (user.bossesDefeated as Record<string, number>) ?? {},
     };
   }, [user]);
 
@@ -148,6 +151,15 @@ export function useLocalProgress() {
     });
   }, [syncToServer]);
 
+  const defeatBoss = useCallback((bossId: string) => {
+    setProgress((prev) => {
+      const count = (prev.bossesDefeated[bossId] || 0) + 1;
+      const newBossesDefeated = { ...prev.bossesDefeated, [bossId]: count };
+      syncToServer({ bossesDefeated: newBossesDefeated });
+      return { ...prev, bossesDefeated: newBossesDefeated };
+    });
+  }, [syncToServer]);
+
   const resetProgress = useCallback(() => {
     setProgress({ ...DEFAULT_PROGRESS });
   }, []);
@@ -156,6 +168,7 @@ export function useLocalProgress() {
     progress,
     addXP,
     earnBadge,
+    defeatBoss,
     recordGamePlay,
     setNickname,
     setAvatar,

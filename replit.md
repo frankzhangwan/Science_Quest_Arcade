@@ -4,6 +4,7 @@
 A fun, colorful educational arcade website for kids ages 9-13 that combines science learning with exciting video game modes. Built with React, Express, and PostgreSQL.
 
 ## Recent Changes
+- **Feb 21, 2026 (v4)**: Boss battles overhaul - 6 bosses (3 new: Professor Meltdown, Gravity King, Plague Lord), mutation system (2 mutation levels per boss), individual boss badges (18 total), fixed badge awarding on boss defeat, fixed game badges to award at score >= 200 with clear requirements.
 - **Feb 21, 2026 (v3)**: Added shop categories (decorations, mouse followers, badge styles), level-locked items, leaderboard rank on profile, fixed daily challenges to fetch from API with completion tracking.
 - **Feb 21, 2026 (v2)**: Bot score simulation, launcher continuous rounds, inline score display.
 - **Feb 21, 2026**: Initial build of full Science Quest Arcade with all pages, game modes, experiments, boss battles, progression system.

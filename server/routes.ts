@@ -174,7 +174,7 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
       const allowedFields = [
-        "avatarId", "isMuted", "badges", "equippedTheme"
+        "avatarId", "isMuted", "badges", "equippedTheme", "bossesDefeated"
       ];
       const safeUpdates: Record<string, any> = {};
       for (const key of allowedFields) {
