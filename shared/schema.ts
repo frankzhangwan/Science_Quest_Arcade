@@ -28,6 +28,7 @@ export const users = pgTable("users", {
   yearLevel: integer("year_level").notNull().default(7),
   isAdmin: boolean("is_admin").notNull().default(false),
   banned: boolean("banned").notNull().default(false),
+  strikes: integer("strikes").notNull().default(0),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
