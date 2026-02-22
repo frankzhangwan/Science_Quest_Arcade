@@ -156,10 +156,11 @@ export async function registerRoutes(
   app.post("/api/game/result", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
-      const { gameId, score, won } = req.body;
+      const { gameId, score, won, difficulty } = req.body;
       if (!gameId || typeof score !== "number") {
         return res.status(400).json({ message: "Invalid game result" });
       }
+      const diff = difficulty || "medium";
 
       const user = await storage.getUser(req.user!.id);
       if (!user) return res.status(404).json({ message: "User not found" });
@@ -223,7 +224,8 @@ export async function registerRoutes(
       if (score >= 100 && !newBadges.includes("first-quest")) {
         newBadges.push("first-quest");
       }
-      if (score >= 200 && GAME_BADGE_MAP[gameId] && !newBadges.includes(GAME_BADGE_MAP[gameId])) {
+      const badgeThreshold = diff === "easy" ? 350 : diff === "hard" ? 150 : 200;
+      if (score >= badgeThreshold && GAME_BADGE_MAP[gameId] && !newBadges.includes(GAME_BADGE_MAP[gameId])) {
         newBadges.push(GAME_BADGE_MAP[gameId]);
       }
       if (newXP >= 5000 && !newBadges.includes("xp-legend")) {

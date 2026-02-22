@@ -13,7 +13,7 @@ import { motion, AnimatePresence } from "framer-motion";
 interface GamePlayerProps {
   game: GameMode;
   onBack: () => void;
-  onComplete: (score: number, won: boolean) => void;
+  onComplete: (score: number, won: boolean, difficulty: string) => void;
   yearLevel?: number;
   autoStart?: boolean;
 }
@@ -113,7 +113,7 @@ export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7, au
               <Button onClick={() => { setPhase("intro"); setScore(0); setGameOver(false); }} variant="outline" className="gap-2 font-bold" data-testid="button-play-again">
                 <RotateCcw className="w-4 h-4" /> Play Again
               </Button>
-              <Button onClick={() => onComplete(score, won)} className="gap-2 font-bold" data-testid="button-finish">
+              <Button onClick={() => onComplete(score, won, difficulty)} className="gap-2 font-bold" data-testid="button-finish">
                 <ArrowRight className="w-4 h-4" /> Finish
               </Button>
             </div>

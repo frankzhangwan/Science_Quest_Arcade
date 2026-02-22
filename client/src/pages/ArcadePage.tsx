@@ -72,9 +72,9 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
     (g) => g.isSecret && g.requiredBadges && badges.length < g.requiredBadges
   );
 
-  const handleGameComplete = async (score: number, won: boolean, gameId: string) => {
+  const handleGameComplete = async (score: number, won: boolean, gameId: string, difficulty: string = "medium") => {
     try {
-      const res = await apiRequest("POST", "/api/game/result", { gameId, score, won });
+      const res = await apiRequest("POST", "/api/game/result", { gameId, score, won, difficulty });
       const data = await res.json();
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       let desc = `You earned ${data.rewards.xp} XP and ${data.rewards.coins} coins!`;
@@ -117,7 +117,7 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
         <GamePlayer
           game={playingGame}
           onBack={() => { setPlayingGame(null); setChallengeInfo(null); }}
-          onComplete={(score, won) => handleGameComplete(score, won, playingGame.id)}
+          onComplete={(score, won, diff) => handleGameComplete(score, won, playingGame.id, diff)}
           yearLevel={yearLevel}
           autoStart={!!challengeInfo}
         />
