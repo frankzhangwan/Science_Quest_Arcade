@@ -47,6 +47,16 @@ export async function registerRoutes(
 ): Promise<Server> {
   setupAuth(app);
 
+  (async () => {
+    try {
+      const adminUser = await storage.getUserByUsername("Funky_happy2");
+      if (adminUser && !adminUser.isAdmin) {
+        await storage.updateUser(adminUser.id, { isAdmin: true });
+        console.log("Set Funky_happy2 as admin");
+      }
+    } catch (e) {}
+  })();
+
   app.get("/api/daily-challenge", async (req, res) => {
     try {
       const today = new Date().toISOString().split("T")[0];
