@@ -177,7 +177,7 @@ function GameEngine({ gameType, gameId, onScore, onEnd, score, yearLevel, diffic
     case "reaction_tap": return <ReactionTapGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
     case "word_scramble": return <WordScrambleGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
     case "catch_falling": return <CatchFallingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "projectile_launch": return <ProjectileLaunchGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
+    case "gravity_maze": return <GravityMazeGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
     default: return <RunnerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
   }
 }
@@ -2632,46 +2632,85 @@ function CatchFallingGame({ onScore, onEnd, score, difficulty }: MiniGameProps) 
   );
 }
 
-function ProjectileLaunchGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function GravityMazeGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   const ds = {
-    easy: { time: 60, rounds: 8, windRange: 0, targetSize: 14, gravity: 0.4 },
-    medium: { time: 50, rounds: 10, windRange: 2, targetSize: 11, gravity: 0.45 },
-    hard: { time: 40, rounds: 12, windRange: 4, targetSize: 8, gravity: 0.5 },
+    easy: { time: 70, levels: 5, gridSize: 6, starCount: 3, wallCount: 4 },
+    medium: { time: 55, levels: 7, gridSize: 7, starCount: 4, wallCount: 6 },
+    hard: { time: 45, levels: 9, gridSize: 8, starCount: 5, wallCount: 9 },
   }[difficulty];
 
-  const GROUND_Y = 85;
-  const LAUNCH_X = 8;
+  const CELL = Math.floor(280 / ds.gridSize);
 
-  const [angle, setAngle] = useState(45);
-  const [power, setPower] = useState(60);
-  const [round, setRound] = useState(0);
+  type Dir = "up" | "down" | "left" | "right";
+  const [ball, setBall] = useState({ row: 0, col: 0 });
+  const [stars, setStars] = useState<{ row: number; col: number }[]>([]);
+  const [walls, setWalls] = useState<{ row: number; col: number }[]>([]);
+  const [gravDir, setGravDir] = useState<Dir>("down");
+  const [level, setLevel] = useState(0);
+  const [flips, setFlips] = useState(0);
+  const [collected, setCollected] = useState(0);
   const [timeLeft, setTimeLeft] = useState(ds.time);
-  const [launched, setLaunched] = useState(false);
-  const [ballPos, setBallPos] = useState<{ x: number; y: number } | null>(null);
-  const [trail, setTrail] = useState<{ x: number; y: number }[]>([]);
-  const [target, setTarget] = useState({ x: 60, size: ds.targetSize });
-  const [wind, setWind] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [showInfo, setShowInfo] = useState<string | null>(null);
-  const animRef = useRef<number>(0);
+  const [moving, setMoving] = useState(false);
   const scoreRef = useRef(score);
   scoreRef.current = score;
-  const targetRef = useRef(target);
-  targetRef.current = target;
+  const flipsRef = useRef(flips);
+  flipsRef.current = flips;
+  const levelRef = useRef(level);
+  levelRef.current = level;
 
-  const PHYSICS_FACTS = [
-    "Projectiles follow a parabolic path due to gravity!",
-    "A 45-degree angle gives maximum range (no air resistance)!",
-    "Gravity accelerates objects at 9.8 m/s squared!",
-    "Higher power = more initial velocity = farther launch!",
-    "Wind applies a horizontal force that shifts the trajectory!",
-    "Kinetic energy = half * mass * velocity squared!",
-    "At the top of the arc, vertical velocity is zero!",
-    "The horizontal and vertical motions are independent!",
+  const FACTS = [
+    "Gravity pulls everything toward the center of mass!",
+    "On the Moon, gravity is 1/6th of Earth's!",
+    "Astronauts float because they're in free-fall!",
+    "Newton discovered gravity watching an apple fall!",
+    "Heavier objects don't fall faster (in a vacuum)!",
+    "Gravity keeps planets orbiting the Sun!",
+    "Black holes have the strongest gravity in the universe!",
+    "You weigh less at the equator due to Earth's spin!",
   ];
 
+  const generateLevel = useCallback((lvl: number) => {
+    const g = ds.gridSize;
+    const occupied = new Set<string>();
+    const startRow = Math.floor(Math.random() * g);
+    const startCol = Math.floor(Math.random() * g);
+    occupied.add(`${startRow},${startCol}`);
+    setBall({ row: startRow, col: startCol });
+
+    const newStars: { row: number; col: number }[] = [];
+    const numStars = Math.min(ds.starCount + Math.floor(lvl / 2), g * g - ds.wallCount - 2);
+    while (newStars.length < numStars) {
+      const r = Math.floor(Math.random() * g);
+      const c = Math.floor(Math.random() * g);
+      const key = `${r},${c}`;
+      if (!occupied.has(key)) {
+        newStars.push({ row: r, col: c });
+        occupied.add(key);
+      }
+    }
+    setStars(newStars);
+
+    const newWalls: { row: number; col: number }[] = [];
+    const numWalls = Math.min(ds.wallCount + Math.floor(lvl / 2), g * g - numStars - 2);
+    while (newWalls.length < numWalls) {
+      const r = Math.floor(Math.random() * g);
+      const c = Math.floor(Math.random() * g);
+      const key = `${r},${c}`;
+      if (!occupied.has(key)) {
+        newWalls.push({ row: r, col: c });
+        occupied.add(key);
+      }
+    }
+    setWalls(newWalls);
+
+    setGravDir("down");
+    setFlips(0);
+    setCollected(0);
+  }, [ds.gridSize, ds.starCount, ds.wallCount]);
+
   useEffect(() => {
-    newTarget();
+    generateLevel(0);
   }, []);
 
   useEffect(() => {
@@ -2684,88 +2723,88 @@ function ProjectileLaunchGame({ onScore, onEnd, score, difficulty }: MiniGamePro
     return () => clearInterval(timer);
   }, []);
 
-  const newTarget = () => {
-    const x = 35 + Math.random() * 55;
-    setTarget({ x, size: ds.targetSize });
-    setWind(Math.round((Math.random() * 2 - 1) * ds.windRange * 10) / 10);
-    setShowInfo(PHYSICS_FACTS[Math.floor(Math.random() * PHYSICS_FACTS.length)]);
-  };
+  const isWall = useCallback((r: number, c: number) => {
+    return walls.some(w => w.row === r && w.col === c);
+  }, [walls]);
 
-  const launch = () => {
-    if (launched) return;
-    setLaunched(true);
-    setTrail([]);
-    setShowInfo(null);
-    const rad = (angle * Math.PI) / 180;
-    const speed = power * 0.12;
-    let simX = LAUNCH_X;
-    let simY = GROUND_Y;
-    let vx = speed * Math.cos(rad);
-    let vy = speed * Math.sin(rad);
-    const trailPts: { x: number; y: number }[] = [];
+  const applyGravity = useCallback((dir: Dir) => {
+    if (moving) return;
+    setMoving(true);
+    setFlips(f => f + 1);
+    setGravDir(dir);
 
-    const animate = () => {
-      vy -= ds.gravity;
-      vx += wind * 0.02;
-      simX += vx * 0.3;
-      simY -= vy * 0.3;
-      trailPts.push({ x: simX, y: simY });
-      setBallPos({ x: simX, y: simY });
-      setTrail([...trailPts]);
+    let bRow = ball.row;
+    let bCol = ball.col;
+    const dr = dir === "down" ? 1 : dir === "up" ? -1 : 0;
+    const dc = dir === "right" ? 1 : dir === "left" ? -1 : 0;
+    let collectedThisMove = 0;
+    const remainingStars = [...stars];
 
-      const tgt = targetRef.current;
-      const dx = simX - tgt.x;
-      const dy = simY - GROUND_Y;
-      const dist = Math.sqrt(dx * dx + dy * dy);
+    const step = () => {
+      const nextR = bRow + dr;
+      const nextC = bCol + dc;
 
-      if (simY >= GROUND_Y - 2 && simX > LAUNCH_X + 5) {
-        if (dist < tgt.size / 2 + 3) {
-          const pts = dist < 3 ? 50 : dist < 6 ? 35 : 20;
+      if (nextR < 0 || nextR >= ds.gridSize || nextC < 0 || nextC >= ds.gridSize || isWall(nextR, nextC)) {
+        setBall({ row: bRow, col: bCol });
+        setMoving(false);
+        if (collectedThisMove > 0) {
+          const curFlips = flipsRef.current;
+          const bonus = Math.max(0, 10 - curFlips) * 2;
+          const pts = collectedThisMove * 25 + bonus;
           onScore(pts);
-          setFeedback(dist < 3 ? `BULLSEYE! +${pts}` : `HIT! +${pts}`);
-        } else {
-          const nearMiss = Math.abs(simX - tgt.x);
-          if (nearMiss < tgt.size) {
-            onScore(10);
-            setFeedback("Close! +10");
-          } else {
-            setFeedback("MISS!");
-          }
+          setFeedback(`+${pts} pts!`);
+          setTimeout(() => setFeedback(null), 800);
         }
-        setTimeout(() => setFeedback(null), 1000);
-        finishRound();
+        if (remainingStars.length === 0) {
+          const curFlips = flipsRef.current;
+          const curLevel = levelRef.current;
+          const efficiencyBonus = Math.max(0, 30 - curFlips * 3);
+          if (efficiencyBonus > 0) onScore(efficiencyBonus);
+          setFeedback(`Level clear! ${efficiencyBonus > 0 ? `+${efficiencyBonus} efficiency bonus!` : ""}`);
+          setTimeout(() => {
+            setFeedback(null);
+            if (curLevel + 1 >= ds.levels) {
+              onEnd(scoreRef.current);
+            } else {
+              setLevel(l => l + 1);
+              generateLevel(curLevel + 1);
+            }
+          }, 1000);
+        }
         return;
       }
 
-      if (simY > 95 || simX > 100 || simX < 0) {
-        setFeedback("MISS!");
-        setTimeout(() => setFeedback(null), 1000);
-        finishRound();
-        return;
+      bRow = nextR;
+      bCol = nextC;
+      setBall({ row: bRow, col: bCol });
+
+      const starIdx = remainingStars.findIndex(s => s.row === bRow && s.col === bCol);
+      if (starIdx !== -1) {
+        remainingStars.splice(starIdx, 1);
+        setStars([...remainingStars]);
+        setCollected(c => c + 1);
+        collectedThisMove++;
       }
 
-      animRef.current = requestAnimationFrame(animate);
+      setTimeout(step, 80);
     };
-    animRef.current = requestAnimationFrame(animate);
-  };
 
-  const finishRound = () => {
-    setTimeout(() => {
-      if (round + 1 >= ds.rounds) {
-        onEnd(scoreRef.current);
-      } else {
-        setRound(r => r + 1);
-        setLaunched(false);
-        setBallPos(null);
-        setTrail([]);
-        newTarget();
-      }
-    }, 800);
-  };
+    setTimeout(step, 50);
+  }, [ball, stars, walls, moving, flips, level, ds.gridSize, ds.levels, isWall, generateLevel, onScore, onEnd]);
 
   useEffect(() => {
-    return () => cancelAnimationFrame(animRef.current);
-  }, []);
+    const handleKey = (e: KeyboardEvent) => {
+      if (moving) return;
+      if (e.key === "ArrowUp") applyGravity("up");
+      else if (e.key === "ArrowDown") applyGravity("down");
+      else if (e.key === "ArrowLeft") applyGravity("left");
+      else if (e.key === "ArrowRight") applyGravity("right");
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [applyGravity, moving]);
+
+  const dirArrow: Record<Dir, string> = { up: "^", down: "v", left: "<", right: ">" };
 
   return (
     <Card className="p-4 max-w-md mx-auto border-border">
@@ -2773,124 +2812,88 @@ function ProjectileLaunchGame({ onScore, onEnd, score, difficulty }: MiniGamePro
         <Badge variant={timeLeft < 10 ? "destructive" : "secondary"} className="font-bold">
           <Timer className="w-3 h-3 mr-1" /> {timeLeft}s
         </Badge>
-        <Badge variant="outline" className="font-bold">Round {round + 1}/{ds.rounds}</Badge>
+        <div className="flex gap-2">
+          <Badge variant="outline" className="font-bold">Level {level + 1}/{ds.levels}</Badge>
+          <Badge className="bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 border-yellow-500/30 font-bold">
+            <Star className="w-3 h-3 mr-1 fill-yellow-500" /> {collected}/{collected + stars.length}
+          </Badge>
+        </div>
       </div>
 
-      {showInfo && !launched && (
-        <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-2 mb-2">
-          <p className="text-xs font-semibold text-blue-600 dark:text-blue-400 text-center">{showInfo}</p>
-        </div>
-      )}
+      <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-2 mb-2">
+        <p className="text-xs font-semibold text-blue-600 dark:text-blue-400 text-center">
+          {FACTS[level % FACTS.length]} | Gravity: {dirArrow[gravDir]} | Flips: {flips}
+        </p>
+      </div>
 
       {feedback && (
-        <motion.p
-          initial={{ opacity: 0, scale: 1.5 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className={`text-center font-black text-lg mb-1 ${feedback.includes("BULLSEYE") ? "text-yellow-500" : feedback.includes("HIT") || feedback.includes("Close") ? "text-green-500" : "text-red-500"}`}
-        >
+        <motion.p initial={{ opacity: 0, scale: 1.3 }} animate={{ opacity: 1, scale: 1 }} className="text-center font-black text-sm mb-1 text-green-500">
           {feedback}
         </motion.p>
       )}
 
       <div
-        className="relative w-full h-56 bg-gradient-to-b from-sky-300 via-sky-200 to-transparent dark:from-sky-900 dark:via-sky-800 dark:to-transparent rounded-xl overflow-hidden mb-3"
-        data-testid="launch-area"
+        className="relative mx-auto rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-900 border-2 border-border mb-3"
+        style={{ width: ds.gridSize * CELL, height: ds.gridSize * CELL }}
+        data-testid="gravity-maze"
       >
-        <div className="absolute bottom-0 left-0 right-0 h-[15%] bg-gradient-to-t from-green-500 to-green-400 dark:from-green-800 dark:to-green-700" />
-
-        {wind !== 0 && (
-          <div className="absolute top-2 right-2 bg-white/60 dark:bg-black/40 rounded-md px-2 py-1 text-xs font-bold flex items-center gap-1">
-            Wind {wind > 0 ? <ArrowRight className="w-3 h-3" /> : <ArrowLeft className="w-3 h-3" />} {Math.abs(wind).toFixed(1)}
-          </div>
+        {Array.from({ length: ds.gridSize }).map((_, r) =>
+          Array.from({ length: ds.gridSize }).map((_, c) => (
+            <div
+              key={`${r}-${c}`}
+              className="absolute border border-gray-200/30 dark:border-gray-700/30"
+              style={{ left: c * CELL, top: r * CELL, width: CELL, height: CELL }}
+            />
+          ))
         )}
 
-        <div
-          className="absolute w-3 h-7 bg-gradient-to-t from-gray-600 to-gray-400 rounded-t-sm"
-          style={{
-            left: `${LAUNCH_X}%`,
-            bottom: "15%",
-            transformOrigin: "bottom center",
-            transform: `rotate(${-(angle - 90)}deg)`,
-          }}
-        />
-        <div
-          className="absolute w-5 h-5 bg-gray-500 rounded-full border-2 border-gray-400"
-          style={{ left: `${LAUNCH_X - 1}%`, bottom: "13%" }}
-        />
-
-        <div
-          className="absolute flex items-end justify-center"
-          style={{
-            left: `${target.x - target.size / 2}%`,
-            bottom: "15%",
-            width: `${target.size}%`,
-            height: "8%",
-          }}
-        >
-          <div className="w-full h-full border-4 border-red-500 rounded-t-lg bg-red-500/20 flex items-center justify-center relative">
-            <div className="w-3 h-3 bg-red-500 rounded-full" />
-          </div>
-        </div>
-
-        {trail.map((pt, i) => (
+        {walls.map((w, i) => (
           <div
-            key={i}
-            className="absolute w-1.5 h-1.5 rounded-full bg-orange-400/50"
-            style={{ left: `${pt.x}%`, top: `${pt.y}%` }}
+            key={`wall-${i}`}
+            className="absolute bg-gray-600 dark:bg-gray-400 rounded-sm"
+            style={{ left: w.col * CELL + 2, top: w.row * CELL + 2, width: CELL - 4, height: CELL - 4 }}
           />
         ))}
 
-        {ballPos && (
+        {stars.map((s, i) => (
           <motion.div
-            className="absolute w-4 h-4 bg-gradient-to-br from-orange-400 to-red-500 rounded-full border border-orange-300 shadow-lg"
-            style={{ left: `${ballPos.x - 1}%`, top: `${ballPos.y - 2}%` }}
-          />
-        )}
+            key={`star-${i}`}
+            className="absolute flex items-center justify-center"
+            style={{ left: s.col * CELL, top: s.row * CELL, width: CELL, height: CELL }}
+            animate={{ scale: [1, 1.2, 1], rotate: [0, 15, -15, 0] }}
+            transition={{ duration: 2, repeat: Infinity, delay: i * 0.3 }}
+          >
+            <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
+          </motion.div>
+        ))}
+
+        <motion.div
+          className="absolute bg-gradient-to-br from-blue-400 to-blue-600 rounded-full border-2 border-blue-300 shadow-lg"
+          style={{ width: CELL - 6, height: CELL - 6 }}
+          animate={{ left: ball.col * CELL + 3, top: ball.row * CELL + 3 }}
+          transition={{ type: "spring", stiffness: 300, damping: 25 }}
+        />
       </div>
 
-      <div className="space-y-3 mb-3">
-        <div>
-          <div className="flex justify-between text-xs font-bold mb-1">
-            <span>Angle</span>
-            <span className="text-blue-500">{angle}°</span>
-          </div>
-          <input
-            type="range"
-            min="10"
-            max="80"
-            value={angle}
-            onChange={e => !launched && setAngle(Number(e.target.value))}
-            className="w-full h-2 accent-blue-500 cursor-pointer"
-            disabled={launched}
-            data-testid="slider-angle"
-          />
-        </div>
-        <div>
-          <div className="flex justify-between text-xs font-bold mb-1">
-            <span>Power</span>
-            <span className="text-red-500">{power}%</span>
-          </div>
-          <input
-            type="range"
-            min="20"
-            max="100"
-            value={power}
-            onChange={e => !launched && setPower(Number(e.target.value))}
-            className="w-full h-2 accent-red-500 cursor-pointer"
-            disabled={launched}
-            data-testid="slider-power"
-          />
+      <div className="flex justify-center gap-2">
+        <div className="grid grid-cols-3 gap-1">
+          <div />
+          <Button size="sm" variant="outline" onClick={() => applyGravity("up")} disabled={moving} className="font-black h-10 w-10" data-testid="button-gravity-up">
+            <ArrowLeft className="w-4 h-4 rotate-90" />
+          </Button>
+          <div />
+          <Button size="sm" variant="outline" onClick={() => applyGravity("left")} disabled={moving} className="font-black h-10 w-10" data-testid="button-gravity-left">
+            <ArrowLeft className="w-4 h-4" />
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => applyGravity("down")} disabled={moving} className="font-black h-10 w-10" data-testid="button-gravity-down">
+            <ArrowRight className="w-4 h-4 rotate-90" />
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => applyGravity("right")} disabled={moving} className="font-black h-10 w-10" data-testid="button-gravity-right">
+            <ArrowRight className="w-4 h-4" />
+          </Button>
         </div>
       </div>
-
-      <Button
-        className="w-full font-black gap-2"
-        onClick={launch}
-        disabled={launched}
-        data-testid="button-launch"
-      >
-        <Zap className="w-4 h-4" /> LAUNCH!
-      </Button>
+      <p className="text-xs text-muted-foreground text-center mt-2 font-medium">Tap arrows or use keyboard to flip gravity!</p>
     </Card>
   );
 }
