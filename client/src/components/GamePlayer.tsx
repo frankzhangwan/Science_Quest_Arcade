@@ -767,7 +767,11 @@ function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7 }: MiniGam
   const yr = yearLevel || 7;
   const elementQuestions = (questionsByYear[yr] || questionsByYear[7]);
 
-  const [questions] = useState(elementQuestions.sort(() => Math.random() - 0.5));
+  const [questions] = useState(() =>
+    elementQuestions
+      .sort(() => Math.random() - 0.5)
+      .map(q => ({ ...q, opts: [...q.opts].sort(() => Math.random() - 0.5) }))
+  );
   const [current, setCurrent] = useState(0);
   const [timeLeft, setTimeLeft] = useState(30);
   const [combo, setCombo] = useState(0);

@@ -328,10 +328,24 @@ function getBossQuestions(bossId: string, yearLevel: number, mutationLevel: numb
     const extraQuestions = allTierQuestions.filter(q => !baseQuestions.includes(q));
     const shuffledExtra = extraQuestions.sort(() => Math.random() - 0.5);
     const combined = [...baseQuestions, ...shuffledExtra.slice(0, mutationLevel * 2)];
-    return combined.sort(() => Math.random() - 0.5);
+    return combined
+      .sort(() => Math.random() - 0.5)
+      .map(q => {
+        const correctAnswer = q.options[q.correct];
+        const shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+        const newCorrectIndex = shuffledOptions.indexOf(correctAnswer);
+        return { ...q, options: shuffledOptions, correct: newCorrectIndex };
+      });
   }
 
-  return [...baseQuestions].sort(() => Math.random() - 0.5);
+  return [...baseQuestions]
+    .sort(() => Math.random() - 0.5)
+    .map(q => {
+      const correctAnswer = q.options[q.correct];
+      const shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+      const newCorrectIndex = shuffledOptions.indexOf(correctAnswer);
+      return { ...q, options: shuffledOptions, correct: newCorrectIndex };
+    });
 }
 
 function getBossForm(boss: BossBattle, defeatCount: number): { name: string; title: string; description: string; icon: string; gradient: string; phases: number; difficulty: string; reward: string; badgeId: string; mutationLevel: number } {
