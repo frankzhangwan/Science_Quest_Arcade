@@ -21,6 +21,7 @@ import LeaderboardPage from "@/pages/LeaderboardPage";
 import CommunityPage from "@/pages/CommunityPage";
 import FeedbackPage from "@/pages/FeedbackPage";
 import AdminPage from "@/pages/AdminPage";
+import BadgesPage from "@/pages/BadgesPage";
 import { useLocalProgress } from "@/lib/useLocalProgress";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -86,6 +87,7 @@ function Router() {
         {(user as any)?.isAdmin && <Route path="/admin" component={AdminPage} />}
         <Route path="/shop" component={ShopPage} />
         <Route path="/leaderboard" component={LeaderboardPage} />
+        <Route path="/badges" component={BadgesPage} />
         <Route path="/profile">
           <ProfilePage
             nickname={progress.nickname}

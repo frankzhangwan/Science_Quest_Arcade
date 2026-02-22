@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Home, Gamepad2, FlaskConical, Swords, User, BookOpen, ShieldCheck,
   Volume2, VolumeX, Menu, X, LogOut, Users, ShoppingBag, Trophy, Coins, Globe, Gem,
-  MessageCircle, Shield
+  MessageCircle, Shield, Award
 } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
@@ -18,6 +18,7 @@ const NAV_ITEMS = [
   { path: "/community", label: "Community", icon: Globe },
   { path: "/shop", label: "Shop", icon: ShoppingBag },
   { path: "/leaderboard", label: "Ranks", icon: Trophy },
+  { path: "/badges", label: "Badges", icon: Award },
   { path: "/feedback", label: "Feedback", icon: MessageCircle },
   { path: "/profile", label: "Profile", icon: User },
 ];

@@ -4,6 +4,7 @@
 A fun, colorful educational arcade website for kids ages 9-13 that combines science learning with exciting video game modes. Built with React, Express, and PostgreSQL.
 
 ## Recent Changes
+- **Feb 22, 2026 (v9)**: Difficulty selection (Easy/Medium/Hard) for all games, 3 secret quiz modes (Atomic Blitz, Bio Blaster, Physics Frenzy), 3 secret lab experiments (Magnetic Fields, Crystal Growth, Electric Circuits), dedicated Badges page with filters, quiz answer randomization fix, shop items sorted by cost, 3 secret pro-only gem upgrades (level-gated), admin kick/ban system, admin badge editing via checkbox dropdown, gems earned from omega boss defeats, community packs require admin approval.
 - **Feb 22, 2026 (v8)**: Orange gem colors (improved visibility), 2 new non-quiz games (Volcano Lab, Planet Painter), 3 secret bosses (The Void, Professor Paradox, King Element), secret boss badges (7 new), secret game mode badges (5 new: eruption-expert, world-builder, space-pioneer, quantum-explorer, fossil-master), Space Architect redesigned as creative ship builder, Quantum Quest level-complete celebration, HomePage stats updated (15+ games, 9 bosses, 45+ badges).
 - **Feb 22, 2026 (v7)**: Boss replay system (replay any defeated stage for fun, no rewards), Gravity Dash survival scoring (+5pts/sec), daily challenge diversification (13 challenge types including bosses/lab/community), Gem icon consistency (Sparkles→Gem), special daily challenge routing for non-arcade challenges.
 - **Feb 21, 2026 (v6)**: Community Hub feature - browse/create/play community question packs, like/boost reactions, gems currency (earned from boosts, spent on upgrades in shop), gem upgrades section in shop (6 upgrades), server-side upgrade catalog validation, ownership-first delete for packs.
@@ -26,9 +27,10 @@ A fun, colorful educational arcade website for kids ages 9-13 that combines scie
 client/src/
   pages/
     HomePage.tsx       - Hero, featured game, daily challenge, quick play
-    ArcadePage.tsx     - 13 game modes with filtering, detail views
-    LabPage.tsx        - 6 interactive experiments with sliders
-    BossesPage.tsx     - 3 science-themed boss battles
+    ArcadePage.tsx     - 18 game modes (15 standard + 3 secret quiz) with filtering, detail views, difficulty selection
+    LabPage.tsx        - 9 interactive experiments (6 regular + 3 secret) with sliders
+    BossesPage.tsx     - 9 boss battles (6 regular + 3 secret) with mutations
+    BadgesPage.tsx     - Dedicated badge collection with filters (earned/locked/category)
     ProfilePage.tsx    - XP/badges/avatars/streaks
     TeacherPage.tsx    - Printable progress reports
     CommunityPage.tsx  - Browse/create/play community question packs
@@ -48,21 +50,25 @@ server/
 
 ## Key Features
 - 12 standard game modes + 3 unlockable secret modes
+- Difficulty selection (Easy/Medium/Hard) for all games
 - 6 regular boss battles + 3 secret bosses with multi-phase combat
-- 6 interactive lab experiments with live visualizations
-- 45+ collectible badges
+- 6 regular lab experiments + 3 secret experiments with live visualizations
+- 45+ collectible badges with dedicated Badges page
 - 8 unlockable avatars + 8 shop avatars
 - XP/level progression system
 - Coins/XP economy with shop (38 items across 8 categories)
 - Shop categories: Avatars, Decorations, Mouse Followers, Badge Styles, Themes, Power-ups, Titles, Gem Upgrades
-- Gems currency earned from boosting community packs
+- Gems currency earned from boosting community packs and omega boss defeats
 - Community Hub: create/browse/play question packs, like/boost reactions
+- Community packs require admin approval
 - Level-locked shop items (requiredLevel field)
+- 3 secret pro-only gem upgrades (level-gated)
 - Daily challenge system (API-backed with completion tracking)
 - Leaderboard with rank shown on profile
 - Multiplayer lobby with bot opponents
 - Streak tracking
 - Teacher/parent progress reports (printable)
+- Admin controls: kick/ban users, badge editing, pack approval
 - No personal data collection
 
 ## User Preferences

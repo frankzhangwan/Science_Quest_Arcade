@@ -8,7 +8,8 @@ import {
   FlaskConical, Orbit, Lock, Crown
 } from "lucide-react";
 import { BOSS_BATTLES } from "@/lib/gameData";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import type { BossBattle, BossMutation } from "@shared/schema";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -580,6 +581,7 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
 }
 
 export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatBoss, bossesDefeated, yearLevel, xp = 0, badges = [], totalGamesPlayed = 0 }: BossPageProps) {
+  const { toast } = useToast();
   const [fightingBoss, setFightingBoss] = useState<BossBattle | null>(null);
   const [fightingForm, setFightingForm] = useState<ReturnType<typeof getBossForm> | null>(null);
   const [isReplay, setIsReplay] = useState(false);
@@ -624,6 +626,18 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
             const allDefeated = regularBosses.every(b => (bossesDefeated[b.id] || 0) > 0 || b.id === fightingBoss.id);
             if (allDefeated) onEarnBadge("boss-slayer");
             apiRequest("POST", "/api/daily-challenge/complete", { challengeType: "boss-challenge" }).catch(() => {});
+            
+            if (fightingForm.mutationLevel === 2) {
+              apiRequest("POST", "/api/boss/defeat", { bossId: fightingBoss.id, mutationLevel: fightingForm.mutationLevel })
+                .then(() => {
+                  toast({
+                    title: "Gems Earned!",
+                    description: "You earned 5 gems from defeating the omega boss!",
+                  });
+                  queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+                })
+                .catch(() => {});
+            }
           }
           setFightingBoss(null);
           setFightingForm(null);

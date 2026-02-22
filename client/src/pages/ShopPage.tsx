@@ -39,13 +39,16 @@ const CATEGORY_ICONS: Record<string, any> = {
   badge_style: Star, theme: Palette, powerup: Zap, title: Crown, upgrade: Gem,
 };
 
-const GEM_UPGRADES = [
+const GEM_UPGRADES: { id: string; name: string; description: string; icon: string; price: number; rarity: string; requiredLevel?: number }[] = [
   { id: "upgrade-xp-boost", name: "XP Boost", description: "Earn 2x XP from all games permanently!", icon: "Zap", price: 10, rarity: "epic" },
   { id: "upgrade-coin-magnet", name: "Coin Magnet", description: "Earn +25% coins from boss battles!", icon: "Coins", price: 8, rarity: "rare" },
   { id: "upgrade-extra-time", name: "Time Extender", description: "+10 seconds on all timed games!", icon: "Shield", price: 5, rarity: "uncommon" },
   { id: "upgrade-golden-profile", name: "Golden Profile", description: "Your profile shines with a golden border!", icon: "Crown", price: 15, rarity: "legendary" },
   { id: "upgrade-star-trail", name: "Star Trail", description: "Leave sparkling stars behind your cursor!", icon: "Sparkles", price: 6, rarity: "rare" },
   { id: "upgrade-boss-insight", name: "Boss Insight", description: "See a hint during boss battles!", icon: "Atom", price: 12, rarity: "epic" },
+  { id: "upgrade-double-coins", name: "Double Coins", description: "Earn 2x coins from all games!", icon: "Coins", price: 20, rarity: "legendary", requiredLevel: 15 },
+  { id: "upgrade-boss-rush", name: "Boss Rush Mode", description: "Unlock a special Boss Rush mode that chains all bosses!", icon: "Swords", price: 25, rarity: "legendary", requiredLevel: 20 },
+  { id: "upgrade-rainbow-trail", name: "Rainbow Trail", description: "A magnificent rainbow follows your cursor everywhere!", icon: "Rainbow", price: 30, rarity: "legendary", requiredLevel: 25 },
 ];
 
 export default function ShopPage() {
@@ -83,9 +86,9 @@ export default function ShopPage() {
     },
   });
 
-  const filteredItems = items.filter((item) =>
-    selectedCategory === "All" || item.category === selectedCategory
-  );
+  const filteredItems = items
+    .filter((item) => selectedCategory === "All" || item.category === selectedCategory)
+    .sort((a, b) => a.price - b.price);
 
   const buyUpgradeMutation = useMutation({
     mutationFn: async ({ upgradeId }: { upgradeId: string }) => {
@@ -260,6 +263,7 @@ export default function ShopPage() {
             {GEM_UPGRADES.map((upgrade, i) => {
               const owned = userInventory.includes(upgrade.id);
               const canAfford = userGems >= upgrade.price;
+              const levelLocked = upgrade.requiredLevel ? userLevel < upgrade.requiredLevel : false;
               const IconComp = ICON_MAP[upgrade.icon] || Star;
 
               return (
@@ -269,7 +273,7 @@ export default function ShopPage() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.3, delay: i * 0.05 }}
                 >
-                  <Card className={`p-5 border-purple-500/20 bg-gradient-to-br from-purple-500/5 to-pink-500/5 ${owned ? "opacity-75" : ""}`} data-testid={`card-upgrade-${upgrade.id}`}>
+                  <Card className={`p-5 border-purple-500/20 bg-gradient-to-br from-purple-500/5 to-pink-500/5 ${owned ? "opacity-75" : ""} ${levelLocked && !owned ? "opacity-50" : ""}`} data-testid={`card-upgrade-${upgrade.id}`}>
                     <div className="flex items-center justify-between mb-3">
                       <Badge className={`text-[10px] font-bold border ${RARITY_COLORS[upgrade.rarity]}`}>
                         {upgrade.rarity.toUpperCase()}
@@ -279,12 +283,25 @@ export default function ShopPage() {
                       </Badge>
                     </div>
 
-                    <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-orange-500/20 to-amber-500/20 flex items-center justify-center mx-auto mb-3">
+                    <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-orange-500/20 to-amber-500/20 flex items-center justify-center mx-auto mb-3 relative">
                       <IconComp className="w-8 h-8 text-orange-400" />
+                      {levelLocked && !owned && (
+                        <div className="absolute inset-0 rounded-xl bg-background/60 flex items-center justify-center">
+                          <Lock className="w-5 h-5 text-muted-foreground" />
+                        </div>
+                      )}
                     </div>
 
                     <h3 className="font-bold text-center">{upgrade.name}</h3>
                     <p className="text-xs text-muted-foreground text-center mt-1 mb-3">{upgrade.description}</p>
+
+                    {levelLocked && !owned && (
+                      <div className="text-center mb-2">
+                        <Badge variant="secondary" className="text-[10px] font-bold gap-1">
+                          <Lock className="w-3 h-3" /> Requires Level {upgrade.requiredLevel}
+                        </Badge>
+                      </div>
+                    )}
 
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1 font-bold text-orange-500">
@@ -299,11 +316,11 @@ export default function ShopPage() {
                         <Button
                           size="sm"
                           className="font-bold bg-gradient-to-r from-orange-500 to-amber-500 border-0 text-white hover:opacity-90"
-                          disabled={!canAfford || buyUpgradeMutation.isPending}
+                          disabled={!canAfford || buyUpgradeMutation.isPending || levelLocked}
                           onClick={() => buyUpgradeMutation.mutate({ upgradeId: upgrade.id })}
                           data-testid={`button-buy-upgrade-${upgrade.id}`}
                         >
-                          {buyUpgradeMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : "Buy"}
+                          {buyUpgradeMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : levelLocked ? <Lock className="w-3 h-3" /> : "Buy"}
                         </Button>
                       )}
                     </div>

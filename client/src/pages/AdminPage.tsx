@@ -13,6 +13,7 @@ import { motion } from "framer-motion";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { CommunityPack, Feedback } from "@shared/schema";
+import { BADGES } from "@/lib/gameData";
 
 type AdminTab = "feedback" | "packs" | "users" | "daily";
 
@@ -25,6 +26,7 @@ interface AdminUser {
   level: number;
   badges: string[];
   isAdmin: boolean;
+  banned: boolean;
 }
 
 export default function AdminPage() {
@@ -203,6 +205,15 @@ function UsersTab() {
     },
   });
 
+  const banUser = useMutation({
+    mutationFn: ({ id, banned }: { id: number; banned: boolean }) =>
+      apiRequest("POST", `/api/admin/users/${id}/ban`, { banned }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({ title: "User status updated" });
+    },
+  });
+
   const startEdit = (user: AdminUser) => {
     setEditing(user.id);
     setEditData({
@@ -236,6 +247,7 @@ function UsersTab() {
               <div className="flex items-center gap-2 mb-1">
                 <span className="font-bold">{user.username}</span>
                 {user.isAdmin && <Badge className="bg-red-500 text-white text-[10px]">Admin</Badge>}
+                {user.banned && <Badge className="bg-red-600 text-white text-[10px]">Banned</Badge>}
                 <Badge variant="outline" className="text-xs gap-1"><Star className="w-3 h-3" /> Lv.{user.level}</Badge>
               </div>
               <div className="flex gap-3 text-xs text-muted-foreground">
@@ -245,9 +257,22 @@ function UsersTab() {
                 <span className="flex items-center gap-1"><Award className="w-3 h-3" /> {user.badges.length} badges</span>
               </div>
             </div>
-            <Button size="sm" variant="outline" onClick={() => editing === user.id ? setEditing(null) : startEdit(user)} className="font-bold" data-testid={`button-edit-user-${user.id}`}>
-              {editing === user.id ? "Cancel" : "Edit"}
-            </Button>
+            <div className="flex gap-2">
+              {!user.isAdmin && (
+                <Button
+                  size="sm"
+                  variant={user.banned ? "outline" : "destructive"}
+                  onClick={() => banUser.mutate({ id: user.id, banned: !user.banned })}
+                  className="gap-1 font-bold text-xs"
+                  data-testid={`button-ban-${user.id}`}
+                >
+                  {user.banned ? "Unban" : "Ban"}
+                </Button>
+              )}
+              <Button size="sm" variant="outline" onClick={() => editing === user.id ? setEditing(null) : startEdit(user)} className="font-bold" data-testid={`button-edit-user-${user.id}`}>
+                {editing === user.id ? "Cancel" : "Edit"}
+              </Button>
+            </div>
           </div>
 
           {editing === user.id && (
@@ -267,8 +292,30 @@ function UsersTab() {
                 </div>
               </div>
               <div>
-                <label className="text-xs font-bold text-muted-foreground">Badges (comma separated)</label>
-                <Input value={editData.badges} onChange={e => setEditData(d => ({ ...d, badges: e.target.value }))} data-testid="input-edit-badges" />
+                <label className="text-xs font-bold text-muted-foreground">Badges</label>
+                <div className="max-h-48 overflow-y-auto border rounded-md p-2 mt-1 space-y-1">
+                  {BADGES.map(badge => {
+                    const currentBadges = editData.badges.split(",").map(b => b.trim()).filter(Boolean);
+                    const isSelected = currentBadges.includes(badge.id);
+                    return (
+                      <label key={badge.id} className="flex items-center gap-2 text-xs cursor-pointer hover:bg-muted/50 p-1 rounded">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => {
+                            const newBadges = isSelected
+                              ? currentBadges.filter(b => b !== badge.id)
+                              : [...currentBadges, badge.id];
+                            setEditData(d => ({ ...d, badges: newBadges.join(", ") }));
+                          }}
+                          data-testid={`checkbox-badge-${badge.id}`}
+                        />
+                        <span className="font-semibold">{badge.name}</span>
+                        <span className="text-muted-foreground">({badge.id})</span>
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
               <Button size="sm" onClick={() => saveEdit(user.id)} disabled={updateUser.isPending} className="gap-1 font-bold" data-testid="button-save-user">
                 <Save className="w-3 h-3" /> Save Changes

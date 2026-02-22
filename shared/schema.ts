@@ -27,6 +27,7 @@ export const users = pgTable("users", {
   bossesDefeated: jsonb("bosses_defeated").notNull().default(sql`'{}'::jsonb`),
   yearLevel: integer("year_level").notNull().default(7),
   isAdmin: boolean("is_admin").notNull().default(false),
+  banned: boolean("banned").notNull().default(false),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
@@ -121,6 +122,8 @@ export interface LabExperiment {
   learningOutcome: string;
   icon: string;
   color: string;
+  isSecret?: boolean;
+  unlockRequirement?: string;
 }
 
 export interface BadgeInfo {

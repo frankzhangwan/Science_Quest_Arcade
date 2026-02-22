@@ -244,6 +244,35 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/boss/defeat", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { bossId, mutationLevel } = req.body;
+      if (!bossId || mutationLevel === undefined) {
+        return res.status(400).json({ message: "Boss ID and mutation level required" });
+      }
+      
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      
+      let gemsEarned = 0;
+      // Omega (highest mutation level = 2 for regular, 1 for secret) earns gems
+      if (mutationLevel >= 2) {
+        gemsEarned = 5; // 5 gems for omega boss defeats
+      }
+      
+      if (gemsEarned > 0) {
+        await storage.updateUser(user.id, {
+          gems: (user.gems || 0) + gemsEarned,
+        } as any);
+      }
+      
+      res.json({ gemsEarned });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to record boss defeat" });
+    }
+  });
+
   app.post("/api/experiment/complete", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
@@ -661,6 +690,9 @@ export async function registerRoutes(
     "upgrade-golden-profile": 15,
     "upgrade-star-trail": 6,
     "upgrade-boss-insight": 12,
+    "upgrade-double-coins": 20,
+    "upgrade-boss-rush": 25,
+    "upgrade-rainbow-trail": 30,
   };
 
   app.post("/api/shop/buy-upgrade", async (req, res) => {
@@ -929,7 +961,7 @@ export async function registerRoutes(
   app.get("/api/admin/users", requireAdmin, async (req, res) => {
     try {
       const allUsers = await storage.getAllUsers();
-      res.json(allUsers.map(u => ({ id: u.id, username: u.username, xp: u.xp, coins: u.coins, gems: u.gems, level: u.level, badges: u.badges, isAdmin: u.isAdmin })));
+      res.json(allUsers.map(u => ({ id: u.id, username: u.username, xp: u.xp, coins: u.coins, gems: u.gems, level: u.level, badges: u.badges, isAdmin: u.isAdmin, banned: u.banned })));
     } catch (error) {
       res.status(500).json({ message: "Failed to get users" });
     }
@@ -952,6 +984,17 @@ export async function registerRoutes(
       res.json(user);
     } catch (error) {
       res.status(500).json({ message: "Failed to update user" });
+    }
+  });
+
+  app.post("/api/admin/users/:id/ban", requireAdmin, async (req, res) => {
+    try {
+      const { banned } = req.body;
+      const user = await storage.updateUser(Number(req.params.id), { banned: !!banned } as any);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update user ban status" });
     }
   });
 

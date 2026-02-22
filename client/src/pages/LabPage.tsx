@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import {
   FlaskConical, ArrowLeft, Lightbulb, Beaker, RotateCcw, Sparkles,
-  Timer, Sprout, Palette, Layers, AudioWaveform, Mountain, CheckCircle
+  Timer, Sprout, Palette, Layers, AudioWaveform, Mountain, CheckCircle,
+  Compass, Diamond, Zap, Lock
 } from "lucide-react";
 import { LAB_EXPERIMENTS } from "@/lib/gameData";
 import type { LabExperiment } from "@shared/schema";
@@ -15,7 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 
 const ICON_MAP: Record<string, any> = {
-  Timer, Sprout, Palette, Layers, AudioWaveform, Mountain,
+  Timer, Sprout, Palette, Layers, AudioWaveform, Mountain, Compass, Diamond, Zap,
 };
 
 interface LabPageProps {
@@ -183,6 +184,138 @@ function ExperimentSimulator({ experiment, onComplete }: { experiment: LabExperi
       );
     }
 
+    if (experiment.id === "magnetic-fields") {
+      const strength = values[0];
+      const distance = values[1];
+      const filings = values[2];
+      const fieldIntensity = (strength / distance) * 2;
+      const ringCount = Math.min(8, Math.max(3, Math.floor(strength / 15)));
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <svg width="200" height="200" className="overflow-visible">
+            {Array.from({ length: ringCount }, (_, i) => {
+              const r = 15 + i * (80 / ringCount);
+              const opacity = Math.max(0.15, 1 - i * 0.12);
+              return (
+                <motion.ellipse
+                  key={i}
+                  cx="100"
+                  cy="100"
+                  rx={r}
+                  ry={r * 0.6}
+                  fill="none"
+                  stroke="hsl(0, 80%, 55%)"
+                  strokeWidth={Math.max(1, 3 - i * 0.3)}
+                  opacity={opacity}
+                  animate={{ rx: [r, r + 3, r], ry: [r * 0.6, r * 0.65, r * 0.6] }}
+                  transition={{ duration: 2, repeat: Infinity, delay: i * 0.15 }}
+                />
+              );
+            })}
+            <circle cx="100" cy="100" r="8" fill="hsl(0, 80%, 55%)" />
+            {Array.from({ length: Math.min(20, Math.floor(filings / 25)) }, (_, i) => {
+              const angle = (i / Math.min(20, Math.floor(filings / 25))) * Math.PI * 2;
+              const dist = 20 + Math.random() * 60;
+              return (
+                <circle
+                  key={`f-${i}`}
+                  cx={100 + Math.cos(angle) * dist}
+                  cy={100 + Math.sin(angle) * dist * 0.6}
+                  r="1.5"
+                  fill="hsl(0, 0%, 50%)"
+                />
+              );
+            })}
+          </svg>
+          <p className="text-sm font-bold">Field intensity: {fieldIntensity.toFixed(1)} T/cm</p>
+        </div>
+      );
+    }
+
+    if (experiment.id === "crystal-growth") {
+      const temp = values[0];
+      const concentration = values[1];
+      const time = values[2];
+      const crystalSize = Math.min(80, (concentration * time) / 30);
+      const perfection = Math.max(0, 100 - temp * 0.8);
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <svg width="200" height="200" className="overflow-visible">
+            <defs>
+              <linearGradient id="crystalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="hsl(280, 80%, 70%)" />
+                <stop offset="100%" stopColor="hsl(280, 80%, 40%)" />
+              </linearGradient>
+            </defs>
+            <motion.polygon
+              points={`100,${100 - crystalSize} ${100 + crystalSize * 0.6},${100 - crystalSize * 0.3} ${100 + crystalSize * 0.4},${100 + crystalSize * 0.5} 100,${100 + crystalSize * 0.7} ${100 - crystalSize * 0.4},${100 + crystalSize * 0.5} ${100 - crystalSize * 0.6},${100 - crystalSize * 0.3}`}
+              fill="url(#crystalGrad)"
+              stroke="hsl(280, 80%, 65%)"
+              strokeWidth="1.5"
+              opacity={0.9}
+              animate={{ scale: [0.98, 1.02, 0.98] }}
+              transition={{ duration: 3, repeat: Infinity }}
+            />
+            {perfection > 50 && (
+              <motion.line
+                x1="100" y1={100 - crystalSize * 0.5}
+                x2="100" y2={100 + crystalSize * 0.5}
+                stroke="hsl(280, 80%, 80%)"
+                strokeWidth="0.5"
+                opacity={0.5}
+                animate={{ opacity: [0.3, 0.7, 0.3] }}
+                transition={{ duration: 2, repeat: Infinity }}
+              />
+            )}
+          </svg>
+          <p className="text-sm font-bold">Crystal quality: {Math.round(perfection)}% - Size: {crystalSize.toFixed(0)}mm</p>
+        </div>
+      );
+    }
+
+    if (experiment.id === "electric-circuits") {
+      const voltage = values[0];
+      const resistance = values[1];
+      const current = (voltage / resistance) * 1000;
+      const brightness = Math.min(100, current * 2);
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <svg width="200" height="160" className="overflow-visible">
+            <rect x="10" y="50" width="20" height="60" fill="none" stroke="hsl(45, 90%, 50%)" strokeWidth="2" rx="2" />
+            <text x="20" y="45" textAnchor="middle" fontSize="10" fill="currentColor">+</text>
+            <text x="20" y="120" textAnchor="middle" fontSize="10" fill="currentColor">-</text>
+            <line x1="20" y1="50" x2="20" y2="30" stroke="hsl(45, 90%, 50%)" strokeWidth="2" />
+            <line x1="20" y1="30" x2="180" y2="30" stroke="hsl(45, 90%, 50%)" strokeWidth="2" />
+            <line x1="180" y1="30" x2="180" y2="60" stroke="hsl(45, 90%, 50%)" strokeWidth="2" />
+            <rect x="165" y="60" width="30" height="15" fill="none" stroke="hsl(0, 70%, 50%)" strokeWidth="2" rx="2" />
+            <text x="180" y="90" textAnchor="middle" fontSize="8" fill="currentColor">{resistance}Ω</text>
+            <line x1="180" y1="75" x2="180" y2="100" stroke="hsl(45, 90%, 50%)" strokeWidth="2" />
+            <motion.circle
+              cx="180" cy="115" r="12"
+              fill={`hsl(45, 90%, ${Math.min(80, 20 + brightness * 0.6)}%)`}
+              stroke="hsl(45, 90%, 50%)" strokeWidth="1.5"
+              animate={{ opacity: [0.7, 1, 0.7] }}
+              transition={{ duration: 0.5, repeat: Infinity }}
+            />
+            <line x1="180" y1="127" x2="180" y2="140" stroke="hsl(45, 90%, 50%)" strokeWidth="2" />
+            <line x1="180" y1="140" x2="20" y2="140" stroke="hsl(45, 90%, 50%)" strokeWidth="2" />
+            <line x1="20" y1="140" x2="20" y2="110" stroke="hsl(45, 90%, 50%)" strokeWidth="2" />
+            {current > 0 && (
+              <motion.circle
+                r="3" fill="hsl(200, 90%, 60%)"
+                animate={{
+                  cx: [20, 20, 180, 180, 180, 180, 20, 20],
+                  cy: [50, 30, 30, 60, 127, 140, 140, 110],
+                }}
+                transition={{ duration: Math.max(0.5, 3 - current * 0.02), repeat: Infinity, ease: "linear" }}
+              />
+            )}
+          </svg>
+          <p className="text-sm font-bold">Current: {current.toFixed(1)} mA | {voltage}V</p>
+        </div>
+      );
+    }
+
     return null;
   };
 
@@ -290,6 +423,16 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
 
   const completedExperiments = ((user?.gameScores as Record<string, any>)?._experiments || []) as string[];
 
+  const regularExperiments = LAB_EXPERIMENTS.filter(e => !e.isSecret);
+
+  const isSecretLocked = (exp: LabExperiment) => {
+    if (!exp.isSecret) return false;
+    if (exp.id === "magnetic-fields") return completedExperiments.length < 6;
+    if (exp.id === "crystal-growth") return !(user?.badges || []).includes("lab-rat");
+    if (exp.id === "electric-circuits") return (user?.level || 1) < 10;
+    return true;
+  };
+
   const handleExperimentComplete = async (experimentId: string) => {
     try {
       const res = await apiRequest("POST", "/api/experiment/complete", { experimentId });
@@ -327,11 +470,11 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
         <p className="text-muted-foreground font-medium mt-1">
           Run interactive experiments! Adjust variables and watch science happen in real time.
         </p>
-        <div className="mt-2 flex items-center gap-2">
+        <div className="mt-2 flex items-center gap-2 flex-wrap">
           <Badge variant="secondary" className="text-xs font-bold" data-testid="text-experiments-progress">
             <CheckCircle className="w-3 h-3 mr-1" /> {completedExperiments.length}/{LAB_EXPERIMENTS.length} completed
           </Badge>
-          {completedExperiments.length === LAB_EXPERIMENTS.length && (
+          {completedExperiments.filter(id => regularExperiments.some(e => e.id === id)).length === regularExperiments.length && (
             <Badge variant="default" className="text-xs font-bold gap-1">
               <Sparkles className="w-3 h-3" /> Lab Rat Badge Earned!
             </Badge>
@@ -342,6 +485,7 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {LAB_EXPERIMENTS.map((exp, i) => {
           const IconComp = ICON_MAP[exp.icon] || FlaskConical;
+          const locked = isSecretLocked(exp);
           return (
             <motion.div
               key={exp.id}
@@ -350,10 +494,18 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
               transition={{ duration: 0.3, delay: i * 0.05 }}
             >
               <Card
-                className="p-5 border-border cursor-pointer hover-elevate group"
-                onClick={() => setSelectedExperiment(exp)}
+                className={`p-5 border-border group relative ${locked ? "opacity-70 cursor-not-allowed" : "cursor-pointer hover-elevate"}`}
+                onClick={() => !locked && setSelectedExperiment(exp)}
                 data-testid={`card-experiment-${exp.id}`}
               >
+                {locked && (
+                  <div className="absolute inset-0 rounded-md bg-background/60 dark:bg-background/70 flex flex-col items-center justify-center z-10 gap-2">
+                    <Lock className="w-8 h-8 text-muted-foreground" />
+                    <span className="text-xs font-bold text-muted-foreground text-center px-4">
+                      {exp.unlockRequirement}
+                    </span>
+                  </div>
+                )}
                 <div className="flex items-center gap-3 mb-3">
                   <div
                     className="w-12 h-12 rounded-md flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform"
@@ -362,7 +514,14 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
                     <IconComp className="w-6 h-6" />
                   </div>
                   <div className="flex-1">
-                    <h3 className="font-bold">{exp.name}</h3>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="font-bold">{exp.name}</h3>
+                      {exp.isSecret && (
+                        <Badge variant="secondary" className="text-[10px] font-semibold">
+                          <Sparkles className="w-3 h-3 mr-0.5" /> Secret
+                        </Badge>
+                      )}
+                    </div>
                     <Badge variant="outline" className="text-[10px] font-semibold mt-0.5">
                       {exp.category}
                     </Badge>
