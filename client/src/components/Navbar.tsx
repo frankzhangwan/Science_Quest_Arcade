@@ -4,9 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import {
   Home, Gamepad2, FlaskConical, Swords, User, BookOpen, ShieldCheck,
   Volume2, VolumeX, Menu, X, LogOut, Users, ShoppingBag, Trophy, Coins, Globe, Gem,
-  MessageCircle, Shield, Award
+  MessageCircle, Shield, Award, Sun, Moon
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 
 const NAV_ITEMS = [
@@ -31,7 +31,23 @@ interface NavbarProps {
 export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
   const [location] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("theme") === "dark";
+    }
+    return false;
+  });
   const { user, logoutMutation } = useAuth();
+
+  useEffect(() => {
+    if (darkMode) {
+      document.documentElement.classList.add("dark");
+      localStorage.setItem("theme", "dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+      localStorage.setItem("theme", "light");
+    }
+  }, [darkMode]);
 
   const userCoins = (user as any)?.coins || 0;
   const userGems = (user as any)?.gems || 0;
@@ -98,6 +114,15 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
                 {user.username}
               </span>
             )}
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => setDarkMode(!darkMode)}
+              data-testid="button-dark-mode"
+              title={darkMode ? "Light mode" : "Dark mode"}
+            >
+              {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            </Button>
             <Button
               size="icon"
               variant="ghost"

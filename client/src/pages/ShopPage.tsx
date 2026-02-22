@@ -6,7 +6,7 @@ import {
   ShoppingBag, Coins, Star, Sparkles, Crown, Check, Loader2,
   Palette, Zap, Shield, Trophy, Wand2, Flame, Bird, Bot,
   Swords, TreePine, Diamond, Compass, Lock, Atom, Rocket,
-  Circle, Dna, Rainbow, Gem
+  Circle, Dna, Rainbow, Gem, Undo2
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -83,6 +83,20 @@ export default function ShopPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({ title: "Equipped!", description: "Your new avatar is now active." });
+    },
+  });
+
+  const refundMutation = useMutation({
+    mutationFn: async (itemId: string) => {
+      const res = await apiRequest("POST", "/api/shop/refund", { itemId });
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({ title: "Refunded!", description: `You got ${data.refundAmount} coins back (70% refund).` });
+    },
+    onError: (err: any) => {
+      toast({ title: "Can't refund", description: err.message || "Something went wrong", variant: "destructive" });
     },
   });
 
@@ -210,28 +224,54 @@ export default function ShopPage() {
                     </span>
 
                     {owned ? (
-                      item.category === "avatar" ? (
-                        userAvatarId === item.id ? (
-                          <Badge variant="default" className="font-bold gap-1 bg-green-600">
-                            <Check className="w-3 h-3" /> Equipped
-                          </Badge>
+                      <div className="flex items-center gap-1.5">
+                        {item.category === "avatar" ? (
+                          userAvatarId === item.id ? (
+                            <Badge variant="default" className="font-bold gap-1 bg-green-600">
+                              <Check className="w-3 h-3" /> Equipped
+                            </Badge>
+                          ) : (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                className="font-bold text-xs"
+                                disabled={equipMutation.isPending}
+                                onClick={() => equipMutation.mutate(item.id)}
+                                data-testid={`button-equip-${item.id}`}
+                              >
+                                Equip
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                className="font-bold text-xs"
+                                disabled={refundMutation.isPending}
+                                onClick={() => refundMutation.mutate(item.id)}
+                                data-testid={`button-refund-${item.id}`}
+                              >
+                                <Undo2 className="w-3 h-3" />
+                              </Button>
+                            </>
+                          )
                         ) : (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            className="font-bold"
-                            disabled={equipMutation.isPending}
-                            onClick={() => equipMutation.mutate(item.id)}
-                            data-testid={`button-equip-${item.id}`}
-                          >
-                            Equip
-                          </Button>
-                        )
-                      ) : (
-                        <Badge variant="secondary" className="font-bold gap-1">
-                          <Check className="w-3 h-3" /> Owned
-                        </Badge>
-                      )
+                          <>
+                            <Badge variant="secondary" className="font-bold gap-1 text-xs">
+                              <Check className="w-3 h-3" /> Owned
+                            </Badge>
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              className="font-bold text-xs"
+                              disabled={refundMutation.isPending}
+                              onClick={() => refundMutation.mutate(item.id)}
+                              data-testid={`button-refund-${item.id}`}
+                            >
+                              <Undo2 className="w-3 h-3" />
+                            </Button>
+                          </>
+                        )}
+                      </div>
                     ) : (
                       <Button
                         size="sm"
@@ -309,9 +349,11 @@ export default function ShopPage() {
                       </span>
 
                       {owned ? (
-                        <Badge variant="secondary" className="font-bold gap-1">
-                          <Check className="w-3 h-3" /> Owned
-                        </Badge>
+                        <div className="flex items-center gap-1.5">
+                          <Badge variant="secondary" className="font-bold gap-1 text-xs">
+                            <Check className="w-3 h-3" /> Owned
+                          </Badge>
+                        </div>
                       ) : (
                         <Button
                           size="sm"

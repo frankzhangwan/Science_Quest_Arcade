@@ -24,6 +24,7 @@ import AdminPage from "@/pages/AdminPage";
 import BadgesPage from "@/pages/BadgesPage";
 import { useLocalProgress } from "@/lib/useLocalProgress";
 import { useAuth } from "@/hooks/use-auth";
+import MouseFollower from "@/components/MouseFollower";
 
 function ScrollToTop() {
   const [location] = useLocation();
@@ -55,6 +56,7 @@ function Router() {
   return (
     <>
       <ScrollToTop />
+      <MouseFollower />
       <Navbar isMuted={progress.isMuted} onToggleMute={toggleMute} />
       <Switch>
         <Route path="/">

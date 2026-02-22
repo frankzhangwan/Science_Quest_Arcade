@@ -399,6 +399,47 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/shop/refund", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { itemId } = req.body;
+      if (!itemId || typeof itemId !== "string") {
+        return res.status(400).json({ message: "Item ID required" });
+      }
+
+      if (itemId.startsWith("upgrade-")) {
+        return res.status(400).json({ message: "Gem upgrades cannot be refunded" });
+      }
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      if (!user.inventory.includes(itemId)) {
+        return res.status(400).json({ message: "You don't own this item" });
+      }
+
+      if (user.avatarId === itemId) {
+        return res.status(400).json({ message: "Unequip this avatar before refunding" });
+      }
+
+      const items = await storage.getShopItems();
+      const item = items.find((i) => i.id === itemId);
+      if (!item) return res.status(404).json({ message: "Item not found" });
+
+      const refundAmount = Math.floor(item.price * 0.7);
+
+      const updated = await storage.updateUser(user.id, {
+        coins: user.coins + refundAmount,
+        inventory: user.inventory.filter((i) => i !== itemId),
+      });
+
+      const { password: _, ...safeUser } = updated as any;
+      res.json({ user: safeUser, refundAmount });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to refund item" });
+    }
+  });
+
   app.get("/api/leaderboard", async (_req, res) => {
     try {
       const leaders = await storage.getLeaderboard(50);
