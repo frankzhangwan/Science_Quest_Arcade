@@ -57,9 +57,9 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
   const userGems = (user as any)?.gems || 0;
 
   return (
-    <nav className="sticky top-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
+    <nav className="sticky top-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border overflow-x-clip">
       <div className="max-w-7xl mx-auto px-4">
-        <div className="flex items-center justify-between gap-2 h-16">
+        <div className="flex items-center justify-between gap-2 h-16 min-w-0">
           <Link href="/" data-testid="link-home-logo">
             <div className="flex items-center gap-2 cursor-pointer">
               <div className="w-10 h-10 rounded-md bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center">
@@ -102,9 +102,9 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 shrink-0">
             {user && (
-              <div className="flex items-center gap-1.5">
+              <div className="hidden sm:flex items-center gap-1.5">
                 <Badge variant="secondary" className="font-bold text-xs gap-1 px-2 py-1" data-testid="text-coins">
                   <Coins className="w-3.5 h-3.5 text-yellow-500" /> {userCoins.toLocaleString()}
                 </Badge>
@@ -113,18 +113,29 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
                 </Badge>
               </div>
             )}
-            {user && (
-              <span className="hidden sm:block text-xs font-bold text-muted-foreground" data-testid="text-username">
-                {user.username}
-              </span>
-            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button size="icon" variant="ghost" data-testid="button-options-menu">
                   <Settings className="w-5 h-5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuContent align="end" className="w-52">
+                {user && (
+                  <>
+                    <div className="px-2 py-1.5 text-sm font-semibold" data-testid="text-username">
+                      {user.username}
+                    </div>
+                    <div className="sm:hidden flex items-center gap-2 px-2 py-1.5">
+                      <Badge variant="secondary" className="font-bold text-xs gap-1 px-2 py-1" data-testid="text-coins-mobile">
+                        <Coins className="w-3.5 h-3.5 text-yellow-500" /> {userCoins.toLocaleString()}
+                      </Badge>
+                      <Badge variant="secondary" className="font-bold text-xs gap-1 px-2 py-1" data-testid="text-gems-mobile">
+                        <Gem className="w-3.5 h-3.5 text-orange-400" /> {userGems.toLocaleString()}
+                      </Badge>
+                    </div>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
                 <DropdownMenuItem onClick={() => setDarkMode(!darkMode)} data-testid="button-dark-mode">
                   {darkMode ? <Sun className="w-4 h-4 mr-2" /> : <Moon className="w-4 h-4 mr-2" />}
                   {darkMode ? "Light Mode" : "Dark Mode"}
