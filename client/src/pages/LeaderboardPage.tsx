@@ -1,9 +1,14 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, Star, Medal, Crown, Loader2, Gamepad2, Flame } from "lucide-react";
+import {
+  Trophy, Star, Medal, Crown, Loader2, Gamepad2, Flame,
+  Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2,
+  Bird, Diamond, User
+} from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { motion } from "framer-motion";
+import type { LucideIcon } from "lucide-react";
 
 interface LeaderboardUser {
   id: number;
@@ -14,6 +19,27 @@ interface LeaderboardUser {
   gamesWon: number;
   totalGamesPlayed: number;
   currentStreak: number;
+  avatarId: string | null;
+}
+
+const AVATAR_ICONS: Record<string, { icon: LucideIcon; gradient: string }> = {
+  "astronaut": { icon: Rocket, gradient: "from-blue-500 to-indigo-600" },
+  "scientist": { icon: FlaskConical, gradient: "from-green-500 to-emerald-600" },
+  "avatar-robot": { icon: Bot, gradient: "from-gray-500 to-slate-600" },
+  "avatar-alien": { icon: Sparkles, gradient: "from-violet-500 to-purple-600" },
+  "avatar-ninja": { icon: Swords, gradient: "from-red-500 to-rose-600" },
+  "avatar-wizard": { icon: Wand2, gradient: "from-amber-500 to-yellow-600" },
+  "avatar-dragon": { icon: Flame, gradient: "from-orange-500 to-red-600" },
+  "avatar-phoenix": { icon: Bird, gradient: "from-pink-500 to-rose-600" },
+  "avatar-crystal": { icon: Diamond, gradient: "from-cyan-500 to-teal-600" },
+  "avatar-galaxy": { icon: Star, gradient: "from-purple-500 to-fuchsia-600" },
+};
+
+function getAvatarInfo(avatarId: string | null) {
+  if (avatarId && AVATAR_ICONS[avatarId]) {
+    return AVATAR_ICONS[avatarId];
+  }
+  return { icon: User, gradient: "from-purple-500 to-blue-500" };
 }
 
 const PODIUM_COLORS = [
@@ -50,7 +76,9 @@ export default function LeaderboardPage() {
               {[1, 0, 2].map((podiumIdx) => {
                 const leader = leaders[podiumIdx];
                 if (!leader) return null;
-                const Icon = PODIUM_ICONS[podiumIdx];
+                const RankIcon = PODIUM_ICONS[podiumIdx];
+                const avatar = getAvatarInfo(leader.avatarId);
+                const AvatarIcon = avatar.icon;
                 return (
                   <motion.div
                     key={leader.id}
@@ -59,12 +87,14 @@ export default function LeaderboardPage() {
                     transition={{ delay: podiumIdx * 0.15 }}
                     className="text-center flex-1 max-w-[160px]"
                   >
-                    <div className={`w-16 h-16 rounded-full mx-auto mb-2 flex items-center justify-center bg-gradient-to-br ${PODIUM_COLORS[podiumIdx]} text-white font-black text-xl shadow-lg ${podiumIdx === 0 ? "w-20 h-20 text-2xl" : ""}`}>
-                      {leader.username[0].toUpperCase()}
+                    <div className={`${podiumIdx === 0 ? "w-20 h-20" : "w-16 h-16"} rounded-full mx-auto mb-2 flex items-center justify-center bg-gradient-to-br ${avatar.gradient} text-white shadow-lg ring-2 ring-white/20`}
+                      data-testid={`podium-avatar-${leader.id}`}
+                    >
+                      <AvatarIcon className={podiumIdx === 0 ? "w-9 h-9" : "w-7 h-7"} />
                     </div>
                     <p className="font-bold text-sm truncate">{leader.username}</p>
                     <div className="flex items-center justify-center gap-1 mt-1">
-                      <Icon className={`w-4 h-4 ${podiumIdx === 0 ? "text-yellow-500" : podiumIdx === 1 ? "text-gray-400" : "text-amber-600"}`} />
+                      <RankIcon className={`w-4 h-4 ${podiumIdx === 0 ? "text-yellow-500" : podiumIdx === 1 ? "text-gray-400" : "text-amber-600"}`} />
                       <span className="text-xs font-bold">#{podiumIdx + 1}</span>
                     </div>
                     <Badge variant="secondary" className="text-[10px] font-bold mt-1">
@@ -92,43 +122,49 @@ export default function LeaderboardPage() {
           )}
 
           <div className="space-y-2">
-            {leaders.map((leader, i) => (
-              <motion.div
-                key={leader.id}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.03 }}
-              >
-                <Card className={`p-4 flex items-center gap-4 border-border ${leader.id === user?.id ? "ring-2 ring-purple-500/30" : ""}`}
-                  data-testid={`leaderboard-row-${leader.id}`}
+            {leaders.map((leader, i) => {
+              const avatar = getAvatarInfo(leader.avatarId);
+              const AvatarIcon = avatar.icon;
+              return (
+                <motion.div
+                  key={leader.id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.03 }}
                 >
-                  <span className={`font-black text-lg w-8 text-center ${i < 3 ? "text-yellow-500" : "text-muted-foreground"}`}>
-                    {i + 1}
-                  </span>
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center text-white font-bold text-sm shrink-0">
-                    {leader.username[0].toUpperCase()}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-bold text-sm truncate">{leader.username}</p>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <span>Lv.{leader.level}</span>
-                      <span>-</span>
-                      <span className="flex items-center gap-0.5">
-                        <Gamepad2 className="w-3 h-3" /> {leader.gamesWon}W/{leader.totalGamesPlayed}G
-                      </span>
-                      {leader.currentStreak > 0 && (
-                        <span className="flex items-center gap-0.5">
-                          <Flame className="w-3 h-3 text-orange-500" /> {leader.currentStreak}
-                        </span>
-                      )}
+                  <Card className={`p-4 flex items-center gap-4 border-border ${leader.id === user?.id ? "ring-2 ring-purple-500/30" : ""}`}
+                    data-testid={`leaderboard-row-${leader.id}`}
+                  >
+                    <span className={`font-black text-lg w-8 text-center ${i < 3 ? "text-yellow-500" : "text-muted-foreground"}`}>
+                      {i + 1}
+                    </span>
+                    <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${avatar.gradient} flex items-center justify-center text-white shrink-0 ring-1 ring-white/10`}
+                      data-testid={`avatar-${leader.id}`}
+                    >
+                      <AvatarIcon className="w-5 h-5" />
                     </div>
-                  </div>
-                  <Badge variant="secondary" className="font-bold text-xs">
-                    <Star className="w-3 h-3 mr-0.5" /> {leader.xp.toLocaleString()}
-                  </Badge>
-                </Card>
-              </motion.div>
-            ))}
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-sm truncate">{leader.username}</p>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <span>Lv.{leader.level}</span>
+                        <span>-</span>
+                        <span className="flex items-center gap-0.5">
+                          <Gamepad2 className="w-3 h-3" /> {leader.gamesWon}W/{leader.totalGamesPlayed}G
+                        </span>
+                        {leader.currentStreak > 0 && (
+                          <span className="flex items-center gap-0.5">
+                            <Flame className="w-3 h-3 text-orange-500" /> {leader.currentStreak}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <Badge variant="secondary" className="font-bold text-xs">
+                      <Star className="w-3 h-3 mr-0.5" /> {leader.xp.toLocaleString()}
+                    </Badge>
+                  </Card>
+                </motion.div>
+              );
+            })}
           </div>
 
           {leaders.length === 0 && (
