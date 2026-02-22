@@ -1912,23 +1912,24 @@ function MemoryGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
 }
 
 function VolcanoGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
-  const volcanoTime = { easy: 60, medium: 45, hard: 30 };
+  const volcanoTime = { easy: 50, medium: 35, hard: 22 };
+  const targetZoneSize = { easy: 20, medium: 12, hard: 7 };
   const [pressure, setPressure] = useState(0);
   const [ingredients, setIngredients] = useState<string[]>([]);
   const [erupting, setErupting] = useState(false);
   const [round, setRound] = useState(1);
-  const [targetZone, setTargetZone] = useState({ min: 60, max: 80 });
+  const [targetZone, setTargetZone] = useState({ min: 60, max: 60 + targetZoneSize[difficulty] });
   const [timeLeft, setTimeLeft] = useState(volcanoTime[difficulty]);
   const [gameOver, setGameOver] = useState(false);
   const [showResult, setShowResult] = useState(false);
 
   const allIngredients = [
-    { id: "baking-soda", name: "Baking Soda", emoji: "🧪", pressureAdd: 15, color: "bg-white" },
-    { id: "vinegar", name: "Vinegar", emoji: "🫗", pressureAdd: 20, color: "bg-amber-200" },
-    { id: "dish-soap", name: "Dish Soap", emoji: "🧴", pressureAdd: 10, color: "bg-blue-200" },
-    { id: "food-color", name: "Red Dye", emoji: "🔴", pressureAdd: 5, color: "bg-red-300" },
-    { id: "mentos", name: "Mentos", emoji: "🍬", pressureAdd: 25, color: "bg-gray-200" },
-    { id: "warm-water", name: "Warm Water", emoji: "💧", pressureAdd: 12, color: "bg-cyan-200" },
+    { id: "baking-soda", name: "Baking Soda", emoji: "🧪", pressureAdd: difficulty === 'easy' ? 15 : difficulty === 'medium' ? 12 : 8, color: "bg-white" },
+    { id: "vinegar", name: "Vinegar", emoji: "🫗", pressureAdd: difficulty === 'easy' ? 18 : difficulty === 'medium' ? 22 : 28, color: "bg-amber-200" },
+    { id: "dish-soap", name: "Dish Soap", emoji: "🧴", pressureAdd: difficulty === 'easy' ? 10 : difficulty === 'medium' ? 8 : 5, color: "bg-blue-200" },
+    { id: "food-color", name: "Red Dye", emoji: "🔴", pressureAdd: difficulty === 'easy' ? 5 : difficulty === 'medium' ? 3 : 2, color: "bg-red-300" },
+    { id: "mentos", name: "Mentos", emoji: "🍬", pressureAdd: difficulty === 'easy' ? 22 : difficulty === 'medium' ? 28 : 35, color: "bg-gray-200" },
+    { id: "warm-water", name: "Warm Water", emoji: "💧", pressureAdd: difficulty === 'easy' ? 12 : difficulty === 'medium' ? 10 : 7, color: "bg-cyan-200" },
   ];
 
   useEffect(() => {
@@ -1945,6 +1946,19 @@ function VolcanoGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
     }, 1000);
     return () => clearInterval(timer);
   }, [round, gameOver]);
+
+  useEffect(() => {
+    if (gameOver || erupting || difficulty === 'easy') return;
+    const driftRate = difficulty === 'hard' ? 800 : 1500;
+    const driftTimer = setInterval(() => {
+      setPressure(prev => {
+        if (prev <= 0) return 0;
+        const leak = difficulty === 'hard' ? 3 : 1.5;
+        return Math.max(0, prev - leak);
+      });
+    }, driftRate);
+    return () => clearInterval(driftTimer);
+  }, [round, gameOver, erupting, difficulty]);
 
   useEffect(() => {
     if (pressure > 100 && !erupting) {
@@ -1964,19 +1978,19 @@ function VolcanoGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
 
     let points = 0;
     if (pressure >= targetZone.min && pressure <= targetZone.max) {
-      points = 100 + (round * 20);
+      points = difficulty === 'easy' ? 80 + (round * 15) : difficulty === 'medium' ? 65 + (round * 12) : 50 + (round * 10);
     } else if (pressure > 100) {
-      points = 20;
+      points = difficulty === 'easy' ? 15 : 10;
     } else {
       const dist = pressure < targetZone.min
         ? targetZone.min - pressure
         : pressure - targetZone.max;
-      points = Math.max(10, 60 - dist * 2);
+      points = Math.max(5, 40 - dist * 3);
     }
     onScore(points);
 
     setTimeout(() => {
-      if (round >= 3) {
+      if (round >= (difficulty === 'hard' ? 4 : 3)) {
         setGameOver(true);
         setTimeout(() => onEnd(), 2000);
       } else {
@@ -1986,9 +2000,11 @@ function VolcanoGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
         setErupting(false);
         setShowResult(false);
         setTimeLeft(volcanoTime[difficulty]);
+        const zoneSize = targetZoneSize[difficulty] - (round * 2);
+        const minStart = 45 + round * 15;
         setTargetZone({
-          min: 50 + round * 10,
-          max: 70 + round * 10,
+          min: minStart,
+          max: minStart + Math.max(5, zoneSize),
         });
       }
     }, 2500);
@@ -2006,7 +2022,7 @@ function VolcanoGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
     <Card className="p-6 max-w-md mx-auto border-border" data-testid="volcano-game">
       <div className="flex justify-between items-center mb-4">
         <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
-        <Badge variant="outline" className="font-bold">Round {round}/3</Badge>
+        <Badge variant="outline" className="font-bold">Round {round}/{difficulty === 'hard' ? 4 : 3}</Badge>
       </div>
 
       <div className="relative flex flex-col items-center mb-4">
@@ -2114,13 +2130,15 @@ function VolcanoGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
 }
 
 function PlanetPainterGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
-  const painterTime = { easy: 55, medium: 40, hard: 25 };
+  const painterTime = { easy: 45, medium: 30, hard: 18 };
+  const maxClicks = { easy: 15, medium: 12, hard: 9 };
   const [elements, setElements] = useState({ water: 0, land: 0, atmosphere: 0, life: 0 });
   const [timeLeft, setTimeLeft] = useState(painterTime[difficulty]);
   const [gameOver, setGameOver] = useState(false);
   const [round, setRound] = useState(1);
   const [planetName, setPlanetName] = useState("New World");
   const [showScore, setShowScore] = useState(false);
+  const [clicksLeft, setClicksLeft] = useState(maxClicks[difficulty]);
 
   const elementOptions = [
     { id: "water", name: "Water", emoji: "💧", color: "bg-blue-500 hover:bg-blue-600", key: "water" as const },
@@ -2145,32 +2163,41 @@ function PlanetPainterGame({ onScore, onEnd, score, difficulty }: MiniGameProps)
   }, [round, gameOver]);
 
   const addElement = (key: keyof typeof elements) => {
-    if (gameOver || showScore) return;
+    if (gameOver || showScore || clicksLeft <= 0) return;
     setElements(prev => ({ ...prev, [key]: Math.min(prev[key] + 1, 10) }));
+    setClicksLeft(prev => prev - 1);
+  };
+
+  const idealRecipes: Record<number, Record<string, number>> = {
+    1: { water: 3, land: 3, atmosphere: 2, life: 2 },
+    2: { water: 2, land: 4, atmosphere: 3, life: 3 },
+    3: { water: 4, land: 2, atmosphere: 3, life: 2 },
   };
 
   const scorePlanet = () => {
     setShowScore(true);
     const total = elements.water + elements.land + elements.atmosphere + elements.life;
     if (total === 0) {
-      onScore(5);
+      onScore(3);
       finishRound();
       return;
     }
 
-    const ideal = { water: 3, land: 3, atmosphere: 2, life: 2 };
-    const idealMultiplied = { water: ideal.water * round, land: ideal.land * round, atmosphere: ideal.atmosphere * round, life: ideal.life * round };
+    const ideal = idealRecipes[round] || idealRecipes[1];
 
     let balance = 0;
     for (const key of Object.keys(ideal) as (keyof typeof ideal)[]) {
-      const diff = Math.abs(elements[key] - idealMultiplied[key]);
-      balance += Math.max(0, 25 - diff * 5);
+      const diff = Math.abs(elements[key] - ideal[key]);
+      if (diff === 0) balance += 20;
+      else if (diff === 1) balance += 10;
+      else if (diff === 2) balance += 3;
     }
 
     const hasAll = elements.water > 0 && elements.land > 0 && elements.atmosphere > 0 && elements.life > 0;
-    const diversityBonus = hasAll ? 30 : 0;
+    const diversityBonus = hasAll ? 15 : 0;
+    const diffMult = difficulty === 'easy' ? 1.2 : difficulty === 'medium' ? 1.0 : 0.85;
 
-    const points = Math.max(10, balance + diversityBonus + (round * 10));
+    const points = Math.max(5, Math.round((balance + diversityBonus) * diffMult));
     onScore(points);
     finishRound();
   };
@@ -2184,6 +2211,7 @@ function PlanetPainterGame({ onScore, onEnd, score, difficulty }: MiniGameProps)
         setRound(r => r + 1);
         setElements({ water: 0, land: 0, atmosphere: 0, life: 0 });
         setTimeLeft(painterTime[difficulty]);
+        setClicksLeft(maxClicks[difficulty]);
         setShowScore(false);
         setPlanetName(["Terra Nova", "Kepler-X", "Gaia Prime"][round] || "New World");
       }
@@ -2209,6 +2237,7 @@ function PlanetPainterGame({ onScore, onEnd, score, difficulty }: MiniGameProps)
     <Card className="p-6 max-w-md mx-auto border-border" data-testid="planet-painter-game">
       <div className="flex justify-between items-center mb-4">
         <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
+        <Badge variant="outline" className="font-bold text-xs">{clicksLeft} adds left</Badge>
         <Badge variant="outline" className="font-bold">Planet {round}/3</Badge>
       </div>
 

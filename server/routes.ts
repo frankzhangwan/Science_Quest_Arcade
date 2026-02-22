@@ -191,6 +191,14 @@ export async function registerRoutes(
         "physics-puzzle-rooms": "escape-artist",
         "weather-commander": "storm-chaser",
         "microbe-defender": "immune-hero",
+        "volcano-lab": "eruption-expert",
+        "planet-painter": "world-builder",
+        "space-architect": "space-pioneer",
+        "quantum-quest": "quantum-explorer",
+        "fossil-hunter": "fossil-master",
+        "atomic-blitz": "atomic-ace",
+        "bio-blaster": "bio-brain",
+        "physics-frenzy": "physics-phenom",
       };
 
       const newBadges = [...(user.badges || [])];
