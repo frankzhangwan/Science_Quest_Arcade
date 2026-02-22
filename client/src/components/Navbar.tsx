@@ -22,6 +22,7 @@ const NAV_ITEMS = [
   { path: "/community", label: "Community", icon: Globe },
   { path: "/shop", label: "Shop", icon: ShoppingBag },
   { path: "/leaderboard", label: "Ranks", icon: Trophy },
+  { path: "/clans", label: "Clans", icon: Shield },
   { path: "/badges", label: "Badges", icon: Award },
   { path: "/feedback", label: "Feedback", icon: MessageCircle },
   { path: "/profile", label: "Profile", icon: User },

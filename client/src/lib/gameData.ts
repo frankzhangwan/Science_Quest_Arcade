@@ -688,6 +688,7 @@ export const BADGES: BadgeInfo[] = [
   { id: "atomic-ace", name: "Atomic Ace", description: "Score 200+ in Atomic Blitz", icon: "Atom", color: "hsl(350, 85%, 55%)", requirement: "Score 200 or more in Atomic Blitz" },
   { id: "bio-brain", name: "Bio Brain", description: "Score 200+ in Bio Blaster", icon: "Dna", color: "hsl(130, 70%, 45%)", requirement: "Score 200 or more in Bio Blaster" },
   { id: "physics-phenom", name: "Physics Phenom", description: "Score 200+ in Physics Frenzy", icon: "Zap", color: "hsl(220, 85%, 55%)", requirement: "Score 200 or more in Physics Frenzy" },
+  { id: "shopkeeper", name: "Shopkeeper", description: "Buy every item in the shop!", icon: "ShoppingCart", color: "hsl(50, 90%, 50%)", requirement: "Purchase all shop items" },
 ];
 
 export const AVATARS: AvatarInfo[] = [

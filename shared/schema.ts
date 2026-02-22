@@ -29,11 +29,33 @@ export const users = pgTable("users", {
   isAdmin: boolean("is_admin").notNull().default(false),
   banned: boolean("banned").notNull().default(false),
   strikes: integer("strikes").notNull().default(0),
+  clanId: integer("clan_id"),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+export const clans = pgTable("clans", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  tag: text("tag").notNull().unique(),
+  description: text("description").notNull().default(""),
+  leaderId: integer("leader_id").notNull(),
+  leaderName: text("leader_name").notNull(),
+  icon: text("icon").notNull().default("Shield"),
+  color: text("color").notNull().default("hsl(270, 85%, 55%)"),
+  memberCount: integer("member_count").notNull().default(1),
+  totalXP: integer("total_xp").notNull().default(0),
+  totalCoins: integer("total_coins").notNull().default(0),
+  totalGems: integer("total_gems").notNull().default(0),
+  totalBadges: integer("total_badges").notNull().default(0),
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertClanSchema = createInsertSchema(clans).omit({ id: true });
+export type InsertClan = z.infer<typeof insertClanSchema>;
+export type Clan = typeof clans.$inferSelect;
 
 export const shopItems = pgTable("shop_items", {
   id: text("id").primaryKey(),

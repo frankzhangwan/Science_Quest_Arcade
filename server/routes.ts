@@ -407,13 +407,22 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Not enough coins" });
       }
 
+      const newInventory = [...user.inventory, itemId];
+      const newBadges = [...(user.badges || [])];
+
+      const allItems = items.filter(i => i.category !== "gem_upgrades");
+      if (allItems.every(i => newInventory.includes(i.id)) && !newBadges.includes("shopkeeper")) {
+        newBadges.push("shopkeeper");
+      }
+
       const updated = await storage.updateUser(user.id, {
         coins: user.coins - item.price,
-        inventory: [...user.inventory, itemId],
+        inventory: newInventory,
+        badges: newBadges,
       });
 
       const { password: _, ...safeUser } = updated as any;
-      res.json({ user: safeUser, item });
+      res.json({ user: safeUser, item, badgeEarned: newBadges.length > (user.badges || []).length ? "shopkeeper" : null });
     } catch (error) {
       res.status(500).json({ message: "Failed to purchase item" });
     }
@@ -495,6 +504,165 @@ export async function registerRoutes(
       res.json(safe);
     } catch (error) {
       res.status(500).json({ message: "Failed to get leaderboard" });
+    }
+  });
+
+  app.get("/api/clans", async (_req, res) => {
+    try {
+      const allClans = await storage.getAllClans();
+      res.json(allClans);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get clans" });
+    }
+  });
+
+  app.get("/api/clans/:id", async (req, res) => {
+    try {
+      const clan = await storage.getClan(Number(req.params.id));
+      if (!clan) return res.status(404).json({ message: "Clan not found" });
+      const members = await storage.getClanMembers(clan.id);
+      const safeMembers = members.map(({ password, ...u }) => u);
+      res.json({ clan, members: safeMembers });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get clan" });
+    }
+  });
+
+  app.post("/api/clans", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { name, tag, description, icon, color } = req.body;
+      if (!name || !tag) return res.status(400).json({ message: "Name and tag are required" });
+      if (tag.length > 5) return res.status(400).json({ message: "Tag must be 5 characters or less" });
+      if (name.length > 24) return res.status(400).json({ message: "Name must be 24 characters or less" });
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      if (user.clanId) return res.status(400).json({ message: "You're already in a clan! Leave first." });
+
+      const existing = await storage.getClanByName(name);
+      if (existing) return res.status(400).json({ message: "A clan with that name already exists" });
+
+      const clan = await storage.createClan({
+        name,
+        tag: tag.toUpperCase(),
+        description: description || "",
+        leaderId: user.id,
+        leaderName: user.username,
+        icon: icon || "Shield",
+        color: color || "hsl(270, 85%, 55%)",
+        memberCount: 1,
+        totalXP: user.xp,
+        totalCoins: user.coins,
+        totalGems: user.gems,
+        totalBadges: (user.badges || []).length,
+        createdAt: new Date().toISOString(),
+      });
+
+      await storage.updateUser(user.id, { clanId: clan.id } as any);
+      res.json(clan);
+    } catch (error: any) {
+      if (error?.constraint) return res.status(400).json({ message: "Clan name or tag already taken" });
+      res.status(500).json({ message: "Failed to create clan" });
+    }
+  });
+
+  app.post("/api/clans/:id/join", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const clanId = Number(req.params.id);
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      if (user.clanId) return res.status(400).json({ message: "You're already in a clan! Leave first." });
+
+      const clan = await storage.getClan(clanId);
+      if (!clan) return res.status(404).json({ message: "Clan not found" });
+
+      await storage.updateUser(user.id, { clanId } as any);
+      await storage.updateClan(clanId, {
+        memberCount: clan.memberCount + 1,
+        totalXP: clan.totalXP + user.xp,
+        totalCoins: clan.totalCoins + user.coins,
+        totalGems: clan.totalGems + user.gems,
+        totalBadges: clan.totalBadges + (user.badges || []).length,
+      } as any);
+
+      const updated = await storage.getClan(clanId);
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to join clan" });
+    }
+  });
+
+  app.post("/api/clans/:id/leave", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const clanId = Number(req.params.id);
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      if (user.clanId !== clanId) return res.status(400).json({ message: "You're not in this clan" });
+
+      const clan = await storage.getClan(clanId);
+      if (!clan) return res.status(404).json({ message: "Clan not found" });
+
+      await storage.updateUser(user.id, { clanId: null } as any);
+
+      if (clan.memberCount <= 1) {
+        await storage.deleteClan(clanId);
+        return res.json({ message: "You left and the clan was disbanded (no members left)" });
+      }
+
+      const newUpdates: any = {
+        memberCount: clan.memberCount - 1,
+        totalXP: Math.max(0, clan.totalXP - user.xp),
+        totalCoins: Math.max(0, clan.totalCoins - user.coins),
+        totalGems: Math.max(0, clan.totalGems - user.gems),
+        totalBadges: Math.max(0, clan.totalBadges - (user.badges || []).length),
+      };
+
+      if (clan.leaderId === user.id) {
+        const members = await storage.getClanMembers(clanId);
+        const remaining = members.filter(m => m.id !== user.id);
+        if (remaining.length > 0) {
+          newUpdates.leaderId = remaining[0].id;
+          newUpdates.leaderName = remaining[0].username;
+        }
+      }
+
+      await storage.updateClan(clanId, newUpdates);
+      res.json({ message: "You left the clan" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to leave clan" });
+    }
+  });
+
+  app.post("/api/clans/:id/kick", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const clanId = Number(req.params.id);
+      const { userId } = req.body;
+      const requester = await storage.getUser(req.user!.id);
+      if (!requester) return res.status(404).json({ message: "User not found" });
+
+      const clan = await storage.getClan(clanId);
+      if (!clan) return res.status(404).json({ message: "Clan not found" });
+      if (clan.leaderId !== requester.id) return res.status(403).json({ message: "Only the clan leader can kick members" });
+
+      const target = await storage.getUser(userId);
+      if (!target || target.clanId !== clanId) return res.status(400).json({ message: "User is not in this clan" });
+
+      await storage.updateUser(userId, { clanId: null } as any);
+      await storage.updateClan(clanId, {
+        memberCount: Math.max(1, clan.memberCount - 1),
+        totalXP: Math.max(0, clan.totalXP - target.xp),
+        totalCoins: Math.max(0, clan.totalCoins - target.coins),
+        totalGems: Math.max(0, clan.totalGems - target.gems),
+        totalBadges: Math.max(0, clan.totalBadges - (target.badges || []).length),
+      } as any);
+
+      res.json({ message: `${target.username} was kicked from the clan` });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to kick member" });
     }
   });
 

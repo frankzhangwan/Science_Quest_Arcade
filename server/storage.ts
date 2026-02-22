@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback } from "@shared/schema";
+import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq, desc, and, sql } from "drizzle-orm";
 import pg from "pg";
@@ -44,6 +44,13 @@ export interface IStorage {
   deleteDailyChallenge(date: string): Promise<void>;
   getAllUsers(): Promise<User[]>;
   deleteUser(id: number): Promise<boolean>;
+  getClan(id: number): Promise<Clan | undefined>;
+  getClanByName(name: string): Promise<Clan | undefined>;
+  getAllClans(): Promise<Clan[]>;
+  createClan(clan: InsertClan): Promise<Clan>;
+  updateClan(id: number, updates: Partial<InsertClan>): Promise<Clan | undefined>;
+  deleteClan(id: number): Promise<boolean>;
+  getClanMembers(clanId: number): Promise<User[]>;
   sessionStore: session.Store;
 }
 
@@ -220,6 +227,40 @@ export class DatabaseStorage implements IStorage {
     await db.delete(feedback).where(eq(feedback.userId, id));
     const result = await db.delete(users).where(eq(users.id, id));
     return (result as any).rowCount > 0;
+  }
+
+  async getClan(id: number): Promise<Clan | undefined> {
+    const [clan] = await db.select().from(clans).where(eq(clans.id, id));
+    return clan;
+  }
+
+  async getClanByName(name: string): Promise<Clan | undefined> {
+    const [clan] = await db.select().from(clans).where(eq(clans.name, name));
+    return clan;
+  }
+
+  async getAllClans(): Promise<Clan[]> {
+    return db.select().from(clans).orderBy(desc(clans.totalXP));
+  }
+
+  async createClan(clan: InsertClan): Promise<Clan> {
+    const [created] = await db.insert(clans).values(clan).returning();
+    return created;
+  }
+
+  async updateClan(id: number, updates: Partial<InsertClan>): Promise<Clan | undefined> {
+    const [updated] = await db.update(clans).set(updates).where(eq(clans.id, id)).returning();
+    return updated;
+  }
+
+  async deleteClan(id: number): Promise<boolean> {
+    await db.update(users).set({ clanId: null } as any).where(eq(users.clanId, id));
+    const result = await db.delete(clans).where(eq(clans.id, id));
+    return (result as any).rowCount > 0;
+  }
+
+  async getClanMembers(clanId: number): Promise<User[]> {
+    return db.select().from(users).where(eq(users.clanId, clanId)).orderBy(desc(users.xp));
   }
 }
 
