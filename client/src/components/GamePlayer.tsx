@@ -134,6 +134,8 @@ function GameEngine({ gameType, gameId, onScore, onEnd, score, yearLevel }: Game
     case "launcher": return <LauncherGame onScore={onScore} onEnd={onEnd} score={score} />;
     case "slider_match": return <SliderMatchGame onScore={onScore} onEnd={onEnd} score={score} />;
     case "defense": return <DefenseGame onScore={onScore} onEnd={onEnd} score={score} />;
+    case "volcano": return <VolcanoGame onScore={onScore} onEnd={onEnd} score={score} />;
+    case "planet_painter": return <PlanetPainterGame onScore={onScore} onEnd={onEnd} score={score} />;
     case "space_builder": return <SpaceBuilderGame onScore={onScore} onEnd={onEnd} score={score} />;
     case "maze": return <MazeGame onScore={onScore} onEnd={onEnd} score={score} />;
     case "memory": return <MemoryGame onScore={onScore} onEnd={onEnd} score={score} />;
@@ -1332,38 +1334,38 @@ function DefenseGame({ onScore, onEnd, score }: MiniGameProps) {
 }
 
 function SpaceBuilderGame({ onScore, onEnd, score }: MiniGameProps) {
-  const MODULES = [
-    { id: "power", emoji: "⚡", name: "Power Core", color: "#eab308" },
-    { id: "life", emoji: "🫁", name: "Life Support", color: "#22c55e" },
-    { id: "lab", emoji: "🔬", name: "Science Lab", color: "#3b82f6" },
-    { id: "dock", emoji: "🚀", name: "Docking Bay", color: "#8b5cf6" },
-    { id: "comm", emoji: "📡", name: "Comms Array", color: "#ef4444" },
-    { id: "shield", emoji: "🛡️", name: "Shield Gen", color: "#06b6d4" },
+  const PARTS = [
+    { id: "cockpit", emoji: "🛸", name: "Cockpit", stat: "control", color: "#eab308", desc: "Command center" },
+    { id: "engine", emoji: "🔥", name: "Engine", stat: "speed", color: "#ef4444", desc: "Propulsion system" },
+    { id: "wing_l", emoji: "◀️", name: "Left Wing", stat: "stability", color: "#3b82f6", desc: "Left stabilizer" },
+    { id: "wing_r", emoji: "▶️", name: "Right Wing", stat: "stability", color: "#3b82f6", desc: "Right stabilizer" },
+    { id: "shield", emoji: "🛡️", name: "Shield", stat: "defense", color: "#06b6d4", desc: "Energy shield" },
+    { id: "laser", emoji: "💥", name: "Laser", stat: "power", color: "#a855f7", desc: "Weapon system" },
+    { id: "solar", emoji: "☀️", name: "Solar Panel", stat: "energy", color: "#f59e0b", desc: "Power source" },
+    { id: "lab", emoji: "🔬", name: "Science Lab", stat: "science", color: "#22c55e", desc: "Research module" },
+    { id: "cargo", emoji: "📦", name: "Cargo Bay", stat: "capacity", color: "#78716c", desc: "Storage hold" },
+    { id: "comm", emoji: "📡", name: "Antenna", stat: "comms", color: "#ec4899", desc: "Communications" },
+    { id: "armor", emoji: "🧱", name: "Armor Plate", stat: "defense", color: "#64748b", desc: "Hull armor" },
+    { id: "booster", emoji: "🚀", name: "Booster", stat: "speed", color: "#f97316", desc: "Extra thrust" },
   ];
 
-  const SIZE = 4;
-  const generateBlueprint = (level: number) => {
-    const count = Math.min(3 + level, SIZE * SIZE);
-    const positions: { x: number; y: number; moduleId: string }[] = [];
-    const used = new Set<string>();
-    for (let i = 0; i < count; i++) {
-      let x: number, y: number;
-      do {
-        x = Math.floor(Math.random() * SIZE);
-        y = Math.floor(Math.random() * SIZE);
-      } while (used.has(`${x},${y}`));
-      used.add(`${x},${y}`);
-      positions.push({ x, y, moduleId: MODULES[i % MODULES.length].id });
-    }
-    return positions;
-  };
+  const MISSIONS = [
+    { name: "Science Explorer", required: { science: 2, energy: 1, comms: 1 }, bonus: "Needs labs, solar panels & antenna!", size: 6 },
+    { name: "Battle Cruiser", required: { power: 2, defense: 2, speed: 1 }, bonus: "Needs weapons, shields & engines!", size: 7 },
+    { name: "Cargo Hauler", required: { capacity: 2, speed: 1, energy: 1 }, bonus: "Needs cargo bays, engines & power!", size: 6 },
+    { name: "Stealth Scout", required: { speed: 2, comms: 1, control: 1 }, bonus: "Needs engines, antenna & cockpit!", size: 5 },
+    { name: "Space Station", required: { science: 1, defense: 1, energy: 1, comms: 1, capacity: 1 }, bonus: "Needs a bit of everything!", size: 8 },
+  ];
 
-  const [blueprint, setBlueprint] = useState(() => generateBlueprint(1));
-  const [placed, setPlaced] = useState<Record<string, string>>({});
-  const [selectedModule, setSelectedModule] = useState<string | null>(null);
+  const SIZE = 5;
+  const [mission, setMission] = useState(() => MISSIONS[Math.floor(Math.random() * MISSIONS.length)]);
+  const [grid, setGrid] = useState<Record<string, string>>({});
+  const [selectedPart, setSelectedPart] = useState<string | null>(null);
   const [level, setLevel] = useState(1);
-  const [timeLeft, setTimeLeft] = useState(45);
+  const [timeLeft, setTimeLeft] = useState(60);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [showScore, setShowScore] = useState(false);
+  const [shipScore, setShipScore] = useState(0);
   const scoreRef = useRef(score);
   scoreRef.current = score;
 
@@ -1377,101 +1379,144 @@ function SpaceBuilderGame({ onScore, onEnd, score }: MiniGameProps) {
     return () => clearInterval(timer);
   }, []);
 
-  const placeModule = (x: number, y: number) => {
-    if (!selectedModule) return;
-    const key = `${x},${y}`;
-    const target = blueprint.find((b) => b.x === x && b.y === y);
-    if (!target) {
-      setFeedback("No module needed here!");
+  const placedCount = Object.keys(grid).length;
+
+  const getStats = (g: Record<string, string>) => {
+    const stats: Record<string, number> = {};
+    Object.values(g).forEach(partId => {
+      const part = PARTS.find(p => p.id === partId);
+      if (part) stats[part.stat] = (stats[part.stat] || 0) + 1;
+    });
+    return stats;
+  };
+
+  const calcShipScore = (g: Record<string, string>) => {
+    const stats = getStats(g);
+    let pts = Object.keys(g).length * 10;
+    const req = mission.required;
+    let metAll = true;
+    for (const [stat, needed] of Object.entries(req)) {
+      if ((stats[stat] || 0) >= needed) {
+        pts += 30;
+      } else {
+        metAll = false;
+      }
+    }
+    if (metAll) pts += 50;
+    const hasBothWings = Object.values(g).includes("wing_l") && Object.values(g).includes("wing_r");
+    if (hasBothWings) pts += 20;
+    const hasCockpit = Object.values(g).includes("cockpit");
+    if (hasCockpit) pts += 15;
+    const hasEngine = Object.values(g).includes("engine") || Object.values(g).includes("booster");
+    if (hasEngine) pts += 15;
+    return pts;
+  };
+
+  const placePart = (x: number, y: number) => {
+    if (!selectedPart) {
+      setFeedback("Select a part first!");
       setTimeout(() => setFeedback(null), 800);
       return;
     }
-    if (placed[key]) return;
-
-    const newPlaced = { ...placed, [key]: selectedModule };
-    setPlaced(newPlaced);
-
-    if (target.moduleId === selectedModule) {
-      onScore(30);
-      setFeedback("Correct placement! +30");
-    } else {
-      setFeedback("Wrong module type!");
+    const key = `${x},${y}`;
+    if (grid[key]) {
+      const newGrid = { ...grid };
+      delete newGrid[key];
+      setGrid(newGrid);
+      setFeedback("Part removed!");
+      setTimeout(() => setFeedback(null), 600);
+      return;
     }
-    setTimeout(() => setFeedback(null), 800);
-
-    const correctCount = blueprint.filter((b) => newPlaced[`${b.x},${b.y}`] === b.moduleId).length;
-    if (Object.keys(newPlaced).length >= blueprint.length) {
-      const bonus = correctCount === blueprint.length ? 50 : 0;
-      if (bonus > 0) {
-        onScore(bonus);
-        setFeedback("Perfect build! +50 bonus!");
-      }
-      setTimeout(() => {
-        const nextLevel = level + 1;
-        setLevel(nextLevel);
-        setBlueprint(generateBlueprint(nextLevel));
-        setPlaced({});
-        setSelectedModule(null);
-        setFeedback(null);
-      }, 1200);
+    if (placedCount >= mission.size) {
+      setFeedback(`Max ${mission.size} parts for this mission!`);
+      setTimeout(() => setFeedback(null), 800);
+      return;
     }
+    const newGrid = { ...grid, [key]: selectedPart };
+    setGrid(newGrid);
+    onScore(10);
+    setFeedback("+10 Part placed!");
+    setTimeout(() => setFeedback(null), 600);
   };
 
+  const launchShip = () => {
+    const pts = calcShipScore(grid);
+    setShipScore(pts);
+    setShowScore(true);
+    onScore(pts);
+    setTimeout(() => {
+      setShowScore(false);
+      const nextLevel = level + 1;
+      setLevel(nextLevel);
+      setMission(MISSIONS[(MISSIONS.indexOf(mission) + 1) % MISSIONS.length]);
+      setGrid({});
+      setSelectedPart(null);
+    }, 2500);
+  };
+
+  const stats = getStats(grid);
+
   return (
-    <Card className="p-6 max-w-md mx-auto border-border">
-      <div className="flex justify-between items-center mb-4">
+    <Card className="p-4 max-w-lg mx-auto border-border">
+      <div className="flex justify-between items-center mb-3">
         <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
-        <Badge variant="outline" className="font-bold">Station Level {level}</Badge>
+        <Badge variant="outline" className="font-bold">Ship #{level}</Badge>
       </div>
 
-      <p className="text-sm text-muted-foreground mb-3 text-center font-medium">
-        Build the space station! Select a module, then place it on the matching blueprint position.
-      </p>
+      <div className="bg-indigo-500/10 rounded-lg p-3 mb-3 border border-indigo-500/20">
+        <p className="text-xs font-bold text-indigo-400 uppercase tracking-wider">Mission: {mission.name}</p>
+        <p className="text-[11px] text-muted-foreground mt-1">{mission.bonus}</p>
+        <div className="flex flex-wrap gap-1.5 mt-2">
+          {Object.entries(mission.required).map(([stat, needed]) => (
+            <Badge key={stat} variant="secondary" className={`text-[10px] font-bold gap-1 ${(stats[stat] || 0) >= needed ? "bg-green-500/20 text-green-400 border-green-500/30" : "bg-muted text-muted-foreground"}`}>
+              {stat}: {stats[stat] || 0}/{needed} {(stats[stat] || 0) >= needed ? "✓" : ""}
+            </Badge>
+          ))}
+        </div>
+      </div>
 
-      <div className="flex flex-wrap gap-2 justify-center mb-4">
-        {MODULES.map((mod) => (
-          <Button
-            key={mod.id}
-            variant={selectedModule === mod.id ? "default" : "outline"}
-            size="sm"
-            className={`gap-1 font-bold text-xs ${selectedModule === mod.id ? "ring-2 ring-offset-2" : ""}`}
-            onClick={() => setSelectedModule(mod.id)}
-            data-testid={`button-module-${mod.id}`}
+      <div className="flex flex-wrap gap-1.5 justify-center mb-3">
+        {PARTS.map((part) => (
+          <motion.button
+            key={part.id}
+            whileTap={{ scale: 0.9 }}
+            className={`px-2 py-1 rounded-md text-xs font-bold flex items-center gap-1 border-2 transition-all ${
+              selectedPart === part.id
+                ? "border-white bg-indigo-600 text-white shadow-lg scale-105"
+                : "border-border bg-muted/50 hover:border-indigo-400"
+            }`}
+            onClick={() => setSelectedPart(part.id)}
+            data-testid={`button-part-${part.id}`}
           >
-            {mod.emoji} {mod.name}
-          </Button>
+            <span>{part.emoji}</span>
+            <span className="hidden sm:inline">{part.name}</span>
+          </motion.button>
         ))}
       </div>
 
-      <div className="grid gap-1 mx-auto mb-4" style={{ gridTemplateColumns: `repeat(${SIZE}, 1fr)`, maxWidth: 260 }}>
+      <p className="text-[10px] text-center text-muted-foreground mb-2 font-medium">
+        Parts: {placedCount}/{mission.size} | Click to place, click placed part to remove
+      </p>
+
+      <div className="grid gap-1 mx-auto mb-3 bg-slate-900/50 rounded-lg p-2 border border-slate-700/50" style={{ gridTemplateColumns: `repeat(${SIZE}, 1fr)`, maxWidth: 280 }}>
         {Array.from({ length: SIZE }, (_, y) =>
           Array.from({ length: SIZE }, (_, x) => {
             const key = `${x},${y}`;
-            const target = blueprint.find((b) => b.x === x && b.y === y);
-            const placedMod = placed[key] ? MODULES.find((m) => m.id === placed[key]) : null;
-            const isCorrect = target && placed[key] === target.moduleId;
-
+            const partId = grid[key];
+            const part = partId ? PARTS.find(p => p.id === partId) : null;
             return (
               <motion.button
                 key={key}
                 whileTap={{ scale: 0.9 }}
-                className={`w-15 h-15 rounded-lg border-2 flex flex-col items-center justify-center text-lg transition-colors p-1 ${
-                  placedMod
-                    ? isCorrect ? "bg-green-500/20 border-green-500" : "bg-red-500/20 border-red-500"
-                    : target
-                    ? "bg-indigo-500/10 border-indigo-500/40 border-dashed hover:border-indigo-500 cursor-pointer"
-                    : "bg-muted/30 border-border/30"
+                className={`w-12 h-12 rounded-md border-2 flex items-center justify-center text-xl transition-all ${
+                  part
+                    ? "bg-indigo-600/30 border-indigo-400 shadow-[0_0_6px_rgba(99,102,241,0.3)]"
+                    : "bg-slate-800/60 border-slate-700/40 hover:border-indigo-500/50 cursor-pointer"
                 }`}
-                onClick={() => placeModule(x, y)}
+                onClick={() => placePart(x, y)}
                 data-testid={`cell-${x}-${y}`}
               >
-                {placedMod ? (
-                  <span className="text-xl">{placedMod.emoji}</span>
-                ) : target ? (
-                  <span className="text-[10px] font-bold text-muted-foreground">
-                    {MODULES.find((m) => m.id === target.moduleId)?.emoji}
-                  </span>
-                ) : null}
+                {part ? part.emoji : ""}
               </motion.button>
             );
           })
@@ -1479,14 +1524,27 @@ function SpaceBuilderGame({ onScore, onEnd, score }: MiniGameProps) {
       </div>
 
       {feedback && (
-        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`text-center font-bold mb-3 ${feedback.includes("+") ? "text-green-500" : "text-orange-500"}`}>
+        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`text-center font-bold text-sm mb-2 ${feedback.includes("+") ? "text-green-400" : "text-orange-400"}`}>
           {feedback}
         </motion.p>
       )}
 
-      <p className="text-xs text-muted-foreground text-center font-medium">
-        Match the blueprint hints to build your station correctly!
-      </p>
+      {showScore && (
+        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-center py-3 bg-gradient-to-r from-indigo-600/20 to-purple-600/20 rounded-lg mb-2">
+          <p className="text-2xl font-black text-indigo-400">🚀 Ship Launched!</p>
+          <p className="text-lg font-bold text-green-400">+{shipScore} points!</p>
+        </motion.div>
+      )}
+
+      {placedCount >= 3 && !showScore && (
+        <Button
+          className="w-full font-bold gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white"
+          onClick={launchShip}
+          data-testid="button-launch"
+        >
+          🚀 Launch Ship! (Score: ~{calcShipScore(grid)} pts)
+        </Button>
+      )}
     </Card>
   );
 }
@@ -1504,6 +1562,7 @@ function MazeGame({ onScore, onEnd, score }: MiniGameProps) {
   const [timeLeft, setTimeLeft] = useState(45);
   const [level, setLevel] = useState(1);
   const [shifting, setShifting] = useState(false);
+  const [celebrating, setCelebrating] = useState(false);
   const [stars, setStars] = useState<{ x: number; y: number }[]>(() => {
     const s = [];
     for (let i = 0; i < 3; i++) {
@@ -1568,12 +1627,16 @@ function MazeGame({ onScore, onEnd, score }: MiniGameProps) {
 
       if (nx === exitPos.x && ny === exitPos.y) {
         onScore(50);
-        setPlayerPos({ x: 0, y: 0 });
-        setLevel((l) => l + 1);
-        setStars(Array.from({ length: 3 }, () => ({
-          x: 1 + Math.floor(Math.random() * (SIZE - 2)),
-          y: 1 + Math.floor(Math.random() * (SIZE - 2)),
-        })));
+        setCelebrating(true);
+        setTimeout(() => {
+          setCelebrating(false);
+          setPlayerPos({ x: 0, y: 0 });
+          setLevel((l) => l + 1);
+          setStars(Array.from({ length: 3 }, () => ({
+            x: 1 + Math.floor(Math.random() * (SIZE - 2)),
+            y: 1 + Math.floor(Math.random() * (SIZE - 2)),
+          })));
+        }, 1500);
       }
     };
     window.addEventListener("keydown", handleKey);
@@ -1581,6 +1644,7 @@ function MazeGame({ onScore, onEnd, score }: MiniGameProps) {
   }, [playerPos, walls, stars]);
 
   const movePlayer = (dx: number, dy: number) => {
+    if (celebrating) return;
     const nx = playerPos.x + dx;
     const ny = playerPos.y + dy;
     if (nx < 0 || nx >= SIZE || ny < 0 || ny >= SIZE || walls[ny][nx]) return;
@@ -1594,8 +1658,16 @@ function MazeGame({ onScore, onEnd, score }: MiniGameProps) {
 
     if (nx === exitPos.x && ny === exitPos.y) {
       onScore(50);
-      setPlayerPos({ x: 0, y: 0 });
-      setLevel((l) => l + 1);
+      setCelebrating(true);
+      setTimeout(() => {
+        setCelebrating(false);
+        setPlayerPos({ x: 0, y: 0 });
+        setLevel((l) => l + 1);
+        setStars(Array.from({ length: 3 }, () => ({
+          x: 1 + Math.floor(Math.random() * (SIZE - 2)),
+          y: 1 + Math.floor(Math.random() * (SIZE - 2)),
+        })));
+      }, 1500);
     }
   };
 
@@ -1606,49 +1678,63 @@ function MazeGame({ onScore, onEnd, score }: MiniGameProps) {
         <Badge variant="outline" className="font-bold">Level {level}</Badge>
       </div>
 
-      {shifting && (
+      {shifting && !celebrating && (
         <div className="text-center text-xs font-bold text-cyan-400 mb-1 animate-pulse">
           ⚡ QUANTUM SHIFT ⚡
         </div>
       )}
 
-      <div className="grid gap-1 mx-auto mb-4" style={{ gridTemplateColumns: `repeat(${SIZE}, 1fr)`, maxWidth: 280 }}>
-        {walls.map((row, y) =>
-          row.map((isWall, x) => {
-            const isPlayer = playerPos.x === x && playerPos.y === y;
-            const isExit = x === exitPos.x && y === exitPos.y;
-            const hasStar = stars.some((s) => s.x === x && s.y === y);
-            return (
-              <div
-                key={`${y}-${x}`}
-                className={`w-9 h-9 rounded flex items-center justify-center text-lg font-bold ${
-                  shifting ? "opacity-70" : ""
-                } ${
-                  isWall
-                    ? "bg-purple-700 border-2 border-purple-500 shadow-[inset_0_0_8px_rgba(168,85,247,0.5)]"
-                    : isExit
-                    ? "bg-green-500/30 border-2 border-green-400 shadow-[0_0_8px_rgba(74,222,128,0.4)]"
-                    : "bg-slate-800/60 border border-slate-700/50"
-                }`}
-                style={isWall ? { transition: "all 0.3s ease" } : { transition: "all 0.3s ease" }}
-              >
-                {isWall && "🧱"}
-                {isPlayer && "🚀"}
-                {hasStar && !isPlayer && !isWall && "⭐"}
-                {isExit && !isPlayer && !isWall && "🚪"}
-              </div>
-            );
-          })
-        )}
+      {celebrating && (
+        <motion.div
+          initial={{ scale: 0.5, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className="text-center py-4 mb-3 bg-gradient-to-r from-green-500/20 via-cyan-500/20 to-green-500/20 rounded-xl border-2 border-green-400/50"
+        >
+          <p className="text-3xl font-black text-green-400 mb-1">🎉 LEVEL COMPLETE! 🎉</p>
+          <p className="text-lg font-bold text-cyan-300">+50 Quantum Points!</p>
+          <p className="text-sm text-muted-foreground mt-1">Entering Level {level + 1}...</p>
+        </motion.div>
+      )}
+
+      <div className="relative">
+        <div className={`grid gap-1 mx-auto mb-4 ${celebrating ? "opacity-40" : ""}`} style={{ gridTemplateColumns: `repeat(${SIZE}, 1fr)`, maxWidth: 280 }}>
+          {walls.map((row, y) =>
+            row.map((isWall, x) => {
+              const isPlayer = playerPos.x === x && playerPos.y === y;
+              const isExit = x === exitPos.x && y === exitPos.y;
+              const hasStar = stars.some((s) => s.x === x && s.y === y);
+              return (
+                <div
+                  key={`${y}-${x}`}
+                  className={`w-9 h-9 rounded flex items-center justify-center text-lg font-bold ${
+                    shifting ? "opacity-70" : ""
+                  } ${
+                    isWall
+                      ? "bg-purple-700 border-2 border-purple-500 shadow-[inset_0_0_8px_rgba(168,85,247,0.5)]"
+                      : isExit
+                      ? "bg-green-500/30 border-2 border-green-400 shadow-[0_0_8px_rgba(74,222,128,0.4)]"
+                      : "bg-slate-800/60 border border-slate-700/50"
+                  }`}
+                  style={isWall ? { transition: "all 0.3s ease" } : { transition: "all 0.3s ease" }}
+                >
+                  {isWall && "🧱"}
+                  {isPlayer && (celebrating ? "🎉" : "🚀")}
+                  {hasStar && !isPlayer && !isWall && "⭐"}
+                  {isExit && !isPlayer && !isWall && "🚪"}
+                </div>
+              );
+            })
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-3 gap-1 max-w-[140px] mx-auto">
         <div />
-        <Button size="sm" variant="outline" onClick={() => movePlayer(0, -1)} data-testid="button-up">▲</Button>
+        <Button size="sm" variant="outline" onClick={() => movePlayer(0, -1)} disabled={celebrating} data-testid="button-up">▲</Button>
         <div />
-        <Button size="sm" variant="outline" onClick={() => movePlayer(-1, 0)} data-testid="button-left">◀</Button>
-        <Button size="sm" variant="outline" onClick={() => movePlayer(0, 1)} data-testid="button-down">▼</Button>
-        <Button size="sm" variant="outline" onClick={() => movePlayer(1, 0)} data-testid="button-right">▶</Button>
+        <Button size="sm" variant="outline" onClick={() => movePlayer(-1, 0)} disabled={celebrating} data-testid="button-left">◀</Button>
+        <Button size="sm" variant="outline" onClick={() => movePlayer(0, 1)} disabled={celebrating} data-testid="button-down">▼</Button>
+        <Button size="sm" variant="outline" onClick={() => movePlayer(1, 0)} disabled={celebrating} data-testid="button-right">▶</Button>
       </div>
 
       <p className="text-xs text-muted-foreground text-center mt-3 font-medium">
@@ -1759,6 +1845,408 @@ function MemoryGame({ onScore, onEnd, score }: MiniGameProps) {
 
       <p className="text-xs text-muted-foreground text-center mt-4 font-medium">
         Find all matching fossil pairs!
+      </p>
+    </Card>
+  );
+}
+
+function VolcanoGame({ onScore, onEnd, score }: MiniGameProps) {
+  const [pressure, setPressure] = useState(0);
+  const [ingredients, setIngredients] = useState<string[]>([]);
+  const [erupting, setErupting] = useState(false);
+  const [round, setRound] = useState(1);
+  const [targetZone, setTargetZone] = useState({ min: 60, max: 80 });
+  const [timeLeft, setTimeLeft] = useState(45);
+  const [gameOver, setGameOver] = useState(false);
+  const [showResult, setShowResult] = useState(false);
+
+  const allIngredients = [
+    { id: "baking-soda", name: "Baking Soda", emoji: "🧪", pressureAdd: 15, color: "bg-white" },
+    { id: "vinegar", name: "Vinegar", emoji: "🫗", pressureAdd: 20, color: "bg-amber-200" },
+    { id: "dish-soap", name: "Dish Soap", emoji: "🧴", pressureAdd: 10, color: "bg-blue-200" },
+    { id: "food-color", name: "Red Dye", emoji: "🔴", pressureAdd: 5, color: "bg-red-300" },
+    { id: "mentos", name: "Mentos", emoji: "🍬", pressureAdd: 25, color: "bg-gray-200" },
+    { id: "warm-water", name: "Warm Water", emoji: "💧", pressureAdd: 12, color: "bg-cyan-200" },
+  ];
+
+  useEffect(() => {
+    if (gameOver) return;
+    const timer = setInterval(() => {
+      setTimeLeft(prev => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          triggerEruption();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [round, gameOver]);
+
+  useEffect(() => {
+    if (pressure > 100 && !erupting) {
+      triggerEruption();
+    }
+  }, [pressure]);
+
+  const addIngredient = (ing: typeof allIngredients[0]) => {
+    if (erupting || gameOver) return;
+    setIngredients(prev => [...prev, ing.id]);
+    setPressure(prev => Math.min(prev + ing.pressureAdd, 110));
+  };
+
+  const triggerEruption = () => {
+    setErupting(true);
+    setShowResult(true);
+
+    let points = 0;
+    if (pressure >= targetZone.min && pressure <= targetZone.max) {
+      points = 100 + (round * 20);
+    } else if (pressure > 100) {
+      points = 20;
+    } else {
+      const dist = pressure < targetZone.min
+        ? targetZone.min - pressure
+        : pressure - targetZone.max;
+      points = Math.max(10, 60 - dist * 2);
+    }
+    onScore(points);
+
+    setTimeout(() => {
+      if (round >= 3) {
+        setGameOver(true);
+        setTimeout(() => onEnd(), 2000);
+      } else {
+        setRound(r => r + 1);
+        setPressure(0);
+        setIngredients([]);
+        setErupting(false);
+        setShowResult(false);
+        setTimeLeft(45);
+        setTargetZone({
+          min: 50 + round * 10,
+          max: 70 + round * 10,
+        });
+      }
+    }, 2500);
+  };
+
+  const pressureColor = pressure > 100
+    ? "bg-red-500"
+    : pressure >= targetZone.min && pressure <= targetZone.max
+    ? "bg-green-500"
+    : pressure > targetZone.max
+    ? "bg-orange-500"
+    : "bg-blue-500";
+
+  return (
+    <Card className="p-6 max-w-md mx-auto border-border" data-testid="volcano-game">
+      <div className="flex justify-between items-center mb-4">
+        <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
+        <Badge variant="outline" className="font-bold">Round {round}/3</Badge>
+      </div>
+
+      <div className="relative flex flex-col items-center mb-4">
+        <div className="relative w-32 h-40">
+          <div className="absolute bottom-0 w-full">
+            <div className="mx-auto w-16 h-8 bg-red-900 rounded-t-lg" />
+            <div className="mx-auto w-24 h-6 bg-red-800 rounded-t-sm" />
+            <div className="mx-auto w-32 h-4 bg-red-700 rounded-b-lg" />
+          </div>
+          {erupting && (
+            <motion.div
+              initial={{ scale: 0, y: 20 }}
+              animate={{ scale: [0, 1.5, 2], y: [-10, -40, -60] }}
+              transition={{ duration: 1.5 }}
+              className="absolute top-0 left-1/2 -translate-x-1/2"
+            >
+              <span className="text-4xl">🌋</span>
+            </motion.div>
+          )}
+          {erupting && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: [0, 1, 0] }}
+              transition={{ duration: 2 }}
+              className="absolute top-2 left-1/2 -translate-x-1/2 text-2xl whitespace-nowrap"
+            >
+              💥🔥💥
+            </motion.div>
+          )}
+        </div>
+      </div>
+
+      <div className="mb-4">
+        <div className="flex justify-between text-xs text-muted-foreground mb-1">
+          <span>Pressure</span>
+          <span>{Math.round(pressure)}%</span>
+        </div>
+        <div className="w-full h-4 bg-muted rounded-full overflow-hidden relative">
+          <div className="absolute h-full bg-green-500/30 rounded-full" style={{ left: `${targetZone.min}%`, width: `${targetZone.max - targetZone.min}%` }} />
+          <motion.div
+            className={`h-full rounded-full ${pressureColor}`}
+            animate={{ width: `${Math.min(pressure, 100)}%` }}
+          />
+        </div>
+        <div className="flex justify-between text-[10px] text-muted-foreground mt-1">
+          <span>Too weak</span>
+          <span className="text-green-500 font-bold">Sweet Spot!</span>
+          <span>Too much!</span>
+        </div>
+      </div>
+
+      {showResult && (
+        <motion.div
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          className={`text-center p-3 rounded-lg mb-3 font-bold ${
+            pressure >= targetZone.min && pressure <= targetZone.max
+              ? "bg-green-500/20 text-green-400"
+              : pressure > 100
+              ? "bg-red-500/20 text-red-400"
+              : "bg-amber-500/20 text-amber-400"
+          }`}
+        >
+          {pressure >= targetZone.min && pressure <= targetZone.max
+            ? "🌋 PERFECT ERUPTION! 🌋"
+            : pressure > 100
+            ? "💥 KABOOM! Overloaded!"
+            : "😐 Weak eruption..."}
+        </motion.div>
+      )}
+
+      {!erupting && !gameOver && (
+        <div className="grid grid-cols-3 gap-2">
+          {allIngredients.map(ing => (
+            <motion.button
+              key={ing.id}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className={`p-2 rounded-lg border-2 border-border hover:border-orange-500 flex flex-col items-center gap-1 ${ing.color}`}
+              onClick={() => addIngredient(ing)}
+              data-testid={`ingredient-${ing.id}`}
+            >
+              <span className="text-xl">{ing.emoji}</span>
+              <span className="text-[10px] font-bold text-foreground">{ing.name}</span>
+            </motion.button>
+          ))}
+        </div>
+      )}
+
+      {!erupting && !gameOver && (
+        <Button
+          className="w-full mt-3 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700"
+          onClick={() => triggerEruption()}
+          data-testid="erupt-button"
+        >
+          🌋 ERUPT NOW!
+        </Button>
+      )}
+
+      <p className="text-xs text-muted-foreground text-center mt-3 font-medium">
+        Add ingredients to hit the green zone, then erupt!
+      </p>
+    </Card>
+  );
+}
+
+function PlanetPainterGame({ onScore, onEnd, score }: MiniGameProps) {
+  const [elements, setElements] = useState({ water: 0, land: 0, atmosphere: 0, life: 0 });
+  const [timeLeft, setTimeLeft] = useState(40);
+  const [gameOver, setGameOver] = useState(false);
+  const [round, setRound] = useState(1);
+  const [planetName, setPlanetName] = useState("New World");
+  const [showScore, setShowScore] = useState(false);
+
+  const elementOptions = [
+    { id: "water", name: "Water", emoji: "💧", color: "bg-blue-500 hover:bg-blue-600", key: "water" as const },
+    { id: "land", name: "Land", emoji: "🏔️", color: "bg-amber-600 hover:bg-amber-700", key: "land" as const },
+    { id: "atmosphere", name: "Air", emoji: "💨", color: "bg-cyan-400 hover:bg-cyan-500", key: "atmosphere" as const },
+    { id: "life", name: "Life", emoji: "🌱", color: "bg-green-500 hover:bg-green-600", key: "life" as const },
+  ];
+
+  useEffect(() => {
+    if (gameOver) return;
+    const timer = setInterval(() => {
+      setTimeLeft(prev => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          scorePlanet();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [round, gameOver]);
+
+  const addElement = (key: keyof typeof elements) => {
+    if (gameOver || showScore) return;
+    setElements(prev => ({ ...prev, [key]: Math.min(prev[key] + 1, 10) }));
+  };
+
+  const scorePlanet = () => {
+    setShowScore(true);
+    const total = elements.water + elements.land + elements.atmosphere + elements.life;
+    if (total === 0) {
+      onScore(5);
+      finishRound();
+      return;
+    }
+
+    const ideal = { water: 3, land: 3, atmosphere: 2, life: 2 };
+    const idealMultiplied = { water: ideal.water * round, land: ideal.land * round, atmosphere: ideal.atmosphere * round, life: ideal.life * round };
+
+    let balance = 0;
+    for (const key of Object.keys(ideal) as (keyof typeof ideal)[]) {
+      const diff = Math.abs(elements[key] - idealMultiplied[key]);
+      balance += Math.max(0, 25 - diff * 5);
+    }
+
+    const hasAll = elements.water > 0 && elements.land > 0 && elements.atmosphere > 0 && elements.life > 0;
+    const diversityBonus = hasAll ? 30 : 0;
+
+    const points = Math.max(10, balance + diversityBonus + (round * 10));
+    onScore(points);
+    finishRound();
+  };
+
+  const finishRound = () => {
+    setTimeout(() => {
+      if (round >= 3) {
+        setGameOver(true);
+        setTimeout(() => onEnd(), 2000);
+      } else {
+        setRound(r => r + 1);
+        setElements({ water: 0, land: 0, atmosphere: 0, life: 0 });
+        setTimeLeft(40);
+        setShowScore(false);
+        setPlanetName(["Terra Nova", "Kepler-X", "Gaia Prime"][round] || "New World");
+      }
+    }, 2500);
+  };
+
+  const total = elements.water + elements.land + elements.atmosphere + elements.life;
+  const waterPct = total ? (elements.water / total) * 100 : 0;
+  const landPct = total ? (elements.land / total) * 100 : 0;
+  const atmPct = total ? (elements.atmosphere / total) * 100 : 0;
+  const lifePct = total ? (elements.life / total) * 100 : 0;
+
+  const habitability = Math.min(100, Math.round(
+    (elements.water > 0 ? 20 : 0) +
+    (elements.land > 0 ? 20 : 0) +
+    (elements.atmosphere > 0 ? 20 : 0) +
+    (elements.life > 0 ? 20 : 0) +
+    (total >= 4 ? 10 : 0) +
+    (total >= 8 ? 10 : 0)
+  ));
+
+  return (
+    <Card className="p-6 max-w-md mx-auto border-border" data-testid="planet-painter-game">
+      <div className="flex justify-between items-center mb-4">
+        <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
+        <Badge variant="outline" className="font-bold">Planet {round}/3</Badge>
+      </div>
+
+      <div className="text-center mb-4">
+        <p className="text-sm font-bold text-muted-foreground mb-2">Building: {planetName}</p>
+        <div className="relative w-32 h-32 mx-auto rounded-full border-4 border-border overflow-hidden" style={{
+          background: total === 0
+            ? "hsl(0, 0%, 30%)"
+            : `conic-gradient(
+                hsl(210, 80%, 50%) 0% ${waterPct}%,
+                hsl(30, 70%, 45%) ${waterPct}% ${waterPct + landPct}%,
+                hsl(190, 60%, 70%) ${waterPct + landPct}% ${waterPct + landPct + atmPct}%,
+                hsl(120, 60%, 40%) ${waterPct + landPct + atmPct}% 100%
+              )`
+        }}>
+          {total === 0 && (
+            <div className="absolute inset-0 flex items-center justify-center text-3xl">🪨</div>
+          )}
+          {elements.life > 3 && (
+            <motion.div
+              animate={{ scale: [1, 1.1, 1] }}
+              transition={{ repeat: Infinity, duration: 2 }}
+              className="absolute inset-0 flex items-center justify-center text-2xl"
+            >
+              🌍
+            </motion.div>
+          )}
+        </div>
+      </div>
+
+      <div className="mb-3">
+        <div className="flex justify-between text-xs mb-1">
+          <span className="text-muted-foreground">Habitability</span>
+          <span className="font-bold text-green-400">{habitability}%</span>
+        </div>
+        <div className="w-full h-3 bg-muted rounded-full overflow-hidden">
+          <motion.div
+            className="h-full bg-gradient-to-r from-red-500 via-yellow-500 to-green-500 rounded-full"
+            animate={{ width: `${habitability}%` }}
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-4 gap-1 mb-3 text-center text-xs">
+        {elementOptions.map(el => (
+          <div key={el.id}>
+            <span className="text-muted-foreground">{el.emoji} {elements[el.key]}</span>
+          </div>
+        ))}
+      </div>
+
+      {showScore && (
+        <motion.div
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          className={`text-center p-3 rounded-lg mb-3 font-bold ${
+            habitability >= 80
+              ? "bg-green-500/20 text-green-400"
+              : habitability >= 50
+              ? "bg-amber-500/20 text-amber-400"
+              : "bg-red-500/20 text-red-400"
+          }`}
+        >
+          {habitability >= 80
+            ? "🌍 Beautiful world! Life thrives!"
+            : habitability >= 50
+            ? "🌎 Decent planet! Needs work."
+            : "🪨 Barren world... try more balance!"}
+        </motion.div>
+      )}
+
+      {!showScore && !gameOver && (
+        <div className="grid grid-cols-2 gap-2">
+          {elementOptions.map(el => (
+            <motion.button
+              key={el.id}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              className={`p-3 rounded-lg text-white font-bold flex items-center justify-center gap-2 ${el.color}`}
+              onClick={() => addElement(el.key)}
+              data-testid={`element-${el.id}`}
+            >
+              <span className="text-lg">{el.emoji}</span>
+              <span className="text-sm">{el.name}</span>
+            </motion.button>
+          ))}
+        </div>
+      )}
+
+      {!showScore && !gameOver && (
+        <Button
+          className="w-full mt-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700"
+          onClick={() => scorePlanet()}
+          data-testid="finish-planet-button"
+        >
+          🌍 FINISH PLANET
+        </Button>
+      )}
+
+      <p className="text-xs text-muted-foreground text-center mt-3 font-medium">
+        Balance water, land, air & life for a habitable world!
       </p>
     </Card>
   );

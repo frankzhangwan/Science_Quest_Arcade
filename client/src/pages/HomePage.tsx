@@ -88,8 +88,8 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
             </h1>
 
             <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-8 font-medium">
-              Where science feels like an arcade game! Play 10+ epic game modes
-              plus 3 secret ones, battle 6 bosses, run experiments, and earn 36+ badges.
+              Where science feels like an arcade game! Play 12+ epic game modes
+              plus 3 secret ones, battle 9 bosses (including secret bosses!), run experiments, and earn 45+ badges.
             </p>
 
             <div className="flex flex-wrap justify-center gap-3">
@@ -115,10 +115,10 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
             className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-12 max-w-3xl mx-auto"
           >
             {[
-              { icon: Gamepad2, label: "Game Modes", value: "13+", color: "text-purple-500 dark:text-purple-400" },
-              { icon: Swords, label: "Boss Battles", value: "6", color: "text-red-500 dark:text-red-400" },
+              { icon: Gamepad2, label: "Game Modes", value: "15+", color: "text-purple-500 dark:text-purple-400" },
+              { icon: Swords, label: "Boss Battles", value: "9", color: "text-red-500 dark:text-red-400" },
               { icon: FlaskConical, label: "Experiments", value: "6", color: "text-blue-500 dark:text-blue-400" },
-              { icon: Trophy, label: "Badges", value: "36+", color: "text-yellow-500 dark:text-yellow-400" },
+              { icon: Trophy, label: "Badges", value: "45+", color: "text-yellow-500 dark:text-yellow-400" },
             ].map((stat) => (
               <Card key={stat.label} className="p-4 text-center border-border">
                 <stat.icon className={`w-7 h-7 mx-auto mb-1.5 ${stat.color}`} />

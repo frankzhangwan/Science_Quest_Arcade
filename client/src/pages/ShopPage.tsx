@@ -124,8 +124,8 @@ export default function ShopPage() {
           <Badge variant="secondary" className="text-lg font-bold px-4 py-2 gap-2">
             <Coins className="w-5 h-5 text-yellow-500" /> {userCoins.toLocaleString()} Coins
           </Badge>
-          <Badge variant="secondary" className="text-lg font-bold px-4 py-2 gap-2 bg-purple-500/10 border-purple-500/30">
-            <Gem className="w-5 h-5 text-purple-400" /> {userGems.toLocaleString()} Gems
+          <Badge variant="secondary" className="text-lg font-bold px-4 py-2 gap-2 bg-orange-500/10 border-orange-500/30">
+            <Gem className="w-5 h-5 text-orange-400" /> {userGems.toLocaleString()} Gems
           </Badge>
           <Badge variant="outline" className="text-sm font-bold px-3 py-2 gap-1.5">
             <Star className="w-4 h-4 text-purple-500" /> Lv.{userLevel}
@@ -251,7 +251,7 @@ export default function ShopPage() {
       {showUpgrades && (
         <div className="mt-8">
           <h2 className="text-2xl font-black flex items-center gap-2 mb-4">
-            <Gem className="w-6 h-6 text-purple-400" /> Gem Upgrades
+            <Gem className="w-6 h-6 text-orange-400" /> Gem Upgrades
           </h2>
           <p className="text-sm text-muted-foreground mb-4 font-medium">
             Spend gems earned from boosting community packs on powerful upgrades!
@@ -279,15 +279,15 @@ export default function ShopPage() {
                       </Badge>
                     </div>
 
-                    <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center mx-auto mb-3">
-                      <IconComp className="w-8 h-8 text-purple-400" />
+                    <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-orange-500/20 to-amber-500/20 flex items-center justify-center mx-auto mb-3">
+                      <IconComp className="w-8 h-8 text-orange-400" />
                     </div>
 
                     <h3 className="font-bold text-center">{upgrade.name}</h3>
                     <p className="text-xs text-muted-foreground text-center mt-1 mb-3">{upgrade.description}</p>
 
                     <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-1 font-bold text-purple-500">
+                      <span className="flex items-center gap-1 font-bold text-orange-500">
                         <Gem className="w-4 h-4" /> {upgrade.price}
                       </span>
 
@@ -298,7 +298,7 @@ export default function ShopPage() {
                       ) : (
                         <Button
                           size="sm"
-                          className="font-bold bg-gradient-to-r from-purple-500 to-pink-500 border-0 text-white hover:opacity-90"
+                          className="font-bold bg-gradient-to-r from-orange-500 to-amber-500 border-0 text-white hover:opacity-90"
                           disabled={!canAfford || buyUpgradeMutation.isPending}
                           onClick={() => buyUpgradeMutation.mutate({ upgradeId: upgrade.id })}
                           data-testid={`button-buy-upgrade-${upgrade.id}`}

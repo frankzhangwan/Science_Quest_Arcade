@@ -88,7 +88,7 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
                   <Coins className="w-3.5 h-3.5 text-yellow-500" /> {userCoins.toLocaleString()}
                 </Badge>
                 <Badge variant="secondary" className="font-bold text-xs gap-1 px-2 py-1" data-testid="text-gems">
-                  <Gem className="w-3.5 h-3.5 text-purple-400" /> {userGems.toLocaleString()}
+                  <Gem className="w-3.5 h-3.5 text-orange-400" /> {userGems.toLocaleString()}
                 </Badge>
               </div>
             )}
