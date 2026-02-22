@@ -898,7 +898,7 @@ function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7, difficult
 }
 
 function ClickerGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
-  const clickerTime = { easy: 50, medium: 35, hard: 22 };
+  const clickerTime = { easy: 60, medium: 45, hard: 30 };
   const [organisms, setOrganisms] = useState<{ id: number; type: string; x: number; y: number; emoji: string }[]>([]);
   const [balance, setBalance] = useState(50);
   const [timeLeft, setTimeLeft] = useState(clickerTime[difficulty]);
@@ -921,6 +921,7 @@ function ClickerGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
       const producers = organisms.filter((o) => o.type === "producer").length;
       const consumers = organisms.filter((o) => o.type === "consumer").length;
       const decomposers = organisms.filter((o) => o.type === "decomposer").length;
+      const total = organisms.length;
 
       let newBalance = 50;
       if (producers > 0) newBalance += producers * 10;
@@ -928,11 +929,13 @@ function ClickerGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
       if (decomposers > 0) newBalance += decomposers * 5;
       newBalance = Math.max(0, Math.min(100, newBalance));
 
-      if (newBalance >= 40 && newBalance <= 70 && organisms.length > 0) {
-        onScore(5);
+      if (newBalance >= 35 && newBalance <= 75 && total > 0) {
+        const diversityBonus = (producers > 0 && consumers > 0 && decomposers > 0) ? 5 : 0;
+        const sizeBonus = Math.min(Math.floor(total / 3), 5);
+        onScore(10 + diversityBonus + sizeBonus);
       }
       setBalance(newBalance);
-    }, 2000);
+    }, 1500);
     return () => clearInterval(interval);
   }, [organisms]);
 
@@ -947,7 +950,7 @@ function ClickerGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
     <Card className="p-6 max-w-md mx-auto border-border">
       <div className="flex justify-between items-center mb-4">
         <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
-        <Badge variant={balance >= 40 && balance <= 70 ? "default" : "destructive"} className="font-bold">
+        <Badge variant={balance >= 35 && balance <= 75 ? "default" : "destructive"} className="font-bold">
           Balance: {balance}%
         </Badge>
       </div>
@@ -969,7 +972,7 @@ function ClickerGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
       </div>
 
       <p className="text-xs text-muted-foreground text-center mb-3 font-medium">
-        {balance >= 40 && balance <= 70 ? "Ecosystem balanced! Earning points!" : "Ecosystem unbalanced! Add more organisms!"}
+        {balance >= 35 && balance <= 75 ? "Ecosystem balanced! Earning points!" : "Ecosystem unbalanced! Adjust your organisms!"}
       </p>
 
       <div className="grid grid-cols-3 gap-2">
