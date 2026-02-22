@@ -87,7 +87,7 @@ export default function LeaderboardPage() {
                     transition={{ delay: podiumIdx * 0.15 }}
                     className="text-center flex-1 max-w-[160px]"
                   >
-                    <div className={`${podiumIdx === 0 ? "w-20 h-20" : "w-16 h-16"} rounded-full mx-auto mb-2 flex items-center justify-center bg-gradient-to-br ${avatar.gradient} text-white shadow-lg ring-2 ring-white/20`}
+                    <div className={`${podiumIdx === 0 ? "w-20 h-20" : "w-16 h-16"} rounded-full mx-auto mb-2 flex items-center justify-center bg-gradient-to-br ${PODIUM_COLORS[podiumIdx]} text-white shadow-lg ring-2 ring-white/20`}
                       data-testid={`podium-avatar-${leader.id}`}
                     >
                       <AvatarIcon className={podiumIdx === 0 ? "w-9 h-9" : "w-7 h-7"} />
