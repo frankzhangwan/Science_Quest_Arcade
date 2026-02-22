@@ -2935,7 +2935,7 @@ function GravityMazeGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
         />
       </div>
 
-      <div className="flex justify-center gap-2">
+      <div className="flex justify-center items-center gap-4">
         <div className="grid grid-cols-3 gap-1">
           <div />
           <Button size="sm" variant="outline" onClick={() => applyGravity("up")} disabled={moving} className="font-black h-10 w-10" data-testid="button-gravity-up">
@@ -2952,8 +2952,11 @@ function GravityMazeGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
             <ArrowRight className="w-4 h-4" />
           </Button>
         </div>
+        <Button size="sm" variant="outline" onClick={() => { if (!moving) generateLevel(levelRef.current); }} disabled={moving} className="font-black h-10 gap-1" data-testid="button-reset-level">
+          <RotateCcw className="w-4 h-4" /> Reset
+        </Button>
       </div>
-      <p className="text-xs text-muted-foreground text-center mt-2 font-medium">Tap arrows or use keyboard to flip gravity!</p>
+      <p className="text-xs text-muted-foreground text-center mt-2 font-medium">Tap arrows or use keyboard to flip gravity! Press Reset to restart the level.</p>
     </Card>
   );
 }
