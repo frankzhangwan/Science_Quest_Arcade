@@ -38,13 +38,27 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedGame, setSelectedGame] = useState<GameMode | null>(null);
   const [playingGame, setPlayingGame] = useState<GameMode | null>(null);
+  const [challengeInfo, setChallengeInfo] = useState<{ title: string; target: number; xp: number } | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(location.split("?")[1] || "");
     const gameId = params.get("game");
+    const autoplay = params.get("autoplay");
+    const challengeTitle = params.get("challenge");
+    const target = params.get("target");
+    const xp = params.get("xp");
     if (gameId) {
       const game = GAME_MODES.find((g) => g.id === gameId);
-      if (game) setSelectedGame(game);
+      if (game) {
+        if (autoplay === "1") {
+          setPlayingGame(game);
+          if (challengeTitle) {
+            setChallengeInfo({ title: decodeURIComponent(challengeTitle), target: Number(target) || 100, xp: Number(xp) || 50 });
+          }
+        } else {
+          setSelectedGame(game);
+        }
+      }
     }
   }, [location]);
 
@@ -81,12 +95,33 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
 
   if (playingGame) {
     return (
-      <GamePlayer
-        game={playingGame}
-        onBack={() => setPlayingGame(null)}
-        onComplete={(score, won) => handleGameComplete(score, won, playingGame.id)}
-        yearLevel={yearLevel}
-      />
+      <div>
+        {challengeInfo && (
+          <div className="bg-gradient-to-r from-yellow-500/20 via-orange-500/20 to-yellow-500/20 border-b border-yellow-500/30 px-4 py-3">
+            <div className="max-w-3xl mx-auto flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-2">
+                <Target className="w-5 h-5 text-yellow-500" />
+                <span className="font-bold text-sm">{challengeInfo.title}</span>
+              </div>
+              <div className="flex items-center gap-4 text-sm font-semibold">
+                <span className="text-yellow-600 dark:text-yellow-400 flex items-center gap-1">
+                  <Star className="w-4 h-4" /> Goal: {challengeInfo.target} pts
+                </span>
+                <span className="text-orange-600 dark:text-orange-400 flex items-center gap-1">
+                  <Zap className="w-4 h-4" /> +{challengeInfo.xp} XP
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+        <GamePlayer
+          game={playingGame}
+          onBack={() => { setPlayingGame(null); setChallengeInfo(null); }}
+          onComplete={(score, won) => handleGameComplete(score, won, playingGame.id)}
+          yearLevel={yearLevel}
+          autoStart={!!challengeInfo}
+        />
+      </div>
     );
   }
 

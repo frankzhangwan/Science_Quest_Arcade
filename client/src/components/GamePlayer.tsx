@@ -15,10 +15,11 @@ interface GamePlayerProps {
   onBack: () => void;
   onComplete: (score: number, won: boolean) => void;
   yearLevel?: number;
+  autoStart?: boolean;
 }
 
-export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7 }: GamePlayerProps) {
-  const [phase, setPhase] = useState<"intro" | "playing" | "result">("intro");
+export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7, autoStart = false }: GamePlayerProps) {
+  const [phase, setPhase] = useState<"intro" | "playing" | "result">(autoStart ? "playing" : "intro");
   const [score, setScore] = useState(0);
   const [timeLeft, setTimeLeft] = useState(30);
   const [lives, setLives] = useState(3);
@@ -173,6 +174,9 @@ function GameEngine({ gameType, gameId, onScore, onEnd, score, yearLevel, diffic
     case "space_builder": return <SpaceBuilderGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
     case "maze": return <MazeGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
     case "memory": return <MemoryGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
+    case "reaction_tap": return <ReactionTapGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
+    case "word_scramble": return <WordScrambleGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
+    case "catch_falling": return <CatchFallingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
     default: return <RunnerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
   }
 }
@@ -2345,6 +2349,284 @@ function PlanetPainterGame({ onScore, onEnd, score, difficulty }: MiniGameProps)
       <p className="text-xs text-muted-foreground text-center mt-3 font-medium">
         Balance water, land, air & life for a habitable world!
       </p>
+    </Card>
+  );
+}
+
+function ReactionTapGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+  const ds = { easy: { time: 45, pts: 15, label: 'name' }, medium: { time: 35, pts: 20, label: 'symbol' }, hard: { time: 25, pts: 25, label: 'number' } }[difficulty];
+  const ELEMENTS = [
+    { num: 1, sym: "H", name: "Hydrogen", color: "#ef4444" },
+    { num: 2, sym: "He", name: "Helium", color: "#a855f7" },
+    { num: 3, sym: "Li", name: "Lithium", color: "#f97316" },
+    { num: 4, sym: "Be", name: "Beryllium", color: "#eab308" },
+    { num: 5, sym: "B", name: "Boron", color: "#22c55e" },
+    { num: 6, sym: "C", name: "Carbon", color: "#6b7280" },
+    { num: 7, sym: "N", name: "Nitrogen", color: "#3b82f6" },
+    { num: 8, sym: "O", name: "Oxygen", color: "#06b6d4" },
+    { num: 9, sym: "F", name: "Fluorine", color: "#14b8a6" },
+    { num: 10, sym: "Ne", name: "Neon", color: "#ec4899" },
+  ];
+  const [timeLeft, setTimeLeft] = useState(ds.time);
+  const [bubbles, setBubbles] = useState<{ id: number; el: typeof ELEMENTS[0]; x: number; y: number }[]>([]);
+  const [nextNum, setNextNum] = useState(1);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const idRef = useRef(0);
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeLeft(t => { if (t <= 1) { clearInterval(timer); onEnd(scoreRef.current); return 0; } return t - 1; });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const spawner = setInterval(() => {
+      const el = ELEMENTS[Math.floor(Math.random() * ELEMENTS.length)];
+      setBubbles(prev => [...prev.slice(-8), { id: idRef.current++, el, x: 10 + Math.random() * 70, y: 10 + Math.random() * 60 }]);
+    }, 1500);
+    return () => clearInterval(spawner);
+  }, []);
+
+  const tapBubble = (id: number, num: number) => {
+    if (num === nextNum) {
+      onScore(ds.pts);
+      setNextNum(n => n > 9 ? 1 : n + 1);
+      setBubbles(prev => prev.filter(b => b.id !== id));
+      setFeedback("Correct! +" + ds.pts);
+    } else {
+      setTimeLeft(t => Math.max(0, t - 3));
+      setFeedback("Wrong! -3s");
+    }
+    setTimeout(() => setFeedback(null), 600);
+  };
+
+  const nextEl = ELEMENTS.find(e => e.num === nextNum);
+  const getLabel = (el: typeof ELEMENTS[0]) => ds.label === 'name' ? el.name : ds.label === 'symbol' ? el.sym : String(el.num);
+
+  return (
+    <Card className="p-4 max-w-md mx-auto border-border">
+      <div className="flex justify-between items-center mb-2">
+        <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
+        <Badge variant="outline" className="font-bold">Next: {nextEl ? nextEl.name + " (" + nextEl.sym + ")" : "?"}</Badge>
+      </div>
+      {feedback && <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`text-center text-sm font-bold mb-1 ${feedback.startsWith("Correct") ? "text-green-500" : "text-red-500"}`}>{feedback}</motion.p>}
+      <div className="relative w-full h-72 bg-gradient-to-b from-indigo-950 to-purple-950 rounded-xl overflow-hidden">
+        <AnimatePresence>
+          {bubbles.map(b => (
+            <motion.button
+              key={b.id}
+              initial={{ scale: 0, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1, x: [0, 8, -8, 0], y: [0, -6, 6, 0] }}
+              exit={{ scale: 0, opacity: 0 }}
+              transition={{ x: { repeat: Infinity, duration: 3 }, y: { repeat: Infinity, duration: 2.5 } }}
+              className="absolute w-14 h-14 rounded-full flex items-center justify-center text-white text-xs font-black shadow-lg cursor-pointer"
+              style={{ left: `${b.x}%`, top: `${b.y}%`, backgroundColor: b.el.color }}
+              onClick={() => tapBubble(b.id, b.el.num)}
+              data-testid={`bubble-${b.el.sym}`}
+            >
+              {getLabel(b.el)}
+            </motion.button>
+          ))}
+        </AnimatePresence>
+      </div>
+      <p className="text-xs text-muted-foreground text-center mt-2 font-medium">Tap elements in ascending atomic number order!</p>
+    </Card>
+  );
+}
+
+function WordScrambleGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+  const ds = { easy: { time: 60, pts: 20, maxLen: 5 }, medium: { time: 45, pts: 30, maxLen: 7 }, hard: { time: 30, pts: 40, maxLen: 8 } }[difficulty];
+  const ALL_WORDS: { word: string; cat: string }[] = [
+    { word: "atom", cat: "Chemistry" }, { word: "cell", cat: "Biology" }, { word: "gene", cat: "Biology" },
+    { word: "orbit", cat: "Physics" }, { word: "force", cat: "Physics" }, { word: "mass", cat: "Physics" },
+    { word: "wave", cat: "Physics" }, { word: "lens", cat: "Physics" }, { word: "acid", cat: "Chemistry" },
+    { word: "base", cat: "Chemistry" }, { word: "ion", cat: "Chemistry" }, { word: "bond", cat: "Chemistry" },
+    { word: "core", cat: "Physics" }, { word: "flux", cat: "Physics" }, { word: "mole", cat: "Chemistry" },
+    { word: "volt", cat: "Physics" }, { word: "watt", cat: "Physics" }, { word: "ohms", cat: "Physics" },
+    { word: "plasma", cat: "Physics" }, { word: "proton", cat: "Physics" }, { word: "neutron", cat: "Physics" },
+    { word: "photon", cat: "Physics" }, { word: "enzyme", cat: "Biology" }, { word: "genome", cat: "Biology" },
+    { word: "fusion", cat: "Physics" }, { word: "quasar", cat: "Physics" }, { word: "nebula", cat: "Physics" },
+    { word: "isotope", cat: "Chemistry" }, { word: "element", cat: "Chemistry" }, { word: "nucleus", cat: "Physics" },
+    { word: "protein", cat: "Biology" }, { word: "gravity", cat: "Physics" }, { word: "magnetic", cat: "Physics" },
+    { word: "molecule", cat: "Chemistry" }, { word: "electron", cat: "Physics" }, { word: "organism", cat: "Biology" },
+    { word: "chromosome", cat: "Biology" },
+  ];
+
+  const wordPool = ALL_WORDS.filter(w => w.word.length <= ds.maxLen && w.word.length >= (ds.maxLen - 2));
+  const shuffle = (s: string) => s.split('').sort(() => Math.random() - 0.5).join('');
+  const pickWord = () => { const w = wordPool[Math.floor(Math.random() * wordPool.length)]; return { ...w, scrambled: shuffle(w.word) }; };
+
+  const [timeLeft, setTimeLeft] = useState(ds.time);
+  const [current, setCurrent] = useState(() => pickWord());
+  const [selected, setSelected] = useState<number[]>([]);
+  const [round, setRound] = useState(1);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeLeft(t => { if (t <= 1) { clearInterval(timer); onEnd(scoreRef.current); return 0; } return t - 1; });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const letters = current.scrambled.split('');
+  const built = selected.map(i => letters[i]).join('');
+
+  const tapLetter = (idx: number) => {
+    if (selected.includes(idx)) return;
+    const next = [...selected, idx];
+    setSelected(next);
+    if (next.length === current.word.length) {
+      const attempt = next.map(i => letters[i]).join('');
+      if (attempt === current.word) {
+        onScore(ds.pts);
+        setFeedback("Correct! +" + ds.pts);
+        setTimeout(() => { setCurrent(pickWord()); setSelected([]); setRound(r => r + 1); setFeedback(null); }, 700);
+      } else {
+        setFeedback("Try again!");
+        setTimeout(() => { setSelected([]); setFeedback(null); }, 700);
+      }
+    }
+  };
+
+  return (
+    <Card className="p-6 max-w-md mx-auto border-border">
+      <div className="flex justify-between items-center mb-4">
+        <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
+        <Badge variant="outline" className="font-bold">Round {round}</Badge>
+      </div>
+      <div className="text-center mb-2">
+        <Badge className="bg-blue-600 text-white border-0 mb-3">{current.cat}</Badge>
+        <p className="text-sm text-muted-foreground font-medium mb-1">Unscramble the science word:</p>
+        <div className="flex justify-center gap-1 mb-4 min-h-[44px]">
+          {current.word.split('').map((_, i) => (
+            <div key={i} className="w-9 h-9 rounded border-2 border-border flex items-center justify-center text-lg font-black uppercase">
+              {built[i] || ""}
+            </div>
+          ))}
+        </div>
+        {feedback && <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`text-sm font-bold mb-2 ${feedback.startsWith("Correct") ? "text-green-500" : "text-red-500"}`}>{feedback}</motion.p>}
+      </div>
+      <div className="flex justify-center gap-2 flex-wrap mb-3">
+        {letters.map((l, i) => (
+          <motion.button
+            key={i}
+            whileTap={{ scale: 0.9 }}
+            disabled={selected.includes(i)}
+            className={`w-10 h-10 rounded-lg font-black text-lg uppercase transition-all ${selected.includes(i) ? "bg-muted text-muted-foreground opacity-40" : "bg-purple-600 text-white cursor-pointer"}`}
+            onClick={() => tapLetter(i)}
+            data-testid={`letter-${i}`}
+          >
+            {l}
+          </motion.button>
+        ))}
+      </div>
+      <Button variant="outline" size="sm" className="w-full font-bold" onClick={() => setSelected([])} data-testid="button-clear">Clear</Button>
+    </Card>
+  );
+}
+
+function CatchFallingGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+  const ds = { easy: { time: 50, speed: 1.5, beaker: 80, correct: 10, wrong: -5 }, medium: { time: 40, speed: 2.5, beaker: 60, correct: 15, wrong: -10 }, hard: { time: 30, speed: 3.5, beaker: 45, correct: 20, wrong: -15 } }[difficulty];
+  const CATEGORIES = [
+    { label: "Catch metals!", items: ["Fe", "Cu", "Au", "Ag", "Zn", "Pb"], bad: ["O2", "N2", "He", "CO2"] },
+    { label: "Catch gases!", items: ["O2", "N2", "He", "CO2", "H2", "Ar"], bad: ["Fe", "Cu", "Au", "NaCl"] },
+    { label: "Catch acids!", items: ["HCl", "H2SO4", "HNO3", "H3PO4"], bad: ["NaOH", "KOH", "Ca", "Mg"] },
+  ];
+  const [timeLeft, setTimeLeft] = useState(ds.time);
+  const [catIdx, setCatIdx] = useState(0);
+  const [beakerX, setBeakerX] = useState(50);
+  const [items, setItems] = useState<{ id: number; label: string; good: boolean; x: number; y: number }[]>([]);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const idRef = useRef(0);
+  const scoreRef = useRef(score);
+  const containerRef = useRef<HTMLDivElement>(null);
+  scoreRef.current = score;
+  const cat = CATEGORIES[catIdx % CATEGORIES.length];
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeLeft(t => {
+        if (t <= 1) { clearInterval(timer); onEnd(scoreRef.current); return 0; }
+        if ((ds.time - t + 1) % 15 === 0) setCatIdx(c => c + 1);
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const spawner = setInterval(() => {
+      const allItems = [...cat.items.map(l => ({ label: l, good: true })), ...cat.bad.map(l => ({ label: l, good: false }))];
+      const pick = allItems[Math.floor(Math.random() * allItems.length)];
+      setItems(prev => [...prev.slice(-10), { id: idRef.current++, ...pick, x: 5 + Math.random() * 85, y: 0 }]);
+    }, 1200);
+    return () => clearInterval(spawner);
+  }, [catIdx]);
+
+  useEffect(() => {
+    const fall = setInterval(() => {
+      setItems(prev => {
+        const next = prev.map(it => ({ ...it, y: it.y + ds.speed }));
+        const caught: number[] = [];
+        for (const it of next) {
+          if (it.y >= 85 && Math.abs(it.x - beakerX) < (ds.beaker / 4)) {
+            caught.push(it.id);
+            if (it.good) { onScore(ds.correct); setFeedback("+" + ds.correct); }
+            else { onScore(ds.wrong); setFeedback(String(ds.wrong)); }
+            setTimeout(() => setFeedback(null), 500);
+          }
+        }
+        return next.filter(it => it.y < 100 && !caught.includes(it.id));
+      });
+    }, 50);
+    return () => clearInterval(fall);
+  }, [beakerX, catIdx]);
+
+  const handleMove = (e: React.MouseEvent | React.TouchEvent) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+    setBeakerX(Math.max(5, Math.min(95, ((clientX - rect.left) / rect.width) * 100)));
+  };
+
+  return (
+    <Card className="p-4 max-w-md mx-auto border-border">
+      <div className="flex justify-between items-center mb-2">
+        <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
+        <Badge className="bg-amber-600 text-white border-0 font-bold">{cat.label}</Badge>
+      </div>
+      {feedback && <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`text-center text-sm font-bold mb-1 ${feedback.startsWith("+") ? "text-green-500" : "text-red-500"}`}>{feedback}</motion.p>}
+      <div
+        ref={containerRef}
+        className="relative w-full h-72 bg-gradient-to-b from-sky-950 to-indigo-950 rounded-xl overflow-hidden cursor-pointer select-none"
+        onMouseMove={handleMove}
+        onTouchMove={handleMove}
+        data-testid="catch-area"
+      >
+        {items.map(it => (
+          <motion.div
+            key={it.id}
+            className={`absolute text-sm font-black px-2 py-1 rounded-full ${it.good ? "bg-green-500 text-white" : "bg-red-500 text-white"}`}
+            style={{ left: `${it.x}%`, top: `${it.y}%` }}
+          >
+            {it.label}
+          </motion.div>
+        ))}
+        <div
+          className="absolute bottom-1 rounded-t-lg bg-blue-400 border-2 border-blue-300 flex items-end justify-center text-xs font-bold text-blue-900 transition-all"
+          style={{ left: `${beakerX - ds.beaker / 8}%`, width: `${ds.beaker / 4}%`, height: 32 }}
+          data-testid="beaker"
+        >
+          Beaker
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground text-center mt-2 font-medium">Move mouse/finger to catch the right elements!</p>
     </Card>
   );
 }

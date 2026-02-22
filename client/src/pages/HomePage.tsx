@@ -39,7 +39,7 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
     : GAME_MODES[(Math.floor(Date.now() / 86400000) + 3) % 10];
   const challengeLink = isSpecialChallenge
     ? specialChallenges[dailyChallenge!.gameId].link
-    : `/arcade?game=${dailyChallengeGame.id}`;
+    : `/arcade?game=${dailyChallengeGame.id}&autoplay=1&challenge=${encodeURIComponent(dailyChallenge?.title || '')}&target=${dailyChallenge?.targetScore || 100}&xp=${dailyChallenge?.xpReward || 50}`;
 
   return (
     <div className="min-h-screen">
