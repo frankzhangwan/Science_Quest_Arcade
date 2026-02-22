@@ -2672,38 +2672,98 @@ function GravityMazeGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
 
   const generateLevel = useCallback((lvl: number) => {
     const g = ds.gridSize;
-    const occupied = new Set<string>();
-    const startRow = Math.floor(Math.random() * g);
-    const startCol = Math.floor(Math.random() * g);
-    occupied.add(`${startRow},${startCol}`);
+    const numStars = Math.min(ds.starCount + Math.floor(lvl / 2), Math.floor(g * g * 0.3));
+    const numWalls = Math.min(ds.wallCount + Math.floor(lvl / 2), Math.floor(g * g * 0.35));
+
+    const getSlidePathCells = (
+      startR: number, startC: number,
+      dr: number, dc: number,
+      wallSet: Set<string>
+    ) => {
+      const cells: string[] = [];
+      let r = startR, c = startC;
+      while (true) {
+        const nr = r + dr, nc = c + dc;
+        if (nr < 0 || nr >= g || nc < 0 || nc >= g || wallSet.has(`${nr},${nc}`)) break;
+        r = nr; c = nc;
+        cells.push(`${r},${c}`);
+      }
+      return { dest: { row: r, col: c }, cells };
+    };
+
+    const isSolvable = (
+      ballR: number, ballC: number,
+      starList: { row: number; col: number }[],
+      wallSet: Set<string>
+    ) => {
+      const dirs = [
+        { dr: -1, dc: 0 }, { dr: 1, dc: 0 },
+        { dr: 0, dc: -1 }, { dr: 0, dc: 1 },
+      ];
+      const visited = new Set<string>();
+      const queue: string[] = [`${ballR},${ballC}`];
+      visited.add(`${ballR},${ballC}`);
+      const touchable = new Set<string>();
+      touchable.add(`${ballR},${ballC}`);
+
+      while (queue.length > 0) {
+        const pos = queue.shift()!;
+        const [cr, cc] = pos.split(",").map(Number);
+        for (const { dr, dc } of dirs) {
+          const { dest, cells } = getSlidePathCells(cr, cc, dr, dc, wallSet);
+          cells.forEach(c => touchable.add(c));
+          const key = `${dest.row},${dest.col}`;
+          if (!visited.has(key)) {
+            visited.add(key);
+            queue.push(key);
+          }
+        }
+      }
+
+      return starList.every(s => touchable.has(`${s.row},${s.col}`));
+    };
+
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const occupied = new Set<string>();
+      const startRow = Math.floor(Math.random() * g);
+      const startCol = Math.floor(Math.random() * g);
+      occupied.add(`${startRow},${startCol}`);
+
+      const tryStars: { row: number; col: number }[] = [];
+      for (let i = 0; i < numStars * 10 && tryStars.length < numStars; i++) {
+        const r = Math.floor(Math.random() * g);
+        const c = Math.floor(Math.random() * g);
+        const key = `${r},${c}`;
+        if (!occupied.has(key)) { tryStars.push({ row: r, col: c }); occupied.add(key); }
+      }
+      if (tryStars.length < numStars) continue;
+
+      const tryWalls: { row: number; col: number }[] = [];
+      for (let i = 0; i < numWalls * 10 && tryWalls.length < numWalls; i++) {
+        const r = Math.floor(Math.random() * g);
+        const c = Math.floor(Math.random() * g);
+        const key = `${r},${c}`;
+        if (!occupied.has(key)) { tryWalls.push({ row: r, col: c }); occupied.add(key); }
+      }
+
+      const wallSet = new Set(tryWalls.map(w => `${w.row},${w.col}`));
+      if (isSolvable(startRow, startCol, tryStars, wallSet)) {
+        setBall({ row: startRow, col: startCol });
+        setStars(tryStars);
+        setWalls(tryWalls);
+        setGravDir("down");
+        setFlips(0);
+        setCollected(0);
+        return;
+      }
+    }
+
+    const startRow = 0, startCol = 0;
+    const fallbackStars = [];
+    for (let i = 1; i <= numStars && i < g; i++) fallbackStars.push({ row: i, col: 0 });
     setBall({ row: startRow, col: startCol });
-
-    const newStars: { row: number; col: number }[] = [];
-    const numStars = Math.min(ds.starCount + Math.floor(lvl / 2), g * g - ds.wallCount - 2);
-    while (newStars.length < numStars) {
-      const r = Math.floor(Math.random() * g);
-      const c = Math.floor(Math.random() * g);
-      const key = `${r},${c}`;
-      if (!occupied.has(key)) {
-        newStars.push({ row: r, col: c });
-        occupied.add(key);
-      }
-    }
-    setStars(newStars);
-
-    const newWalls: { row: number; col: number }[] = [];
-    const numWalls = Math.min(ds.wallCount + Math.floor(lvl / 2), g * g - numStars - 2);
-    while (newWalls.length < numWalls) {
-      const r = Math.floor(Math.random() * g);
-      const c = Math.floor(Math.random() * g);
-      const key = `${r},${c}`;
-      if (!occupied.has(key)) {
-        newWalls.push({ row: r, col: c });
-        occupied.add(key);
-      }
-    }
-    setWalls(newWalls);
-
+    setStars(fallbackStars);
+    setWalls([]);
     setGravDir("down");
     setFlips(0);
     setCollected(0);
