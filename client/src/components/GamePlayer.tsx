@@ -2952,8 +2952,8 @@ function GravityMazeGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
             <ArrowRight className="w-4 h-4" />
           </Button>
         </div>
-        <Button size="sm" variant="outline" onClick={() => { if (!moving) generateLevel(levelRef.current); }} disabled={moving} className="font-black h-10 gap-1" data-testid="button-reset-level">
-          <RotateCcw className="w-4 h-4" /> Reset
+        <Button size="sm" variant="outline" onClick={() => { if (!moving) { const penalty = Math.min(scoreRef.current, 15); onScore(-penalty); setFeedback(`Reset! -${penalty} pts`); setTimeout(() => setFeedback(null), 800); generateLevel(levelRef.current); } }} disabled={moving} className="font-black h-10 gap-1 text-red-500 border-red-500/30 hover:bg-red-500/10" data-testid="button-reset-level">
+          <RotateCcw className="w-4 h-4" /> Reset (-15)
         </Button>
       </div>
       <p className="text-xs text-muted-foreground text-center mt-2 font-medium">Tap arrows or use keyboard to flip gravity! Press Reset to restart the level.</p>
