@@ -64,19 +64,27 @@ export async function registerRoutes(
 
       if (!challenge) {
         const challenges = [
-          { gameId: "gravity-dash", title: "Gravity Sprint Challenge", description: "Survive and collect stars in Gravity Dash to earn bonus XP!", targetScore: 300 },
-          { gameId: "dna-decoder", title: "DNA Speed Round", description: "Decode DNA sequences quickly to earn bonus XP!", targetScore: 500 },
-          { gameId: "circuit-crafter", title: "Circuit Rush", description: "Build circuits fast to earn bonus XP!", targetScore: 500 },
-          { gameId: "chemistry-mixer", title: "Reaction Master", description: "Mix chemicals correctly to earn bonus XP!", targetScore: 500 },
-          { gameId: "time-travel-scientist", title: "Time Warp Quiz", description: "Answer time travel questions to earn bonus XP!", targetScore: 500 },
-          { gameId: "element-arena", title: "Element Showdown", description: "Master the elements to earn bonus XP!", targetScore: 500 },
-          { gameId: "ecosystem-builder", title: "Ecosystem Sprint", description: "Build ecosystems fast to earn bonus XP!", targetScore: 500 },
-          { gameId: "physics-puzzle-rooms", title: "Puzzle Blitz", description: "Solve physics puzzles to earn bonus XP!", targetScore: 500 },
-          { gameId: "weather-commander", title: "Storm Creator", description: "Command the weather to earn bonus XP!", targetScore: 500 },
-          { gameId: "microbe-defender", title: "Germ Buster", description: "Defend against microbes to earn bonus XP!", targetScore: 500 },
-          { gameId: "boss-challenge", title: "Boss Practice", description: "Challenge any boss and win to earn bonus XP!", targetScore: 1 },
-          { gameId: "lab-experiment", title: "Lab Day", description: "Complete any lab experiment to earn bonus XP!", targetScore: 1 },
-          { gameId: "community-play", title: "Community Explorer", description: "Play any community question pack to earn bonus XP!", targetScore: 1 },
+          { gameId: "gravity-dash", title: "Gravity Sprint", description: "Dodge obstacles and grab stars in Gravity Dash! Survive as long as you can!", targetScore: 80, xpReward: 40 },
+          { gameId: "dna-decoder", title: "DNA Detective", description: "Match DNA base pairs to decode the sequence! Can you crack the code?", targetScore: 120, xpReward: 50 },
+          { gameId: "circuit-crafter", title: "Spark Master", description: "Wire up circuits before time runs out! Connect the right components!", targetScore: 100, xpReward: 45 },
+          { gameId: "chemistry-mixer", title: "Potion Brewer", description: "Mix the perfect chemical reactions! Don't blow up the lab!", targetScore: 100, xpReward: 45 },
+          { gameId: "time-travel-scientist", title: "Time Warp Quiz", description: "Travel through time and answer science questions from different eras!", targetScore: 150, xpReward: 60 },
+          { gameId: "element-arena", title: "Element Showdown", description: "Battle using the periodic table! Pick the right element to win!", targetScore: 100, xpReward: 50 },
+          { gameId: "ecosystem-builder", title: "Nature Keeper", description: "Balance plants, animals and fungi to keep your ecosystem alive!", targetScore: 150, xpReward: 55 },
+          { gameId: "physics-puzzle-rooms", title: "Trick Shot", description: "Launch projectiles at tricky targets! Nail the angle and power!", targetScore: 100, xpReward: 50 },
+          { gameId: "weather-commander", title: "Storm Chaser", description: "Sort weather patterns and command the skies! Don't let storms slip by!", targetScore: 100, xpReward: 45 },
+          { gameId: "microbe-defender", title: "Germ Buster", description: "Defend the body from invading microbes! Zap them before they spread!", targetScore: 120, xpReward: 50 },
+          { gameId: "boss-challenge", title: "Boss Showdown", description: "Pick any boss and take them on! Defeat them to claim your reward!", targetScore: 1, xpReward: 75 },
+          { gameId: "lab-experiment", title: "Mad Scientist Day", description: "Head to the lab and run an experiment! Discover something new!", targetScore: 1, xpReward: 40 },
+          { gameId: "community-play", title: "Community Star", description: "Play a question pack made by another player! Support the community!", targetScore: 1, xpReward: 35 },
+          { gameId: "gravity-dash", title: "Zero-G Survivor", description: "How long can you last in zero gravity? Beat your record!", targetScore: 120, xpReward: 55 },
+          { gameId: "ecosystem-builder", title: "Biodiversity Boom", description: "Create the most diverse ecosystem possible! Use all three organism types!", targetScore: 200, xpReward: 65 },
+          { gameId: "chemistry-mixer", title: "Chain Reactor", description: "Trigger 3 successful reactions in a row without mistakes!", targetScore: 150, xpReward: 60 },
+          { gameId: "dna-decoder", title: "Gene Genius", description: "Speed-decode DNA! The faster you match, the more points you earn!", targetScore: 180, xpReward: 65 },
+          { gameId: "microbe-defender", title: "Immune Warrior", description: "The body is under attack! Destroy 20 microbes to save the patient!", targetScore: 150, xpReward: 55 },
+          { gameId: "physics-puzzle-rooms", title: "Bullseye Blitz", description: "Hit every target with minimum shots! Accuracy is everything!", targetScore: 150, xpReward: 60 },
+          { gameId: "weather-commander", title: "Forecast Frenzy", description: "Predict and sort extreme weather events! How fast can you react?", targetScore: 130, xpReward: 50 },
+          { gameId: "boss-challenge", title: "Legendary Battle", description: "Face a boss on Hard mode! Only the bravest scientists will survive!", targetScore: 1, xpReward: 100 },
         ];
         const dayIndex = Math.floor(Date.now() / 86400000) % challenges.length;
         const c = challenges[dayIndex];
@@ -87,7 +95,7 @@ export async function registerRoutes(
           title: c.title,
           description: c.description,
           targetScore: c.targetScore,
-          xpReward: 50,
+          xpReward: c.xpReward || 50,
         });
       }
 
