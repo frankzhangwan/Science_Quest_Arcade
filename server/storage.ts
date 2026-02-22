@@ -43,6 +43,7 @@ export interface IStorage {
   markFeedbackRead(id: number): Promise<void>;
   deleteDailyChallenge(date: string): Promise<void>;
   getAllUsers(): Promise<User[]>;
+  deleteUser(id: number): Promise<boolean>;
   sessionStore: session.Store;
 }
 
@@ -206,6 +207,19 @@ export class DatabaseStorage implements IStorage {
 
   async getAllUsers(): Promise<User[]> {
     return db.select().from(users).orderBy(desc(users.xp));
+  }
+
+  async deleteUser(id: number): Promise<boolean> {
+    const userPacks = await db.select({ id: communityPacks.id }).from(communityPacks).where(eq(communityPacks.creatorId, id));
+    for (const pack of userPacks) {
+      await db.delete(communityQuestions).where(eq(communityQuestions.packId, pack.id));
+      await db.delete(communityReactions).where(eq(communityReactions.packId, pack.id));
+    }
+    await db.delete(communityPacks).where(eq(communityPacks.creatorId, id));
+    await db.delete(communityReactions).where(eq(communityReactions.userId, id));
+    await db.delete(feedback).where(eq(feedback.userId, id));
+    const result = await db.delete(users).where(eq(users.id, id));
+    return (result as any).rowCount > 0;
   }
 }
 

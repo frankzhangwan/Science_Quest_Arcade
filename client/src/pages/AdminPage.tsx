@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Shield, Users, MessageCircle, Gamepad2, CheckCircle, XCircle,
-  Trash2, Eye, Crown, Coins, Gem, Star, Zap, Award, Save, RefreshCw
+  Trash2, Eye, Crown, Coins, Gem, Star, Zap, Award, Save, RefreshCw,
+  AlertTriangle, RotateCcw, UserX
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -27,6 +28,7 @@ interface AdminUser {
   badges: string[];
   isAdmin: boolean;
   banned: boolean;
+  strikes: number;
 }
 
 export default function AdminPage() {
@@ -214,6 +216,39 @@ function UsersTab() {
     },
   });
 
+  const strikeUser = useMutation({
+    mutationFn: (id: number) => apiRequest("POST", `/api/admin/users/${id}/strike`),
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({ title: "Strike given!" });
+    },
+  });
+
+  const clearStrikes = useMutation({
+    mutationFn: (id: number) => apiRequest("POST", `/api/admin/users/${id}/clear-strikes`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({ title: "Strikes cleared" });
+    },
+  });
+
+  const resetProgress = useMutation({
+    mutationFn: (id: number) => apiRequest("POST", `/api/admin/users/${id}/reset-progress`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({ title: "Progress reset!" });
+    },
+  });
+
+  const deleteAccount = useMutation({
+    mutationFn: (id: number) => apiRequest("DELETE", `/api/admin/users/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({ title: "Account deleted" });
+    },
+  });
+
   const startEdit = (user: AdminUser) => {
     setEditing(user.id);
     setEditData({
@@ -244,30 +279,75 @@ function UsersTab() {
         <Card key={user.id} className="p-4">
           <div className="flex justify-between items-start gap-3">
             <div className="flex-1">
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex items-center gap-2 mb-1 flex-wrap">
                 <span className="font-bold">{user.username}</span>
                 {user.isAdmin && <Badge className="bg-red-500 text-white text-[10px]">Admin</Badge>}
                 {user.banned && <Badge className="bg-red-600 text-white text-[10px]">Banned</Badge>}
+                {user.strikes > 0 && (
+                  <Badge className="bg-yellow-500 text-white text-[10px] gap-0.5">
+                    <AlertTriangle className="w-2.5 h-2.5" /> {user.strikes}/3 Strikes
+                  </Badge>
+                )}
                 <Badge variant="outline" className="text-xs gap-1"><Star className="w-3 h-3" /> Lv.{user.level}</Badge>
               </div>
-              <div className="flex gap-3 text-xs text-muted-foreground">
+              <div className="flex gap-3 text-xs text-muted-foreground flex-wrap">
                 <span className="flex items-center gap-1"><Zap className="w-3 h-3 text-purple-400" /> {user.xp} XP</span>
                 <span className="flex items-center gap-1"><Coins className="w-3 h-3 text-yellow-500" /> {user.coins}</span>
                 <span className="flex items-center gap-1"><Gem className="w-3 h-3 text-orange-400" /> {user.gems}</span>
                 <span className="flex items-center gap-1"><Award className="w-3 h-3" /> {user.badges.length} badges</span>
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-1.5 flex-wrap justify-end">
               {!user.isAdmin && (
-                <Button
-                  size="sm"
-                  variant={user.banned ? "outline" : "destructive"}
-                  onClick={() => banUser.mutate({ id: user.id, banned: !user.banned })}
-                  className="gap-1 font-bold text-xs"
-                  data-testid={`button-ban-${user.id}`}
-                >
-                  {user.banned ? "Unban" : "Ban"}
-                </Button>
+                <>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => { if (confirm(`Give ${user.username} a strike? (${user.strikes + 1}/3 — auto-ban at 3)`)) strikeUser.mutate(user.id); }}
+                    className="gap-1 font-bold text-xs text-yellow-600 border-yellow-400"
+                    data-testid={`button-strike-${user.id}`}
+                  >
+                    <AlertTriangle className="w-3 h-3" /> Strike
+                  </Button>
+                  {user.strikes > 0 && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => clearStrikes.mutate(user.id)}
+                      className="gap-1 font-bold text-xs"
+                      data-testid={`button-clear-strikes-${user.id}`}
+                    >
+                      Clear
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant={user.banned ? "outline" : "destructive"}
+                    onClick={() => banUser.mutate({ id: user.id, banned: !user.banned })}
+                    className="gap-1 font-bold text-xs"
+                    data-testid={`button-ban-${user.id}`}
+                  >
+                    {user.banned ? "Unban" : "Ban"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => { if (confirm(`Reset ALL progress for ${user.username}? This removes XP, coins, gems, badges, and inventory.`)) resetProgress.mutate(user.id); }}
+                    className="gap-1 font-bold text-xs text-orange-600 border-orange-400"
+                    data-testid={`button-reset-${user.id}`}
+                  >
+                    <RotateCcw className="w-3 h-3" /> Reset
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => { if (confirm(`PERMANENTLY DELETE ${user.username}'s account? This cannot be undone!`)) deleteAccount.mutate(user.id); }}
+                    className="gap-1 font-bold text-xs"
+                    data-testid={`button-delete-${user.id}`}
+                  >
+                    <UserX className="w-3 h-3" /> Delete
+                  </Button>
+                </>
               )}
               <Button size="sm" variant="outline" onClick={() => editing === user.id ? setEditing(null) : startEdit(user)} className="font-bold" data-testid={`button-edit-user-${user.id}`}>
                 {editing === user.id ? "Cancel" : "Edit"}

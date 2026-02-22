@@ -1048,7 +1048,7 @@ export async function registerRoutes(
   app.get("/api/admin/users", requireAdmin, async (req, res) => {
     try {
       const allUsers = await storage.getAllUsers();
-      res.json(allUsers.map(u => ({ id: u.id, username: u.username, xp: u.xp, coins: u.coins, gems: u.gems, level: u.level, badges: u.badges, isAdmin: u.isAdmin, banned: u.banned })));
+      res.json(allUsers.map(u => ({ id: u.id, username: u.username, xp: u.xp, coins: u.coins, gems: u.gems, level: u.level, badges: u.badges, isAdmin: u.isAdmin, banned: u.banned, strikes: u.strikes })));
     } catch (error) {
       res.status(500).json({ message: "Failed to get users" });
     }
@@ -1076,12 +1076,75 @@ export async function registerRoutes(
 
   app.post("/api/admin/users/:id/ban", requireAdmin, async (req, res) => {
     try {
+      const userId = Number(req.params.id);
+      const target = await storage.getUser(userId);
+      if (!target) return res.status(404).json({ message: "User not found" });
+      if (target.isAdmin) return res.status(400).json({ message: "Cannot ban an admin" });
       const { banned } = req.body;
-      const user = await storage.updateUser(Number(req.params.id), { banned: !!banned } as any);
-      if (!user) return res.status(404).json({ message: "User not found" });
+      const user = await storage.updateUser(userId, { banned: !!banned } as any);
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ message: "Failed to update user ban status" });
+    }
+  });
+
+  app.post("/api/admin/users/:id/strike", requireAdmin, async (req, res) => {
+    try {
+      const userId = Number(req.params.id);
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      if (user.isAdmin) return res.status(400).json({ message: "Cannot strike an admin" });
+      const newStrikes = user.strikes + 1;
+      const updates: any = { strikes: newStrikes };
+      if (newStrikes >= 3) {
+        updates.banned = true;
+      }
+      await storage.updateUser(userId, updates);
+      res.json({ success: true, strikes: newStrikes, banned: newStrikes >= 3 });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to give strike" });
+    }
+  });
+
+  app.post("/api/admin/users/:id/clear-strikes", requireAdmin, async (req, res) => {
+    try {
+      const user = await storage.updateUser(Number(req.params.id), { strikes: 0 } as any);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to clear strikes" });
+    }
+  });
+
+  app.post("/api/admin/users/:id/reset-progress", requireAdmin, async (req, res) => {
+    try {
+      const userId = Number(req.params.id);
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      if (user.isAdmin) return res.status(400).json({ message: "Cannot reset an admin" });
+      await storage.updateUser(userId, {
+        xp: 0, coins: 0, gems: 0, level: 1,
+        currentStreak: 0, longestStreak: 0,
+        badges: [], gameScores: {}, gamesWon: 0, totalGamesPlayed: 0,
+        inventory: [], equippedTheme: "default",
+        dailyChallengesCompleted: 0, bossesDefeated: {},
+      } as any);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to reset progress" });
+    }
+  });
+
+  app.delete("/api/admin/users/:id", requireAdmin, async (req, res) => {
+    try {
+      const userId = Number(req.params.id);
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      if (user.isAdmin) return res.status(400).json({ message: "Cannot delete an admin account" });
+      await storage.deleteUser(userId);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete user" });
     }
   });
 
