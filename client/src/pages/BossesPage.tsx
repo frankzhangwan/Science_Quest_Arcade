@@ -13,7 +13,7 @@ import type { BossBattle, BossMutation } from "@shared/schema";
 import { motion, AnimatePresence } from "framer-motion";
 
 const ICON_MAP: Record<string, any> = {
-  CloudLightning, Zap, Bug, FlaskConical, Orbit, Shield,
+  CloudLightning, Zap, Bug, FlaskConical, Orbit, Shield, Crown, Timer,
 };
 
 interface BossPageProps {
@@ -23,6 +23,9 @@ interface BossPageProps {
   onDefeatBoss: (bossId: string) => void;
   bossesDefeated: Record<string, number>;
   yearLevel: number;
+  xp?: number;
+  badges?: string[];
+  totalGamesPlayed?: number;
 }
 
 type BossQ = { question: string; options: string[]; correct: number; explanation: string };
@@ -206,6 +209,96 @@ const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "B-cells produce...", options: ["Red blood cells", "Antibodies", "Platelets", "Hormones"], correct: 1, explanation: "B-cells differentiate into plasma cells that produce specific antibodies!" },
       { question: "An autoimmune disease occurs when...", options: ["Immune system is weak", "Immune system attacks own cells", "Virus enters", "Bacteria multiply"], correct: 1, explanation: "Autoimmune diseases happen when the immune system mistakenly targets the body's own tissues!" },
       { question: "Phagocytosis is the process of...", options: ["Cell division", "Cells engulfing and digesting pathogens", "DNA replication", "Protein synthesis"], correct: 1, explanation: "Phagocytes engulf pathogens, trapping them in vesicles and destroying them with enzymes!" },
+    ],
+  },
+  "the-void": {
+    5: [
+      { question: "Which planet is closest to the Sun?", options: ["Earth", "Mercury", "Venus", "Mars"], correct: 1, explanation: "Mercury is the closest planet to the Sun!" },
+      { question: "The Sun is a...", options: ["Planet", "Star", "Moon", "Comet"], correct: 1, explanation: "Our Sun is a star - a ball of hot, glowing gas!" },
+      { question: "How many planets are in our solar system?", options: ["7", "8", "9", "10"], correct: 1, explanation: "There are 8 planets in our solar system!" },
+      { question: "What makes the Moon glow at night?", options: ["Its own light", "Reflected sunlight", "Electricity", "Magic"], correct: 1, explanation: "The Moon reflects light from the Sun - it doesn't make its own light!" },
+      { question: "Earth spins on its...", options: ["Equator", "Axis", "Orbit", "Side"], correct: 1, explanation: "Earth rotates on an imaginary line called its axis!" },
+      { question: "A year on Earth is about...", options: ["100 days", "365 days", "200 days", "500 days"], correct: 1, explanation: "It takes about 365 days for Earth to orbit the Sun!" },
+    ],
+    7: [
+      { question: "What force keeps planets orbiting the Sun?", options: ["Magnetism", "Gravity", "Friction", "Wind"], correct: 1, explanation: "Gravity from the Sun keeps all planets in their orbits!" },
+      { question: "A light year measures...", options: ["Time", "Distance", "Speed", "Brightness"], correct: 1, explanation: "A light year is the distance light travels in one year - about 9.46 trillion km!" },
+      { question: "Which planet has the Great Red Spot?", options: ["Mars", "Jupiter", "Saturn", "Neptune"], correct: 1, explanation: "Jupiter's Great Red Spot is a giant storm bigger than Earth!" },
+      { question: "Stars are mainly made of...", options: ["Rock", "Water", "Hydrogen and helium", "Iron"], correct: 2, explanation: "Stars are mostly hydrogen and helium gas undergoing nuclear fusion!" },
+      { question: "A black hole is formed when...", options: ["A planet explodes", "A massive star collapses", "Two galaxies collide", "Light disappears"], correct: 1, explanation: "Black holes form when massive stars collapse under their own gravity!" },
+      { question: "The Milky Way is a...", options: ["Planet", "Star", "Galaxy", "Nebula"], correct: 2, explanation: "The Milky Way is our galaxy - home to billions of stars!" },
+      { question: "What causes tides on Earth?", options: ["Wind", "The Moon's gravity", "Earthquakes", "Temperature"], correct: 1, explanation: "The Moon's gravitational pull causes ocean tides!" },
+      { question: "A supernova is...", options: ["A new star", "An exploding star", "A planet", "A comet"], correct: 1, explanation: "A supernova is a massive stellar explosion at the end of a star's life!" },
+    ],
+    9: [
+      { question: "What is the Schwarzschild radius?", options: ["A star's size", "The event horizon boundary of a black hole", "A planet's orbit", "Light speed"], correct: 1, explanation: "The Schwarzschild radius defines the event horizon - beyond which nothing escapes!" },
+      { question: "Cosmic microwave background radiation is evidence of...", options: ["Aliens", "The Big Bang", "Dark matter", "Solar flares"], correct: 1, explanation: "CMB is residual radiation from the early universe, supporting the Big Bang theory!" },
+      { question: "Dark energy is thought to cause...", options: ["Gravity", "Accelerating expansion of the universe", "Star formation", "Black holes"], correct: 1, explanation: "Dark energy drives the accelerating expansion of the universe!" },
+      { question: "What is stellar nucleosynthesis?", options: ["Star birth", "Elements being formed inside stars", "Star death", "Galaxy formation"], correct: 1, explanation: "Nucleosynthesis is the process of creating new elements through nuclear fusion in stars!" },
+      { question: "A neutron star is incredibly...", options: ["Light", "Dense", "Cold", "Large"], correct: 1, explanation: "A teaspoon of neutron star material would weigh billions of tonnes!" },
+      { question: "Redshift in galaxies indicates they are...", options: ["Getting hotter", "Moving away from us", "Getting closer", "Spinning faster"], correct: 1, explanation: "Redshift occurs when light wavelengths stretch as objects move away - evidence of expanding universe!" },
+      { question: "General relativity describes gravity as...", options: ["A force between masses", "Curvature of spacetime", "Electromagnetic waves", "Quantum tunneling"], correct: 1, explanation: "Einstein's general relativity describes gravity as the warping of spacetime by mass!" },
+      { question: "What are gravitational waves?", options: ["Ocean waves", "Ripples in spacetime", "Sound waves", "Light waves"], correct: 1, explanation: "Gravitational waves are ripples in spacetime caused by accelerating massive objects!" },
+    ],
+  },
+  "professor-paradox": {
+    5: [
+      { question: "What makes things fall down?", options: ["Wind", "Gravity", "Magnets", "Rain"], correct: 1, explanation: "Gravity is the force that pulls everything toward the ground!" },
+      { question: "Which is faster: light or sound?", options: ["Sound", "They're the same", "Light", "Neither moves"], correct: 2, explanation: "Light is much faster than sound - that's why you see lightning before hearing thunder!" },
+      { question: "What do clocks measure?", options: ["Distance", "Weight", "Time", "Speed"], correct: 2, explanation: "Clocks measure time - seconds, minutes, and hours!" },
+      { question: "A day is how long Earth takes to...", options: ["Orbit the Sun", "Spin once", "Cool down", "Heat up"], correct: 1, explanation: "One day is one complete rotation of Earth on its axis!" },
+      { question: "Does time pass the same for everyone?", options: ["Always yes", "Scientists say no!", "Only at night", "Only in space"], correct: 1, explanation: "Einstein discovered that time can pass differently depending on speed and gravity!" },
+      { question: "Speed is measured in...", options: ["Kilograms", "Meters per second", "Liters", "Degrees"], correct: 1, explanation: "Speed tells us how far something travels in a certain amount of time!" },
+    ],
+    7: [
+      { question: "Einstein's special relativity says that as you move faster...", options: ["Time speeds up", "Time slows down", "Time stops", "Nothing changes"], correct: 1, explanation: "Time dilation means time passes slower for objects moving at very high speeds!" },
+      { question: "The speed of light is approximately...", options: ["300 km/s", "300,000 km/s", "3,000 km/s", "30,000 km/s"], correct: 1, explanation: "Light travels at about 300,000 km per second - the cosmic speed limit!" },
+      { question: "What is inertia?", options: ["A type of energy", "An object's resistance to change in motion", "A force", "A measurement"], correct: 1, explanation: "Inertia means objects keep doing what they're doing unless a force acts on them!" },
+      { question: "Newton's First Law is also called the Law of...", options: ["Gravity", "Inertia", "Acceleration", "Reaction"], correct: 1, explanation: "Newton's First Law (Law of Inertia): objects at rest stay at rest, moving objects keep moving!" },
+      { question: "Acceleration measures the change in...", options: ["Mass", "Velocity over time", "Position", "Weight"], correct: 1, explanation: "Acceleration = change in velocity / time. It tells us how quickly speed changes!" },
+      { question: "What is a reference frame?", options: ["A picture frame", "A viewpoint for measuring motion", "A type of lens", "A mirror"], correct: 1, explanation: "A reference frame is a perspective from which you observe and measure motion!" },
+      { question: "E = mc² means energy equals...", options: ["Mass times speed", "Mass times speed of light squared", "Mass plus light", "Nothing"], correct: 1, explanation: "Einstein's famous equation shows mass can be converted to enormous amounts of energy!" },
+      { question: "Time dilation has been proven by...", options: ["Theory only", "Atomic clocks on fast planes", "Guessing", "Magic"], correct: 1, explanation: "Atomic clocks on jets run slightly slower than identical clocks on the ground!" },
+    ],
+    9: [
+      { question: "In special relativity, what is the Lorentz factor?", options: ["A constant", "γ = 1/√(1-v²/c²)", "Mass × acceleration", "E/mc²"], correct: 1, explanation: "The Lorentz factor γ describes how much time dilation and length contraction occur at speed v!" },
+      { question: "The twin paradox involves...", options: ["Identical twins aging differently due to relative motion", "Twins having same DNA", "Time travel", "Parallel universes"], correct: 0, explanation: "The twin paradox shows a traveling twin ages less than the stationary one - confirmed by relativity!" },
+      { question: "Gravitational time dilation means time runs slower near...", options: ["Light sources", "Massive objects", "Magnets", "Vacuums"], correct: 1, explanation: "Stronger gravitational fields cause time to pass more slowly - GPS satellites must account for this!" },
+      { question: "What is spacetime?", options: ["Just space", "A 4-dimensional fabric combining space and time", "Only time", "A theory"], correct: 1, explanation: "Spacetime is the 4D continuum (3 space + 1 time) that forms the fabric of our universe!" },
+      { question: "Length contraction means that at high speeds...", options: ["Objects get heavier", "Objects appear shorter in direction of motion", "Objects glow", "Nothing changes"], correct: 1, explanation: "Objects moving at near light speed appear contracted along their direction of motion!" },
+      { question: "The principle of equivalence states that...", options: ["All forces are equal", "Gravity and acceleration are indistinguishable", "Mass equals weight", "Time is constant"], correct: 1, explanation: "Einstein's equivalence principle: you can't tell the difference between gravity and acceleration!" },
+      { question: "What is a wormhole theoretically?", options: ["A type of black hole", "A shortcut through spacetime", "A fast particle", "A galaxy"], correct: 1, explanation: "Wormholes are theoretical tunnels connecting distant points in spacetime!" },
+      { question: "Time reversal symmetry in physics means...", options: ["We can go back in time", "Fundamental laws work the same forwards and backwards", "Clocks can reverse", "Nothing"], correct: 1, explanation: "Most fundamental physics equations are time-reversible, but entropy makes time's arrow forward!" },
+    ],
+  },
+  "king-element": {
+    5: [
+      { question: "Everything is made of tiny things called...", options: ["Bugs", "Atoms", "Stars", "Dots"], correct: 1, explanation: "Atoms are the tiny building blocks that make up everything around us!" },
+      { question: "What is the symbol for water?", options: ["W", "H2O", "O2", "CO2"], correct: 1, explanation: "Water is H2O - two hydrogen atoms and one oxygen atom!" },
+      { question: "Gold is a type of...", options: ["Rock", "Element", "Compound", "Liquid"], correct: 1, explanation: "Gold (Au) is a chemical element - it can't be broken down further!" },
+      { question: "How many elements are there?", options: ["About 10", "About 50", "Over 100", "About 500"], correct: 2, explanation: "There are 118 known elements on the periodic table!" },
+      { question: "The air we breathe has mostly...", options: ["Oxygen", "Nitrogen", "Carbon dioxide", "Helium"], correct: 1, explanation: "About 78% of air is nitrogen, with 21% oxygen!" },
+      { question: "Iron is used to make...", options: ["Water", "Steel", "Glass", "Wood"], correct: 1, explanation: "Iron is mixed with carbon to make strong steel!" },
+    ],
+    7: [
+      { question: "What determines an element's identity?", options: ["Mass", "Number of protons", "Color", "Temperature"], correct: 1, explanation: "The atomic number (number of protons) defines which element an atom is!" },
+      { question: "Noble gases are special because they...", options: ["Are radioactive", "Rarely react with other elements", "Glow always", "Are liquid"], correct: 1, explanation: "Noble gases have full outer electron shells, making them very stable and unreactive!" },
+      { question: "The periodic table is organized by...", options: ["Weight only", "Atomic number", "Color", "Discovery date"], correct: 1, explanation: "Elements are arranged by atomic number (number of protons) in the periodic table!" },
+      { question: "Metals generally...", options: ["Don't conduct electricity", "Conduct heat and electricity", "Are gases", "Are brittle"], correct: 1, explanation: "Metals are good conductors of heat and electricity due to their free electrons!" },
+      { question: "An ion is formed when an atom...", options: ["Splits in half", "Gains or loses electrons", "Changes color", "Melts"], correct: 1, explanation: "Ions form when atoms gain electrons (negative ions) or lose them (positive ions)!" },
+      { question: "Hydrogen is the...", options: ["Heaviest element", "Lightest element", "Rarest element", "Most colorful element"], correct: 1, explanation: "Hydrogen has just 1 proton - it's the lightest and simplest element!" },
+      { question: "Which element is a liquid at room temperature?", options: ["Iron", "Mercury", "Gold", "Oxygen"], correct: 1, explanation: "Mercury (Hg) is the only metal that's liquid at room temperature!" },
+      { question: "Alloys are...", options: ["Pure elements", "Mixtures of metals", "Types of gas", "Forms of light"], correct: 1, explanation: "Alloys like steel (iron + carbon) and bronze (copper + tin) are metal mixtures!" },
+    ],
+    9: [
+      { question: "Electron configuration determines...", options: ["Mass", "Chemical behavior and bonding", "Color", "Melting point only"], correct: 1, explanation: "How electrons are arranged in shells determines how an element reacts and bonds!" },
+      { question: "Transition metals can form...", options: ["Only one type of ion", "Multiple oxidation states", "No bonds", "Only gases"], correct: 1, explanation: "Transition metals have variable oxidation states due to their d-orbital electrons!" },
+      { question: "Lanthanides and actinides are called...", options: ["Noble metals", "Inner transition metals", "Alkaline metals", "Halogens"], correct: 1, explanation: "These f-block elements are the inner transition metals at the bottom of the periodic table!" },
+      { question: "Electronegativity increases...", options: ["Down a group", "Left to right across a period", "With atomic mass", "Randomly"], correct: 1, explanation: "Electronegativity generally increases across a period as nuclear charge increases!" },
+      { question: "Ionization energy is the energy needed to...", options: ["Melt a metal", "Remove an electron from an atom", "Break a bond", "Fuse atoms"], correct: 1, explanation: "First ionization energy removes the outermost electron from a gaseous atom!" },
+      { question: "Metallic bonding involves...", options: ["Shared electron pairs", "A sea of delocalized electrons", "Ionic transfer", "Covalent bonds only"], correct: 1, explanation: "In metals, electrons are delocalized and shared among all atoms - like a 'sea' of electrons!" },
+      { question: "Radioactive decay produces...", options: ["Only light", "Alpha, beta, or gamma radiation", "Sound waves", "Nothing"], correct: 1, explanation: "Unstable isotopes decay by emitting alpha particles, beta particles, or gamma rays!" },
+      { question: "What is the aufbau principle?", options: ["Atoms are round", "Electrons fill lowest energy orbitals first", "Protons attract neutrons", "Elements combine randomly"], correct: 1, explanation: "The aufbau principle states electrons occupy the lowest available energy levels first!" },
     ],
   },
 };
@@ -472,7 +565,7 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
   );
 }
 
-export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatBoss, bossesDefeated, yearLevel }: BossPageProps) {
+export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatBoss, bossesDefeated, yearLevel, xp = 0, badges = [], totalGamesPlayed = 0 }: BossPageProps) {
   const [fightingBoss, setFightingBoss] = useState<BossBattle | null>(null);
   const [fightingForm, setFightingForm] = useState<ReturnType<typeof getBossForm> | null>(null);
   const [isReplay, setIsReplay] = useState(false);
@@ -502,13 +595,19 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
         onBack={() => { setFightingBoss(null); setFightingForm(null); setIsReplay(false); }}
         onComplete={(won) => {
           if (won && !isReplay) {
-            const xpReward = fightingForm.mutationLevel === 0 ? 500 : fightingForm.mutationLevel === 1 ? 750 : 1500;
-            const coinReward = fightingForm.mutationLevel === 0 ? 100 : fightingForm.mutationLevel === 1 ? 200 : 500;
+            const isSecretBoss = fightingBoss.isSecret;
+            const xpReward = isSecretBoss
+              ? (fightingForm.mutationLevel === 0 ? 2000 : 3000)
+              : (fightingForm.mutationLevel === 0 ? 500 : fightingForm.mutationLevel === 1 ? 750 : 1500);
+            const coinReward = isSecretBoss
+              ? (fightingForm.mutationLevel === 0 ? 500 : 1000)
+              : (fightingForm.mutationLevel === 0 ? 100 : fightingForm.mutationLevel === 1 ? 200 : 500);
             onAddXP(xpReward);
             onAddCoins(coinReward);
             onEarnBadge(fightingForm.badgeId);
             onDefeatBoss(fightingBoss.id);
-            const allDefeated = BOSS_BATTLES.every(b => (bossesDefeated[b.id] || 0) > 0 || b.id === fightingBoss.id);
+            const regularBosses = BOSS_BATTLES.filter(b => !b.isSecret);
+            const allDefeated = regularBosses.every(b => (bossesDefeated[b.id] || 0) > 0 || b.id === fightingBoss.id);
             if (allDefeated) onEarnBadge("boss-slayer");
             apiRequest("POST", "/api/daily-challenge/complete", { challengeType: "boss-challenge" }).catch(() => {});
           }
@@ -535,7 +634,7 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
       </div>
 
       <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {BOSS_BATTLES.map((boss, i) => {
+        {BOSS_BATTLES.filter(b => !b.isSecret).map((boss, i) => {
           const defeatCount = bossesDefeated[boss.id] || 0;
           const form = getBossForm(boss, defeatCount);
           const IconComp = ICON_MAP[form.icon] || Swords;
@@ -642,6 +741,159 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
                       data-testid={`button-fight-${boss.id}`}
                     >
                       <Swords className="w-4 h-4" /> {defeatCount > 0 ? "Challenge Again" : "Challenge Boss"}
+                    </Button>
+                  )}
+                </div>
+              </Card>
+            </motion.div>
+          );
+        })}
+      </div>
+
+      <div className="mt-12 mb-8">
+        <h2 className="text-2xl md:text-3xl font-black flex items-center gap-3">
+          <Lock className="w-7 h-7 text-purple-500" /> Secret Bosses
+        </h2>
+        <p className="text-muted-foreground font-medium mt-1">
+          Legendary hidden bosses unlocked by your achievements!
+        </p>
+      </div>
+
+      <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {BOSS_BATTLES.filter(b => b.isSecret).map((boss, i) => {
+          const unlockCtx = { xp, bossesDefeated, badges, totalGamesPlayed };
+          const isUnlocked = boss.unlockCheck ? boss.unlockCheck(unlockCtx) : false;
+          const defeatCount = bossesDefeated[boss.id] || 0;
+          const form = getBossForm(boss, defeatCount);
+          const IconComp = ICON_MAP[form.icon] || Swords;
+          const maxMutations = boss.mutations.length;
+
+          return (
+            <motion.div
+              key={boss.id}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: i * 0.1 }}
+            >
+              <Card className={`border-0 relative group ${isUnlocked ? `bg-gradient-to-br ${form.gradient} text-white` : "bg-gradient-to-br from-gray-800 to-gray-900 text-white/50"}`} data-testid={`card-boss-${boss.id}`}>
+                <div className={`absolute inset-0 rounded-md ${isUnlocked ? "bg-black/15" : "bg-black/40"}`} />
+                <div className="relative p-6">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className={`w-14 h-14 rounded-md flex items-center justify-center flex-shrink-0 ${isUnlocked ? "bg-white/20 group-hover:scale-105 transition-transform" : "bg-white/10"}`}>
+                      {isUnlocked ? <IconComp className="w-7 h-7" /> : <Lock className="w-7 h-7 text-white/40" />}
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wider text-white/70">
+                        {isUnlocked ? form.title : "??? SECRET BOSS ???"}
+                      </p>
+                      <h3 className="text-xl font-black">{isUnlocked ? form.name : "???"}</h3>
+                    </div>
+                  </div>
+
+                  {!isUnlocked && (
+                    <div className="mb-4">
+                      <Badge variant="secondary" className="text-[10px] font-bold bg-purple-500/30 text-purple-300 border-purple-500/20 gap-1">
+                        <Lock className="w-3 h-3" /> {boss.unlockRequirement}
+                      </Badge>
+                    </div>
+                  )}
+
+                  {isUnlocked && defeatCount > 0 && (
+                    <div className="flex items-center gap-2 mb-3">
+                      <Badge variant="secondary" className="text-[10px] font-bold bg-white/20 text-white border-white/20 gap-1">
+                        <Crown className="w-3 h-3" /> Defeated {defeatCount}x
+                      </Badge>
+                      {defeatCount <= maxMutations && (
+                        <Badge variant="secondary" className="text-[10px] font-bold bg-red-500/30 text-white border-red-500/20 gap-1">
+                          <Sparkles className="w-3 h-3" /> MUTATED!
+                        </Badge>
+                      )}
+                    </div>
+                  )}
+
+                  <p className="text-sm text-white/85 mb-4 leading-relaxed">
+                    {isUnlocked ? form.description : "This boss is locked. Complete the unlock requirement to reveal this legendary challenge!"}
+                  </p>
+
+                  {isUnlocked && (
+                    <>
+                      <div className="flex flex-wrap gap-1.5 mb-4">
+                        {boss.scienceConcepts.map((concept) => (
+                          <Badge key={concept} variant="secondary" className="text-[10px] font-bold bg-white/15 text-white border-white/15">
+                            {concept}
+                          </Badge>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 mb-4 text-xs text-white/70 font-semibold">
+                        <span>{form.phases} Phases</span>
+                        <span>{form.difficulty} Difficulty</span>
+                      </div>
+
+                      <div className="flex items-center gap-2 mb-4 text-xs">
+                        <Trophy className="w-4 h-4 text-yellow-300" />
+                        <span className="font-bold text-yellow-200">{form.reward} + {form.mutationLevel === 0 ? 100 : form.mutationLevel === 1 ? 200 : 500} Coins</span>
+                      </div>
+
+                      {defeatCount > 0 && defeatCount <= maxMutations && (
+                        <div className="flex items-center gap-1.5 mb-3 text-[10px] text-white/60 font-semibold">
+                          <span>Mutation {Math.min(defeatCount, maxMutations)}/{maxMutations}</span>
+                          <div className="flex gap-1">
+                            {Array.from({ length: maxMutations }).map((_, mi) => (
+                              <div key={mi} className={`w-2 h-2 rounded-full ${mi < defeatCount ? "bg-red-400" : "bg-white/20"}`} />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {defeatCount > maxMutations ? (
+                        <div className="space-y-2">
+                          <p className="text-[10px] font-bold text-white/60 text-center uppercase tracking-wider">All stages conquered! Replay for fun:</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              className="flex-1 gap-1 font-bold bg-white/20 text-white border-white/20 text-xs"
+                              onClick={() => startFight(boss, 0)}
+                              data-testid={`button-replay-${boss.id}-0`}
+                            >
+                              Original
+                            </Button>
+                            {boss.mutations.map((mut, mi) => (
+                              <Button
+                                key={mi}
+                                size="sm"
+                                variant="secondary"
+                                className="flex-1 gap-1 font-bold bg-white/20 text-white border-white/20 text-xs"
+                                onClick={() => startFight(boss, mi + 1)}
+                                data-testid={`button-replay-${boss.id}-${mi + 1}`}
+                              >
+                                Mut {mi + 1}
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <Button
+                          variant="secondary"
+                          className="w-full gap-2 font-bold bg-white/20 text-white border-white/20"
+                          onClick={() => startFight(boss)}
+                          data-testid={`button-fight-${boss.id}`}
+                        >
+                          <Swords className="w-4 h-4" /> {defeatCount > 0 ? "Challenge Again" : "Challenge Boss"}
+                        </Button>
+                      )}
+                    </>
+                  )}
+
+                  {!isUnlocked && (
+                    <Button
+                      variant="secondary"
+                      className="w-full gap-2 font-bold bg-white/10 text-white/40 border-white/10 cursor-not-allowed"
+                      disabled
+                      data-testid={`button-fight-${boss.id}-locked`}
+                    >
+                      <Lock className="w-4 h-4" /> Locked
                     </Button>
                   )}
                 </div>

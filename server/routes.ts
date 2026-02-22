@@ -850,6 +850,169 @@ export async function registerRoutes(
     }
   });
 
+  // === FEEDBACK ROUTES ===
+  app.post("/api/feedback", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { message } = req.body;
+      if (!message || typeof message !== "string" || message.trim().length < 3) {
+        return res.status(400).json({ message: "Please write a message (at least 3 characters)" });
+      }
+      const fb = await storage.createFeedback({
+        userId: req.user!.id,
+        username: req.user!.username,
+        message: message.trim(),
+        createdAt: new Date().toISOString(),
+        read: false,
+      });
+      res.json(fb);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to send feedback" });
+    }
+  });
+
+  // === ADMIN ROUTES ===
+  const requireAdmin = async (req: any, res: any, next: any) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = await storage.getUser(req.user!.id);
+    if (!user || !user.isAdmin) return res.status(403).json({ message: "Admin only" });
+    next();
+  };
+
+  app.get("/api/admin/feedback", requireAdmin, async (req, res) => {
+    try {
+      const allFeedback = await storage.getAllFeedback();
+      res.json(allFeedback);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get feedback" });
+    }
+  });
+
+  app.post("/api/admin/feedback/:id/read", requireAdmin, async (req, res) => {
+    try {
+      await storage.markFeedbackRead(Number(req.params.id));
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to mark feedback" });
+    }
+  });
+
+  app.get("/api/admin/packs", requireAdmin, async (req, res) => {
+    try {
+      const packs = await storage.getAllPacks();
+      res.json(packs);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get packs" });
+    }
+  });
+
+  app.post("/api/admin/packs/:id/approve", requireAdmin, async (req, res) => {
+    try {
+      const pack = await storage.approvePack(Number(req.params.id));
+      if (!pack) return res.status(404).json({ message: "Pack not found" });
+      res.json(pack);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to approve pack" });
+    }
+  });
+
+  app.delete("/api/admin/packs/:id", requireAdmin, async (req, res) => {
+    try {
+      const deleted = await storage.deleteCommunityPackAdmin(Number(req.params.id));
+      if (!deleted) return res.status(404).json({ message: "Pack not found" });
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete pack" });
+    }
+  });
+
+  app.get("/api/admin/users", requireAdmin, async (req, res) => {
+    try {
+      const allUsers = await storage.getAllUsers();
+      res.json(allUsers.map(u => ({ id: u.id, username: u.username, xp: u.xp, coins: u.coins, gems: u.gems, level: u.level, badges: u.badges, isAdmin: u.isAdmin })));
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get users" });
+    }
+  });
+
+  app.post("/api/admin/users/:id/update", requireAdmin, async (req, res) => {
+    try {
+      const { xp, coins, gems, level, badges, bossesDefeated, inventory } = req.body;
+      const updates: any = {};
+      if (xp !== undefined) { updates.xp = xp; updates.level = computeLevel(xp); }
+      if (coins !== undefined) updates.coins = coins;
+      if (gems !== undefined) updates.gems = gems;
+      if (level !== undefined) updates.level = level;
+      if (badges !== undefined) updates.badges = badges;
+      if (bossesDefeated !== undefined) updates.bossesDefeated = bossesDefeated;
+      if (inventory !== undefined) updates.inventory = inventory;
+
+      const user = await storage.updateUser(Number(req.params.id), updates);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      res.json(user);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update user" });
+    }
+  });
+
+  app.post("/api/admin/daily-challenge", requireAdmin, async (req, res) => {
+    try {
+      const { gameId, title, description, targetScore, xpReward } = req.body;
+      if (!gameId || !title || !description) {
+        return res.status(400).json({ message: "Missing required fields" });
+      }
+      const today = new Date().toISOString().split("T")[0];
+      await storage.deleteDailyChallenge(today);
+      const challenge = await storage.createDailyChallenge({
+        date: today,
+        gameId,
+        title,
+        description,
+        targetScore: targetScore || 100,
+        xpReward: xpReward || 50,
+      });
+      res.json(challenge);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to set daily challenge" });
+    }
+  });
+
+  // === PACK EDITING ROUTE ===
+  app.put("/api/community/packs/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const packId = Number(req.params.id);
+      const pack = await storage.getCommunityPack(packId);
+      if (!pack) return res.status(404).json({ message: "Pack not found" });
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      if (pack.creatorId !== req.user!.id && !user.isAdmin) {
+        return res.status(403).json({ message: "Not your pack" });
+      }
+
+      const { title, description, questions } = req.body;
+      if (questions && Array.isArray(questions) && questions.length >= 3 && questions.length <= 20) {
+        for (const q of questions) {
+          if (!q.question || !q.options || q.options.length !== 4 || q.correctIndex === undefined) {
+            return res.status(400).json({ message: "Each question needs text, 4 options, and a correct answer" });
+          }
+        }
+        await storage.updatePackQuestions(packId, questions.map((q: any) => ({
+          packId,
+          question: q.question,
+          options: q.options,
+          correctIndex: q.correctIndex,
+          explanation: q.explanation || null,
+        })));
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update pack" });
+    }
+  });
+
   return httpServer;
 }
 

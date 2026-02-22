@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions } from "@shared/schema";
+import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq, desc, and, sql } from "drizzle-orm";
 import pg from "pg";
@@ -33,6 +33,16 @@ export interface IStorage {
   addReaction(userId: number, packId: number, type: string): Promise<void>;
   removeReaction(userId: number, packId: number, type: string): Promise<void>;
   incrementPackPlays(packId: number): Promise<void>;
+  approvePack(packId: number): Promise<CommunityPack | undefined>;
+  getApprovedPacks(): Promise<CommunityPack[]>;
+  getAllPacks(): Promise<CommunityPack[]>;
+  updatePackQuestions(packId: number, questions: InsertCommunityQuestion[]): Promise<void>;
+  deleteCommunityPackAdmin(id: number): Promise<boolean>;
+  createFeedback(fb: InsertFeedback): Promise<Feedback>;
+  getAllFeedback(): Promise<Feedback[]>;
+  markFeedbackRead(id: number): Promise<void>;
+  deleteDailyChallenge(date: string): Promise<void>;
+  getAllUsers(): Promise<User[]>;
   sessionStore: session.Store;
 }
 
@@ -82,7 +92,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getCommunityPacks(): Promise<CommunityPack[]> {
-    return db.select().from(communityPacks).orderBy(desc(communityPacks.plays));
+    return db.select().from(communityPacks).where(eq(communityPacks.approved, true)).orderBy(desc(communityPacks.plays));
   }
 
   async getCommunityPack(id: number): Promise<CommunityPack | undefined> {
@@ -146,6 +156,56 @@ export class DatabaseStorage implements IStorage {
 
   async incrementPackPlays(packId: number): Promise<void> {
     await db.update(communityPacks).set({ plays: sql`${communityPacks.plays} + 1` }).where(eq(communityPacks.id, packId));
+  }
+
+  async approvePack(packId: number): Promise<CommunityPack | undefined> {
+    const [updated] = await db.update(communityPacks).set({ approved: true }).where(eq(communityPacks.id, packId)).returning();
+    return updated;
+  }
+
+  async getApprovedPacks(): Promise<CommunityPack[]> {
+    return db.select().from(communityPacks).where(eq(communityPacks.approved, true)).orderBy(desc(communityPacks.plays));
+  }
+
+  async getAllPacks(): Promise<CommunityPack[]> {
+    return db.select().from(communityPacks).orderBy(desc(communityPacks.createdAt));
+  }
+
+  async updatePackQuestions(packId: number, questions: { packId: number; question: string; options: string[]; correctIndex: number; explanation: string | null }[]): Promise<void> {
+    await db.delete(communityQuestions).where(eq(communityQuestions.packId, packId));
+    for (const q of questions) {
+      await db.insert(communityQuestions).values(q);
+    }
+  }
+
+  async deleteCommunityPackAdmin(id: number): Promise<boolean> {
+    const [pack] = await db.select().from(communityPacks).where(eq(communityPacks.id, id));
+    if (!pack) return false;
+    await db.delete(communityQuestions).where(eq(communityQuestions.packId, id));
+    await db.delete(communityReactions).where(eq(communityReactions.packId, id));
+    await db.delete(communityPacks).where(eq(communityPacks.id, id));
+    return true;
+  }
+
+  async createFeedback(fb: InsertFeedback): Promise<Feedback> {
+    const [created] = await db.insert(feedback).values(fb).returning();
+    return created;
+  }
+
+  async getAllFeedback(): Promise<Feedback[]> {
+    return db.select().from(feedback).orderBy(desc(feedback.createdAt));
+  }
+
+  async markFeedbackRead(id: number): Promise<void> {
+    await db.update(feedback).set({ read: true }).where(eq(feedback.id, id));
+  }
+
+  async deleteDailyChallenge(date: string): Promise<void> {
+    await db.delete(dailyChallenges).where(eq(dailyChallenges.date, date));
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return db.select().from(users).orderBy(desc(users.xp));
   }
 }
 

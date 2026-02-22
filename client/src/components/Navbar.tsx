@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Home, Gamepad2, FlaskConical, Swords, User, BookOpen, ShieldCheck,
-  Volume2, VolumeX, Menu, X, LogOut, Users, ShoppingBag, Trophy, Coins, Globe, Gem
+  Volume2, VolumeX, Menu, X, LogOut, Users, ShoppingBag, Trophy, Coins, Globe, Gem,
+  MessageCircle, Shield
 } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
@@ -17,6 +18,7 @@ const NAV_ITEMS = [
   { path: "/community", label: "Community", icon: Globe },
   { path: "/shop", label: "Shop", icon: ShoppingBag },
   { path: "/leaderboard", label: "Ranks", icon: Trophy },
+  { path: "/feedback", label: "Feedback", icon: MessageCircle },
   { path: "/profile", label: "Profile", icon: User },
 ];
 
@@ -70,6 +72,13 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
                 </Link>
               );
             })}
+            {(user as any)?.isAdmin && (
+              <Link href="/admin">
+                <Button variant={location === "/admin" ? "secondary" : "ghost"} size="sm" className="gap-1.5 text-xs font-semibold text-red-500" data-testid="link-nav-admin">
+                  <Shield className="w-4 h-4" /> Admin
+                </Button>
+              </Link>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
@@ -139,6 +148,18 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
                 </Link>
               );
             })}
+            {(user as any)?.isAdmin && (
+              <Link href="/admin">
+                <Button
+                  variant={location === "/admin" ? "secondary" : "ghost"}
+                  className="w-full justify-start gap-2 font-semibold text-red-500"
+                  onClick={() => setMobileOpen(false)}
+                  data-testid="link-mobile-admin"
+                >
+                  <Shield className="w-5 h-5" /> Admin
+                </Button>
+              </Link>
+            )}
             {user && (
               <Button
                 variant="ghost"

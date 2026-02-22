@@ -1,0 +1,386 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Shield, Users, MessageCircle, Gamepad2, CheckCircle, XCircle,
+  Trash2, Eye, Crown, Coins, Gem, Star, Zap, Award, Save, RefreshCw
+} from "lucide-react";
+import { motion } from "framer-motion";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { CommunityPack, Feedback } from "@shared/schema";
+
+type AdminTab = "feedback" | "packs" | "users" | "daily";
+
+interface AdminUser {
+  id: number;
+  username: string;
+  xp: number;
+  coins: number;
+  gems: number;
+  level: number;
+  badges: string[];
+  isAdmin: boolean;
+}
+
+export default function AdminPage() {
+  const { toast } = useToast();
+  const [tab, setTab] = useState<AdminTab>("feedback");
+
+  const tabs: { id: AdminTab; label: string; icon: any }[] = [
+    { id: "feedback", label: "Feedback", icon: MessageCircle },
+    { id: "packs", label: "Packs", icon: Gamepad2 },
+    { id: "users", label: "Users", icon: Users },
+    { id: "daily", label: "Daily", icon: Star },
+  ];
+
+  return (
+    <div className="min-h-screen max-w-6xl mx-auto px-4 py-8">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+        <h1 className="text-3xl font-black flex items-center gap-3 mb-2">
+          <Shield className="w-8 h-8 text-red-500" /> Admin Panel
+        </h1>
+        <p className="text-muted-foreground font-medium mb-6">Manage the arcade</p>
+
+        <div className="flex gap-2 mb-6 flex-wrap">
+          {tabs.map(t => (
+            <Button
+              key={t.id}
+              variant={tab === t.id ? "default" : "outline"}
+              onClick={() => setTab(t.id)}
+              className="gap-2 font-bold"
+              data-testid={`tab-admin-${t.id}`}
+            >
+              <t.icon className="w-4 h-4" /> {t.label}
+            </Button>
+          ))}
+        </div>
+
+        {tab === "feedback" && <FeedbackTab />}
+        {tab === "packs" && <PacksTab />}
+        {tab === "users" && <UsersTab />}
+        {tab === "daily" && <DailyTab />}
+      </motion.div>
+    </div>
+  );
+}
+
+function FeedbackTab() {
+  const { toast } = useToast();
+  const { data: feedbackList = [], isLoading } = useQuery<Feedback[]>({
+    queryKey: ["/api/admin/feedback"],
+  });
+
+  const markRead = useMutation({
+    mutationFn: (id: number) => apiRequest("POST", `/api/admin/feedback/${id}/read`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/feedback"] });
+      toast({ title: "Marked as read" });
+    },
+  });
+
+  if (isLoading) return <p className="text-muted-foreground">Loading...</p>;
+
+  return (
+    <div className="space-y-3">
+      {feedbackList.length === 0 ? (
+        <Card className="p-8 text-center">
+          <MessageCircle className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+          <p className="text-muted-foreground font-medium">No feedback yet!</p>
+        </Card>
+      ) : (
+        feedbackList.map(fb => (
+          <Card key={fb.id} className={`p-4 ${fb.read ? "opacity-60" : "border-blue-500/30"}`}>
+            <div className="flex justify-between items-start gap-3">
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="font-bold">{fb.username}</span>
+                  <span className="text-xs text-muted-foreground">{new Date(fb.createdAt).toLocaleDateString()}</span>
+                  {!fb.read && <Badge className="bg-blue-500 text-white text-[10px]">New</Badge>}
+                </div>
+                <p className="text-sm">{fb.message}</p>
+              </div>
+              {!fb.read && (
+                <Button size="sm" variant="outline" onClick={() => markRead.mutate(fb.id)} className="gap-1" data-testid={`button-read-${fb.id}`}>
+                  <Eye className="w-3 h-3" /> Read
+                </Button>
+              )}
+            </div>
+          </Card>
+        ))
+      )}
+    </div>
+  );
+}
+
+function PacksTab() {
+  const { toast } = useToast();
+  const { data: packs = [], isLoading } = useQuery<CommunityPack[]>({
+    queryKey: ["/api/admin/packs"],
+  });
+
+  const approve = useMutation({
+    mutationFn: (id: number) => apiRequest("POST", `/api/admin/packs/${id}/approve`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/packs"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/community/packs"] });
+      toast({ title: "Pack approved!" });
+    },
+  });
+
+  const deletePack = useMutation({
+    mutationFn: (id: number) => apiRequest("DELETE", `/api/admin/packs/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/packs"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/community/packs"] });
+      toast({ title: "Pack deleted" });
+    },
+  });
+
+  if (isLoading) return <p className="text-muted-foreground">Loading...</p>;
+
+  return (
+    <div className="space-y-3">
+      {packs.length === 0 ? (
+        <Card className="p-8 text-center">
+          <Gamepad2 className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+          <p className="text-muted-foreground font-medium">No community packs yet!</p>
+        </Card>
+      ) : (
+        packs.map(pack => (
+          <Card key={pack.id} className={`p-4 ${pack.approved ? "" : "border-yellow-500/30 bg-yellow-500/5"}`}>
+            <div className="flex justify-between items-start gap-3">
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="font-bold">{pack.title}</span>
+                  <Badge variant="outline" className="text-xs">{pack.gameMode}</Badge>
+                  {pack.approved ? (
+                    <Badge className="bg-green-500 text-white text-[10px]">Approved</Badge>
+                  ) : (
+                    <Badge className="bg-yellow-500 text-white text-[10px]">Pending</Badge>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">by {pack.creatorName} | Y{pack.yearLevel} | {pack.plays} plays</p>
+                <p className="text-sm mt-1">{pack.description}</p>
+              </div>
+              <div className="flex gap-2">
+                {!pack.approved && (
+                  <Button size="sm" onClick={() => approve.mutate(pack.id)} className="gap-1 bg-green-600 hover:bg-green-700" data-testid={`button-approve-${pack.id}`}>
+                    <CheckCircle className="w-3 h-3" /> Approve
+                  </Button>
+                )}
+                <Button size="sm" variant="destructive" onClick={() => deletePack.mutate(pack.id)} className="gap-1" data-testid={`button-delete-pack-${pack.id}`}>
+                  <Trash2 className="w-3 h-3" />
+                </Button>
+              </div>
+            </div>
+          </Card>
+        ))
+      )}
+    </div>
+  );
+}
+
+function UsersTab() {
+  const { toast } = useToast();
+  const { data: usersList = [], isLoading } = useQuery<AdminUser[]>({
+    queryKey: ["/api/admin/users"],
+  });
+  const [editing, setEditing] = useState<number | null>(null);
+  const [editData, setEditData] = useState<{ xp: string; coins: string; gems: string; badges: string }>({ xp: "", coins: "", gems: "", badges: "" });
+
+  const updateUser = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: any }) => apiRequest("POST", `/api/admin/users/${id}/update`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({ title: "User updated!" });
+      setEditing(null);
+    },
+  });
+
+  const startEdit = (user: AdminUser) => {
+    setEditing(user.id);
+    setEditData({
+      xp: String(user.xp),
+      coins: String(user.coins),
+      gems: String(user.gems),
+      badges: user.badges.join(", "),
+    });
+  };
+
+  const saveEdit = (userId: number) => {
+    const data: any = {
+      xp: parseInt(editData.xp) || 0,
+      coins: parseInt(editData.coins) || 0,
+      gems: parseInt(editData.gems) || 0,
+    };
+    if (editData.badges.trim()) {
+      data.badges = editData.badges.split(",").map((b: string) => b.trim()).filter(Boolean);
+    }
+    updateUser.mutate({ id: userId, data });
+  };
+
+  if (isLoading) return <p className="text-muted-foreground">Loading...</p>;
+
+  return (
+    <div className="space-y-3">
+      {usersList.map(user => (
+        <Card key={user.id} className="p-4">
+          <div className="flex justify-between items-start gap-3">
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="font-bold">{user.username}</span>
+                {user.isAdmin && <Badge className="bg-red-500 text-white text-[10px]">Admin</Badge>}
+                <Badge variant="outline" className="text-xs gap-1"><Star className="w-3 h-3" /> Lv.{user.level}</Badge>
+              </div>
+              <div className="flex gap-3 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1"><Zap className="w-3 h-3 text-purple-400" /> {user.xp} XP</span>
+                <span className="flex items-center gap-1"><Coins className="w-3 h-3 text-yellow-500" /> {user.coins}</span>
+                <span className="flex items-center gap-1"><Gem className="w-3 h-3 text-purple-400" /> {user.gems}</span>
+                <span className="flex items-center gap-1"><Award className="w-3 h-3" /> {user.badges.length} badges</span>
+              </div>
+            </div>
+            <Button size="sm" variant="outline" onClick={() => editing === user.id ? setEditing(null) : startEdit(user)} className="font-bold" data-testid={`button-edit-user-${user.id}`}>
+              {editing === user.id ? "Cancel" : "Edit"}
+            </Button>
+          </div>
+
+          {editing === user.id && (
+            <div className="mt-3 pt-3 border-t space-y-2">
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="text-xs font-bold text-muted-foreground">XP</label>
+                  <Input type="number" value={editData.xp} onChange={e => setEditData(d => ({ ...d, xp: e.target.value }))} data-testid="input-edit-xp" />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-muted-foreground">Coins</label>
+                  <Input type="number" value={editData.coins} onChange={e => setEditData(d => ({ ...d, coins: e.target.value }))} data-testid="input-edit-coins" />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-muted-foreground">Gems</label>
+                  <Input type="number" value={editData.gems} onChange={e => setEditData(d => ({ ...d, gems: e.target.value }))} data-testid="input-edit-gems" />
+                </div>
+              </div>
+              <div>
+                <label className="text-xs font-bold text-muted-foreground">Badges (comma separated)</label>
+                <Input value={editData.badges} onChange={e => setEditData(d => ({ ...d, badges: e.target.value }))} data-testid="input-edit-badges" />
+              </div>
+              <Button size="sm" onClick={() => saveEdit(user.id)} disabled={updateUser.isPending} className="gap-1 font-bold" data-testid="button-save-user">
+                <Save className="w-3 h-3" /> Save Changes
+              </Button>
+            </div>
+          )}
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function DailyTab() {
+  const { toast } = useToast();
+  const [gameId, setGameId] = useState("");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [targetScore, setTargetScore] = useState("100");
+  const [xpReward, setXpReward] = useState("50");
+
+  const gameOptions = [
+    { id: "gravity-dash", name: "Gravity Dash" },
+    { id: "dna-decoder", name: "DNA Decoder" },
+    { id: "circuit-crafter", name: "Circuit Crafter" },
+    { id: "chemistry-mixer", name: "Chemistry Mixer" },
+    { id: "time-travel-scientist", name: "Time Travel Scientist" },
+    { id: "element-arena", name: "Element Arena" },
+    { id: "ecosystem-builder", name: "Ecosystem Builder" },
+    { id: "physics-puzzle-rooms", name: "Physics Puzzle Rooms" },
+    { id: "weather-commander", name: "Weather Commander" },
+    { id: "microbe-defender", name: "Microbe Defender" },
+    { id: "boss-challenge", name: "Boss Challenge" },
+    { id: "lab-experiment", name: "Lab Experiment" },
+    { id: "community-play", name: "Community Play" },
+  ];
+
+  const setChallenge = useMutation({
+    mutationFn: () => apiRequest("POST", "/api/admin/daily-challenge", {
+      gameId,
+      title,
+      description,
+      targetScore: parseInt(targetScore) || 100,
+      xpReward: parseInt(xpReward) || 50,
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/daily-challenge"] });
+      toast({ title: "Daily challenge set!" });
+    },
+    onError: () => {
+      toast({ title: "Failed", description: "Could not set daily challenge", variant: "destructive" });
+    },
+  });
+
+  const selectGame = (id: string) => {
+    setGameId(id);
+    const game = gameOptions.find(g => g.id === id);
+    if (game) {
+      setTitle(`${game.name} Challenge`);
+      setDescription(`Complete the ${game.name.toLowerCase()} challenge to earn bonus XP!`);
+    }
+  };
+
+  return (
+    <Card className="p-6">
+      <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
+        <RefreshCw className="w-5 h-5" /> Set Today's Daily Challenge
+      </h2>
+      <div className="space-y-3">
+        <div>
+          <label className="text-xs font-bold text-muted-foreground">Game</label>
+          <div className="flex flex-wrap gap-1.5 mt-1">
+            {gameOptions.map(g => (
+              <Button
+                key={g.id}
+                size="sm"
+                variant={gameId === g.id ? "default" : "outline"}
+                onClick={() => selectGame(g.id)}
+                className="text-xs font-bold"
+                data-testid={`button-game-${g.id}`}
+              >
+                {g.name}
+              </Button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <label className="text-xs font-bold text-muted-foreground">Title</label>
+          <Input value={title} onChange={e => setTitle(e.target.value)} data-testid="input-daily-title" />
+        </div>
+        <div>
+          <label className="text-xs font-bold text-muted-foreground">Description</label>
+          <Textarea value={description} onChange={e => setDescription(e.target.value)} data-testid="input-daily-desc" />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs font-bold text-muted-foreground">Target Score</label>
+            <Input type="number" value={targetScore} onChange={e => setTargetScore(e.target.value)} data-testid="input-daily-score" />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-muted-foreground">XP Reward</label>
+            <Input type="number" value={xpReward} onChange={e => setXpReward(e.target.value)} data-testid="input-daily-xp" />
+          </div>
+        </div>
+        <Button
+          onClick={() => setChallenge.mutate()}
+          disabled={!gameId || !title || setChallenge.isPending}
+          className="gap-2 font-bold w-full"
+          data-testid="button-set-daily"
+        >
+          <Crown className="w-4 h-4" /> Set Daily Challenge
+        </Button>
+      </div>
+    </Card>
+  );
+}

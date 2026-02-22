@@ -26,6 +26,7 @@ export const users = pgTable("users", {
   lastDailyChallengeDate: text("last_daily_challenge_date"),
   bossesDefeated: jsonb("bosses_defeated").notNull().default(sql`'{}'::jsonb`),
   yearLevel: integer("year_level").notNull().default(7),
+  isAdmin: boolean("is_admin").notNull().default(false),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
@@ -106,6 +107,9 @@ export interface BossBattle {
   reward: string;
   badgeId: string;
   mutations: BossMutation[];
+  isSecret?: boolean;
+  unlockRequirement?: string;
+  unlockCheck?: (ctx: { xp: number; bossesDefeated: Record<string, number>; badges: string[]; totalGamesPlayed: number }) => boolean;
 }
 
 export interface LabExperiment {
@@ -147,6 +151,7 @@ export const communityPacks = pgTable("community_packs", {
   boosts: integer("boosts").notNull().default(0),
   plays: integer("plays").notNull().default(0),
   createdAt: text("created_at").notNull(),
+  approved: boolean("approved").notNull().default(false),
 });
 
 export const insertCommunityPackSchema = createInsertSchema(communityPacks).omit({ id: true });
@@ -174,3 +179,16 @@ export const communityReactions = pgTable("community_reactions", {
 });
 
 export type CommunityReaction = typeof communityReactions.$inferSelect;
+
+export const feedback = pgTable("feedback", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  username: text("username").notNull(),
+  message: text("message").notNull(),
+  createdAt: text("created_at").notNull(),
+  read: boolean("read").notNull().default(false),
+});
+
+export const insertFeedbackSchema = createInsertSchema(feedback).omit({ id: true });
+export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
+export type Feedback = typeof feedback.$inferSelect;
