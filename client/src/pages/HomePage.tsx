@@ -153,7 +153,7 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
                     {featuredGame.category}
                   </Badge>
                 </div>
-                <Link href={`/arcade?game=${featuredGame.id}`}>
+                <Link href={`/arcade?game=${featuredGame.id}&autoplay=1`}>
                   <Button variant="secondary" className="gap-2 font-bold bg-white/20 text-white border-white/20" data-testid="button-play-featured">
                     Play Now <ArrowRight className="w-4 h-4" />
                   </Button>
@@ -270,7 +270,7 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.1 * i }}
             >
-              <Link href={`/arcade?game=${game.id}`}>
+              <Link href={`/arcade?game=${game.id}&autoplay=1`}>
                 <Card className={`p-4 border-border cursor-pointer hover-elevate group`} data-testid={`card-quickplay-${game.id}`}>
                   <div className={`w-12 h-12 rounded-md bg-gradient-to-br ${game.gradient} flex items-center justify-center mb-3 group-hover:scale-105 transition-transform`}>
                     <Gamepad2 className="w-6 h-6 text-white" />
