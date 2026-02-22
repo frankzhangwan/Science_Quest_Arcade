@@ -2,9 +2,13 @@ import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem,
+  DropdownMenuTrigger, DropdownMenuSeparator
+} from "@/components/ui/dropdown-menu";
+import {
   Home, Gamepad2, FlaskConical, Swords, User, BookOpen, ShieldCheck,
   Volume2, VolumeX, Menu, X, LogOut, Users, ShoppingBag, Trophy, Coins, Globe, Gem,
-  MessageCircle, Shield, Award, Sun, Moon
+  MessageCircle, Shield, Award, Sun, Moon, Settings
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
@@ -114,34 +118,32 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
                 {user.username}
               </span>
             )}
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={() => setDarkMode(!darkMode)}
-              data-testid="button-dark-mode"
-              title={darkMode ? "Light mode" : "Dark mode"}
-            >
-              {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={onToggleMute}
-              data-testid="button-mute-toggle"
-            >
-              {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-            </Button>
-            {user && (
-              <Button
-                size="icon"
-                variant="ghost"
-                onClick={() => logoutMutation.mutate()}
-                data-testid="button-logout"
-                title="Log out"
-              >
-                <LogOut className="w-5 h-5" />
-              </Button>
-            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon" variant="ghost" data-testid="button-options-menu">
+                  <Settings className="w-5 h-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem onClick={() => setDarkMode(!darkMode)} data-testid="button-dark-mode">
+                  {darkMode ? <Sun className="w-4 h-4 mr-2" /> : <Moon className="w-4 h-4 mr-2" />}
+                  {darkMode ? "Light Mode" : "Dark Mode"}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={onToggleMute} data-testid="button-mute-toggle">
+                  {isMuted ? <VolumeX className="w-4 h-4 mr-2" /> : <Volume2 className="w-4 h-4 mr-2" />}
+                  {isMuted ? "Unmute Sounds" : "Mute Sounds"}
+                </DropdownMenuItem>
+                {user && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => logoutMutation.mutate()} className="text-red-500" data-testid="button-logout">
+                      <LogOut className="w-4 h-4 mr-2" />
+                      Log Out
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button
               size="icon"
               variant="ghost"
