@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth } from "./auth";
+import { setupAuth, hashPassword, comparePasswords } from "./auth";
 import { WebSocketServer, WebSocket } from "ws";
 
 interface LobbyPlayer {
@@ -396,6 +396,34 @@ export async function registerRoutes(
       res.json({ user: safeUser, item });
     } catch (error) {
       res.status(500).json({ message: "Failed to purchase item" });
+    }
+  });
+
+  app.post("/api/user/change-password", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { currentPassword, newPassword } = req.body;
+      if (!currentPassword || !newPassword || typeof currentPassword !== "string" || typeof newPassword !== "string") {
+        return res.status(400).json({ message: "Current and new password required" });
+      }
+      if (newPassword.length < 4) {
+        return res.status(400).json({ message: "New password must be at least 4 characters" });
+      }
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const valid = await comparePasswords(currentPassword, user.password);
+      if (!valid) {
+        return res.status(400).json({ message: "Current password is incorrect" });
+      }
+
+      const hashed = await hashPassword(newPassword);
+      await storage.updateUser(user.id, { password: hashed });
+
+      res.json({ message: "Password changed successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to change password" });
     }
   });
 

@@ -2,17 +2,21 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
 import {
   User, Trophy, Star, Flame, Zap, Target, Calendar, Award,
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Bird,
   Dna, Clock, Atom, TreePine, Puzzle, CloudLightning, Shield,
-  Microscope, GraduationCap, Crown, Medal
+  Microscope, GraduationCap, Crown, Medal, Lock, Loader2, Check
 } from "lucide-react";
 import { BADGES, AVATARS, SHOP_AVATARS, getXPForLevel } from "@/lib/gameData";
 import { motion } from "framer-motion";
 import { Diamond } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 
 const AVATAR_ICONS: Record<string, any> = {
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond, Star,
@@ -45,6 +49,28 @@ export default function ProfilePage({
   yearLevel, onSetYearLevel,
 }: ProfilePageProps) {
   const { user } = useAuth();
+  const { toast } = useToast();
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const changePasswordMutation = useMutation({
+    mutationFn: async (data: { currentPassword: string; newPassword: string }) => {
+      const res = await apiRequest("POST", "/api/user/change-password", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Password changed!", description: "Your new password is now active." });
+      setShowPasswordForm(false);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message || "Failed to change password", variant: "destructive" });
+    },
+  });
   const { data: leaders = [] } = useQuery<{ id: number; username: string; xp: number; level: number }[]>({
     queryKey: ["/api/leaderboard"],
   });
@@ -105,6 +131,62 @@ export default function ProfilePage({
               <p className="text-[10px] text-muted-foreground mt-1.5">
                 {yearLevel <= 6 ? "Easier questions for younger players" : yearLevel >= 8 ? "Harder questions for advanced students" : "Standard difficulty"}
               </p>
+            </div>
+
+            <div className="mt-3">
+              <Button
+                size="sm"
+                variant="outline"
+                className="w-full text-xs font-bold"
+                onClick={() => setShowPasswordForm(!showPasswordForm)}
+                data-testid="button-change-password-toggle"
+              >
+                <Lock className="w-3 h-3 mr-1" /> Change Password
+              </Button>
+              {showPasswordForm && (
+                <div className="mt-2 space-y-2 p-3 rounded-lg bg-muted/50">
+                  <Input
+                    type="password"
+                    placeholder="Current password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    className="text-xs h-8"
+                    data-testid="input-current-password"
+                  />
+                  <Input
+                    type="password"
+                    placeholder="New password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="text-xs h-8"
+                    data-testid="input-new-password"
+                  />
+                  <Input
+                    type="password"
+                    placeholder="Confirm new password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="text-xs h-8"
+                    data-testid="input-confirm-password"
+                  />
+                  {newPassword && confirmPassword && newPassword !== confirmPassword && (
+                    <p className="text-[10px] text-red-500 font-medium">Passwords don't match</p>
+                  )}
+                  <Button
+                    size="sm"
+                    className="w-full text-xs font-bold"
+                    disabled={
+                      !currentPassword || !newPassword || !confirmPassword ||
+                      newPassword !== confirmPassword || newPassword.length < 4 ||
+                      changePasswordMutation.isPending
+                    }
+                    onClick={() => changePasswordMutation.mutate({ currentPassword, newPassword })}
+                    data-testid="button-submit-password"
+                  >
+                    {changePasswordMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : "Update Password"}
+                  </Button>
+                </div>
+              )}
             </div>
 
             <div className="mt-4">
