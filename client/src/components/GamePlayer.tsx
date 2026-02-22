@@ -25,8 +25,10 @@ export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7 }: 
   const [gameOver, setGameOver] = useState(false);
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
 
-  const handleGameEnd = useCallback((finalScore: number) => {
-    setScore(finalScore);
+  const handleGameEnd = useCallback((finalScore?: number) => {
+    if (typeof finalScore === 'number') {
+      setScore(finalScore);
+    }
     setPhase("result");
     setGameOver(true);
   }, []);
@@ -148,7 +150,7 @@ interface GameEngineProps {
   gameType: string;
   gameId: string;
   onScore: (pts: number) => void;
-  onEnd: (score: number) => void;
+  onEnd: (score?: number) => void;
   score: number;
   yearLevel: number;
   difficulty: 'easy' | 'medium' | 'hard';
@@ -177,7 +179,7 @@ function GameEngine({ gameType, gameId, onScore, onEnd, score, yearLevel, diffic
 
 interface MiniGameProps {
   onScore: (pts: number) => void;
-  onEnd: (score: number) => void;
+  onEnd: (score?: number) => void;
   score: number;
   difficulty: 'easy' | 'medium' | 'hard';
 }
@@ -2186,8 +2188,8 @@ function PlanetPainterGame({ onScore, onEnd, score, difficulty }: MiniGameProps)
     const ideal = idealRecipes[round] || idealRecipes[1];
 
     let balance = 0;
-    for (const key of Object.keys(ideal) as (keyof typeof ideal)[]) {
-      const diff = Math.abs(elements[key] - ideal[key]);
+    for (const key of Object.keys(ideal) as (keyof typeof elements)[]) {
+      const diff = Math.abs(elements[key] - (ideal[key as keyof typeof ideal] || 0));
       if (diff === 0) balance += 20;
       else if (diff === 1) balance += 10;
       else if (diff === 2) balance += 3;
