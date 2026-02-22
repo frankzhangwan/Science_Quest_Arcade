@@ -8,6 +8,7 @@ import {
   FlaskConical, Orbit, Lock, Crown
 } from "lucide-react";
 import { BOSS_BATTLES } from "@/lib/gameData";
+import { apiRequest } from "@/lib/queryClient";
 import type { BossBattle, BossMutation } from "@shared/schema";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -249,7 +250,7 @@ function getBossForm(boss: BossBattle, defeatCount: number): { name: string; tit
   return { name: mut.name, title: mut.title, description: mut.description, icon: mut.icon, gradient: mut.gradient, phases: mut.phases, difficulty: mut.difficulty, reward: mut.reward, badgeId: mut.badgeId, mutationLevel: mutIdx + 1 };
 }
 
-function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: { boss: BossBattle; bossForm: ReturnType<typeof getBossForm>; onComplete: (won: boolean) => void; onBack: () => void; yearLevel?: number }) {
+function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay = false }: { boss: BossBattle; bossForm: ReturnType<typeof getBossForm>; onComplete: (won: boolean) => void; onBack: () => void; yearLevel?: number; isReplay?: boolean }) {
   const questionsRef = useRef<BossQ[] | null>(null);
   if (!questionsRef.current) {
     const allQuestions = getBossQuestions(boss.id, yearLevel, bossForm.mutationLevel);
@@ -325,10 +326,10 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: { boss
             </h1>
             <p className="text-muted-foreground font-medium mb-2">
               {won
-                ? `You defeated ${bossForm.name}! Incredible science knowledge!`
+                ? `You defeated ${bossForm.name}! ${isReplay ? "Great practice!" : "Incredible science knowledge!"}`
                 : `${bossForm.name} was too powerful this time. Keep learning and try again!`}
             </p>
-            {won && (
+            {won && !isReplay && (
               <div className="flex gap-3 justify-center mb-3">
                 <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 font-bold">
                   +{bossForm.mutationLevel === 0 ? 500 : bossForm.mutationLevel === 1 ? 750 : 1500} XP
@@ -338,7 +339,12 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: { boss
                 </Badge>
               </div>
             )}
-            {won && bossForm.mutationLevel < boss.mutations.length && (
+            {won && isReplay && (
+              <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30 font-bold mb-3">
+                Replay Mode - Just for fun!
+              </Badge>
+            )}
+            {won && !isReplay && bossForm.mutationLevel < boss.mutations.length && (
               <p className="text-sm font-bold text-orange-500 mb-4">
                 The boss is mutating... A stronger form awaits!
               </p>
@@ -469,12 +475,21 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: { boss
 export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatBoss, bossesDefeated, yearLevel }: BossPageProps) {
   const [fightingBoss, setFightingBoss] = useState<BossBattle | null>(null);
   const [fightingForm, setFightingForm] = useState<ReturnType<typeof getBossForm> | null>(null);
+  const [isReplay, setIsReplay] = useState(false);
 
-  const startFight = (boss: BossBattle) => {
+  const startFight = (boss: BossBattle, replayLevel?: number) => {
     const defeatCount = bossesDefeated[boss.id] || 0;
-    const form = getBossForm(boss, defeatCount);
-    setFightingBoss(boss);
-    setFightingForm(form);
+    if (replayLevel !== undefined) {
+      const form = getBossForm(boss, replayLevel);
+      setFightingBoss(boss);
+      setFightingForm(form);
+      setIsReplay(true);
+    } else {
+      const form = getBossForm(boss, defeatCount);
+      setFightingBoss(boss);
+      setFightingForm(form);
+      setIsReplay(false);
+    }
   };
 
   if (fightingBoss && fightingForm) {
@@ -483,9 +498,10 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
         boss={fightingBoss}
         bossForm={fightingForm}
         yearLevel={yearLevel}
-        onBack={() => { setFightingBoss(null); setFightingForm(null); }}
+        isReplay={isReplay}
+        onBack={() => { setFightingBoss(null); setFightingForm(null); setIsReplay(false); }}
         onComplete={(won) => {
-          if (won) {
+          if (won && !isReplay) {
             const xpReward = fightingForm.mutationLevel === 0 ? 500 : fightingForm.mutationLevel === 1 ? 750 : 1500;
             const coinReward = fightingForm.mutationLevel === 0 ? 100 : fightingForm.mutationLevel === 1 ? 200 : 500;
             onAddXP(xpReward);
@@ -494,9 +510,11 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
             onDefeatBoss(fightingBoss.id);
             const allDefeated = BOSS_BATTLES.every(b => (bossesDefeated[b.id] || 0) > 0 || b.id === fightingBoss.id);
             if (allDefeated) onEarnBadge("boss-slayer");
+            apiRequest("POST", "/api/daily-challenge/complete", { challengeType: "boss-challenge" }).catch(() => {});
           }
           setFightingBoss(null);
           setFightingForm(null);
+          setIsReplay(false);
         }}
       />
     );
@@ -589,14 +607,43 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
                     </div>
                   )}
 
-                  <Button
-                    variant="secondary"
-                    className="w-full gap-2 font-bold bg-white/20 text-white border-white/20"
-                    onClick={() => startFight(boss)}
-                    data-testid={`button-fight-${boss.id}`}
-                  >
-                    <Swords className="w-4 h-4" /> {defeatCount > 0 ? "Challenge Again" : "Challenge Boss"}
-                  </Button>
+                  {defeatCount > maxMutations ? (
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-bold text-white/60 text-center uppercase tracking-wider">All stages conquered! Replay for fun:</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="flex-1 gap-1 font-bold bg-white/20 text-white border-white/20 text-xs"
+                          onClick={() => startFight(boss, 0)}
+                          data-testid={`button-replay-${boss.id}-0`}
+                        >
+                          Original
+                        </Button>
+                        {boss.mutations.map((mut, mi) => (
+                          <Button
+                            key={mi}
+                            size="sm"
+                            variant="secondary"
+                            className="flex-1 gap-1 font-bold bg-white/20 text-white border-white/20 text-xs"
+                            onClick={() => startFight(boss, mi + 1)}
+                            data-testid={`button-replay-${boss.id}-${mi + 1}`}
+                          >
+                            Mut {mi + 1}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      className="w-full gap-2 font-bold bg-white/20 text-white border-white/20"
+                      onClick={() => startFight(boss)}
+                      data-testid={`button-fight-${boss.id}`}
+                    >
+                      <Swords className="w-4 h-4" /> {defeatCount > 0 ? "Challenge Again" : "Challenge Boss"}
+                    </Button>
+                  )}
                 </div>
               </Card>
             </motion.div>

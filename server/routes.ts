@@ -53,32 +53,30 @@ export async function registerRoutes(
       let challenge = await storage.getDailyChallenge(today);
 
       if (!challenge) {
-        const gameIds = [
-          "gravity-dash", "dna-decoder", "circuit-crafter", "chemistry-mixer",
-          "time-travel-scientist", "element-arena", "ecosystem-builder",
-          "physics-puzzle-rooms", "weather-commander", "microbe-defender"
+        const challenges = [
+          { gameId: "gravity-dash", title: "Gravity Sprint Challenge", description: "Survive and collect stars in Gravity Dash to earn bonus XP!", targetScore: 300 },
+          { gameId: "dna-decoder", title: "DNA Speed Round", description: "Decode DNA sequences quickly to earn bonus XP!", targetScore: 500 },
+          { gameId: "circuit-crafter", title: "Circuit Rush", description: "Build circuits fast to earn bonus XP!", targetScore: 500 },
+          { gameId: "chemistry-mixer", title: "Reaction Master", description: "Mix chemicals correctly to earn bonus XP!", targetScore: 500 },
+          { gameId: "time-travel-scientist", title: "Time Warp Quiz", description: "Answer time travel questions to earn bonus XP!", targetScore: 500 },
+          { gameId: "element-arena", title: "Element Showdown", description: "Master the elements to earn bonus XP!", targetScore: 500 },
+          { gameId: "ecosystem-builder", title: "Ecosystem Sprint", description: "Build ecosystems fast to earn bonus XP!", targetScore: 500 },
+          { gameId: "physics-puzzle-rooms", title: "Puzzle Blitz", description: "Solve physics puzzles to earn bonus XP!", targetScore: 500 },
+          { gameId: "weather-commander", title: "Storm Creator", description: "Command the weather to earn bonus XP!", targetScore: 500 },
+          { gameId: "microbe-defender", title: "Germ Buster", description: "Defend against microbes to earn bonus XP!", targetScore: 500 },
+          { gameId: "boss-challenge", title: "Boss Practice", description: "Challenge any boss and win to earn bonus XP!", targetScore: 1 },
+          { gameId: "lab-experiment", title: "Lab Day", description: "Complete any lab experiment to earn bonus XP!", targetScore: 1 },
+          { gameId: "community-play", title: "Community Explorer", description: "Play any community question pack to earn bonus XP!", targetScore: 1 },
         ];
-        const dayIndex = Math.floor(Date.now() / 86400000) % gameIds.length;
-        const gameId = gameIds[dayIndex];
-        const titles: Record<string, string> = {
-          "gravity-dash": "Gravity Sprint Challenge",
-          "dna-decoder": "DNA Speed Round",
-          "circuit-crafter": "Circuit Rush",
-          "chemistry-mixer": "Reaction Master",
-          "time-travel-scientist": "Time Warp Quiz",
-          "element-arena": "Element Showdown",
-          "ecosystem-builder": "Ecosystem Sprint",
-          "physics-puzzle-rooms": "Puzzle Blitz",
-          "weather-commander": "Storm Creator",
-          "microbe-defender": "Germ Buster",
-        };
+        const dayIndex = Math.floor(Date.now() / 86400000) % challenges.length;
+        const c = challenges[dayIndex];
 
         challenge = await storage.createDailyChallenge({
           date: today,
-          gameId,
-          title: titles[gameId] || "Daily Challenge",
-          description: `Score 500+ points in ${gameId.replace(/-/g, " ")} to earn bonus XP!`,
-          targetScore: 500,
+          gameId: c.gameId,
+          title: c.title,
+          description: c.description,
+          targetScore: c.targetScore,
           xpReward: 50,
         });
       }
@@ -94,6 +92,46 @@ export async function registerRoutes(
       res.json({ ...challenge, completed });
     } catch (error) {
       res.status(500).json({ message: "Failed to get daily challenge" });
+    }
+  });
+
+  app.post("/api/daily-challenge/complete", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { challengeType } = req.body;
+      const validTypes = ["boss-challenge", "lab-experiment", "community-play"];
+      if (!validTypes.includes(challengeType)) {
+        return res.status(400).json({ message: "Invalid challenge type" });
+      }
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const today = new Date().toISOString().split("T")[0];
+      if (user.lastDailyChallengeDate === today) {
+        return res.json({ alreadyCompleted: true });
+      }
+
+      const challenge = await storage.getDailyChallenge(today);
+      if (!challenge || challenge.gameId !== challengeType) {
+        return res.json({ notToday: true });
+      }
+
+      const newXP = user.xp + challenge.xpReward;
+      const newCoins = user.coins + 25;
+      const newLevel = computeLevel(newXP);
+
+      await storage.updateUser(user.id, {
+        xp: newXP,
+        coins: newCoins,
+        level: newLevel,
+        dailyChallengesCompleted: user.dailyChallengesCompleted + 1,
+        lastDailyChallengeDate: today,
+      });
+
+      res.json({ completed: true, xpEarned: challenge.xpReward, coinsEarned: 25 });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to complete daily challenge" });
     }
   });
 

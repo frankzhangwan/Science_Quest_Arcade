@@ -27,9 +27,19 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
     queryKey: ["/api/daily-challenge"],
   });
 
+  const specialChallenges: Record<string, { name: string; link: string }> = {
+    "boss-challenge": { name: "Boss Practice", link: "/bosses" },
+    "lab-experiment": { name: "Lab Day", link: "/lab" },
+    "community-play": { name: "Community Explorer", link: "/community" },
+  };
+
+  const isSpecialChallenge = dailyChallenge && specialChallenges[dailyChallenge.gameId];
   const dailyChallengeGame = dailyChallenge
     ? GAME_MODES.find((g) => g.id === dailyChallenge.gameId) || GAME_MODES[0]
     : GAME_MODES[(Math.floor(Date.now() / 86400000) + 3) % 10];
+  const challengeLink = isSpecialChallenge
+    ? specialChallenges[dailyChallenge!.gameId].link
+    : `/arcade?game=${dailyChallengeGame.id}`;
 
   return (
     <div className="min-h-screen">
@@ -78,8 +88,8 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
             </h1>
 
             <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-8 font-medium">
-              Where science feels like an arcade game! Play 10+ epic game modes,
-              battle bosses, run experiments, and earn awesome badges.
+              Where science feels like an arcade game! Play 10+ epic game modes
+              plus 3 secret ones, battle 6 bosses, run experiments, and earn 36+ badges.
             </p>
 
             <div className="flex flex-wrap justify-center gap-3">
@@ -105,10 +115,10 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
             className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-12 max-w-3xl mx-auto"
           >
             {[
-              { icon: Gamepad2, label: "Game Modes", value: "13", color: "text-purple-500 dark:text-purple-400" },
-              { icon: Swords, label: "Boss Battles", value: "3", color: "text-red-500 dark:text-red-400" },
+              { icon: Gamepad2, label: "Game Modes", value: "13+", color: "text-purple-500 dark:text-purple-400" },
+              { icon: Swords, label: "Boss Battles", value: "6", color: "text-red-500 dark:text-red-400" },
               { icon: FlaskConical, label: "Experiments", value: "6", color: "text-blue-500 dark:text-blue-400" },
-              { icon: Trophy, label: "Badges", value: "17", color: "text-yellow-500 dark:text-yellow-400" },
+              { icon: Trophy, label: "Badges", value: "36+", color: "text-yellow-500 dark:text-yellow-400" },
             ].map((stat) => (
               <Card key={stat.label} className="p-4 text-center border-border">
                 <stat.icon className={`w-7 h-7 mx-auto mb-1.5 ${stat.color}`} />
@@ -170,7 +180,7 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
                     </div>
                     <div>
                       <p className="text-xs font-bold text-yellow-600 dark:text-yellow-400 uppercase tracking-wider">Daily Challenge</p>
-                      <h3 className="font-bold text-lg">{dailyChallenge?.title || dailyChallengeGame.name}</h3>
+                      <h3 className="font-bold text-lg">{dailyChallenge?.title || (isSpecialChallenge ? specialChallenges[dailyChallenge!.gameId].name : dailyChallengeGame.name)}</h3>
                     </div>
                   </div>
                   <p className="text-sm text-muted-foreground mb-4">
@@ -187,7 +197,7 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
                       </span>
                     </div>
                   </div>
-                  <Link href={`/arcade?game=${dailyChallengeGame.id}`}>
+                  <Link href={challengeLink}>
                     {dailyChallenge?.completed ? (
                       <Button variant="secondary" className="gap-2 font-bold w-full" data-testid="button-daily-challenge-completed" disabled>
                         <CheckCircle className="w-4 h-4 text-green-500" /> Completed Today!
@@ -286,8 +296,8 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
           <Sparkles className="w-10 h-10 text-purple-500 mx-auto mb-3" />
           <h2 className="text-2xl font-black mb-2">Ready to become a Science Legend?</h2>
           <p className="text-muted-foreground font-medium max-w-lg mx-auto mb-6">
-            Blast through 13 game modes, defeat epic bosses, run crazy experiments,
-            and collect all 17 badges. Your science adventure starts NOW!
+            Blast through 10+ game modes plus 3 secret unlockable ones, defeat 6 epic bosses,
+            run crazy experiments, and collect 36+ badges. Your science adventure starts NOW!
           </p>
           <Link href="/arcade">
             <Button size="lg" className="text-base font-bold gap-2 px-10" data-testid="button-start-adventure">

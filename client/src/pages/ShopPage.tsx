@@ -6,7 +6,7 @@ import {
   ShoppingBag, Coins, Star, Sparkles, Crown, Check, Loader2,
   Palette, Zap, Shield, Trophy, Wand2, Flame, Bird, Bot,
   Swords, TreePine, Diamond, Compass, Lock, Atom, Rocket,
-  Circle, Dna, Rainbow
+  Circle, Dna, Rainbow, Gem
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -36,7 +36,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 const CATEGORY_ICONS: Record<string, any> = {
   All: ShoppingBag, avatar: Bot, decoration: Sparkles, follower: Rocket,
-  badge_style: Star, theme: Palette, powerup: Zap, title: Crown, upgrade: Diamond,
+  badge_style: Star, theme: Palette, powerup: Zap, title: Crown, upgrade: Gem,
 };
 
 const GEM_UPGRADES = [
@@ -125,7 +125,7 @@ export default function ShopPage() {
             <Coins className="w-5 h-5 text-yellow-500" /> {userCoins.toLocaleString()} Coins
           </Badge>
           <Badge variant="secondary" className="text-lg font-bold px-4 py-2 gap-2 bg-purple-500/10 border-purple-500/30">
-            <Diamond className="w-5 h-5 text-purple-400" /> {userGems.toLocaleString()} Gems
+            <Gem className="w-5 h-5 text-purple-400" /> {userGems.toLocaleString()} Gems
           </Badge>
           <Badge variant="outline" className="text-sm font-bold px-3 py-2 gap-1.5">
             <Star className="w-4 h-4 text-purple-500" /> Lv.{userLevel}
@@ -251,7 +251,7 @@ export default function ShopPage() {
       {showUpgrades && (
         <div className="mt-8">
           <h2 className="text-2xl font-black flex items-center gap-2 mb-4">
-            <Diamond className="w-6 h-6 text-purple-400" /> Gem Upgrades
+            <Gem className="w-6 h-6 text-purple-400" /> Gem Upgrades
           </h2>
           <p className="text-sm text-muted-foreground mb-4 font-medium">
             Spend gems earned from boosting community packs on powerful upgrades!
@@ -288,7 +288,7 @@ export default function ShopPage() {
 
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1 font-bold text-purple-500">
-                        <Diamond className="w-4 h-4" /> {upgrade.price}
+                        <Gem className="w-4 h-4" /> {upgrade.price}
                       </span>
 
                       {owned ? (

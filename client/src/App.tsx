@@ -1,4 +1,5 @@
-import { Switch, Route } from "wouter";
+import { useEffect } from "react";
+import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -21,6 +22,14 @@ import CommunityPage from "@/pages/CommunityPage";
 import { useLocalProgress } from "@/lib/useLocalProgress";
 import { useAuth } from "@/hooks/use-auth";
 
+function ScrollToTop() {
+  const [location] = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location]);
+  return null;
+}
+
 function Router() {
   const { user } = useAuth();
   const {
@@ -42,6 +51,7 @@ function Router() {
 
   return (
     <>
+      <ScrollToTop />
       <Navbar isMuted={progress.isMuted} onToggleMute={toggleMute} />
       <Switch>
         <Route path="/">

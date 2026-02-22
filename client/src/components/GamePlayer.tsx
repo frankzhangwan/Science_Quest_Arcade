@@ -191,6 +191,12 @@ function RunnerGame({ onScore, onEnd, score }: MiniGameProps) {
       if (!g.alive) return;
 
       g.frame++;
+
+      if (g.frame % 60 === 0) {
+        g.localScore += 5;
+        onScore(5);
+      }
+
       g.playerVY += g.gravity;
       g.playerY += g.playerVY;
 

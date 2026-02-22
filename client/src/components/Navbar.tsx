@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Home, Gamepad2, FlaskConical, Swords, User, BookOpen, ShieldCheck,
-  Volume2, VolumeX, Menu, X, LogOut, Users, ShoppingBag, Trophy, Coins, Globe, Sparkles
+  Volume2, VolumeX, Menu, X, LogOut, Users, ShoppingBag, Trophy, Coins, Globe, Gem
 } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
@@ -79,7 +79,7 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
                   <Coins className="w-3.5 h-3.5 text-yellow-500" /> {userCoins.toLocaleString()}
                 </Badge>
                 <Badge variant="secondary" className="font-bold text-xs gap-1 px-2 py-1" data-testid="text-gems">
-                  <Sparkles className="w-3.5 h-3.5 text-purple-400" /> {userGems.toLocaleString()}
+                  <Gem className="w-3.5 h-3.5 text-purple-400" /> {userGems.toLocaleString()}
                 </Badge>
               </div>
             )}

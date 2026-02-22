@@ -300,6 +300,7 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
         desc += ` New badge earned: ${data.rewards.badgesEarned.join(", ")}!`;
       }
       toast({ title: "Experiment Complete!", description: desc });
+      apiRequest("POST", "/api/daily-challenge/complete", { challengeType: "lab-experiment" }).catch(() => {});
     } catch {
       onAddXP(25);
     }

@@ -557,6 +557,7 @@ function PlayCommunityPack({ pack, onBack, onFinish }: { pack: PackWithQuestions
     try {
       await apiRequest("POST", `/api/community/packs/${pack.id}/play`, {});
       toast({ title: "+25 XP!", description: "Thanks for playing a community pack!" });
+      apiRequest("POST", "/api/daily-challenge/complete", { challengeType: "community-play" }).catch(() => {});
     } catch {}
     onFinish();
   };
