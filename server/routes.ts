@@ -726,6 +726,172 @@ export async function registerRoutes(
     }
   });
 
+  function generateInviteCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "";
+    for (let i = 0; i < 8; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code;
+  }
+
+  app.get("/api/teams", async (_req, res) => {
+    try {
+      const allTeams = await storage.getAllTeams();
+      res.json(allTeams);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get teams" });
+    }
+  });
+
+  app.get("/api/teams/:id", async (req, res) => {
+    try {
+      const team = await storage.getTeam(Number(req.params.id));
+      if (!team) return res.status(404).json({ message: "Team not found" });
+      const members = await storage.getTeamMembers(team.id);
+      const safeMembers = members.map(({ password, ...u }) => u);
+      res.json({ team, members: safeMembers });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get team" });
+    }
+  });
+
+  app.get("/api/teams/invite/:code", async (req, res) => {
+    try {
+      const team = await storage.getTeamByInviteCode(req.params.code);
+      if (!team) return res.status(404).json({ message: "Invalid invite code" });
+      const members = await storage.getTeamMembers(team.id);
+      const safeMembers = members.map(({ password, ...u }) => u);
+      res.json({ team, members: safeMembers });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to look up invite" });
+    }
+  });
+
+  app.post("/api/teams", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { name } = req.body;
+      if (!name || name.length < 2 || name.length > 24) return res.status(400).json({ message: "Team name must be 2-24 characters" });
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      if (user.teamId) return res.status(400).json({ message: "You're already on a team! Leave first." });
+
+      const inviteCode = generateInviteCode();
+      const team = await storage.createTeam({
+        name,
+        inviteCode,
+        leaderId: user.id,
+        leaderName: user.username,
+        memberCount: 1,
+        totalXP: user.xp,
+        totalCoins: user.coins,
+        totalBadges: (user.badges || []).length,
+        createdAt: new Date().toISOString(),
+      });
+
+      await storage.updateUser(user.id, { teamId: team.id } as any);
+      res.json(team);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create team" });
+    }
+  });
+
+  app.post("/api/teams/join/:code", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      if (user.teamId) return res.status(400).json({ message: "You're already on a team! Leave first." });
+
+      const team = await storage.getTeamByInviteCode(req.params.code);
+      if (!team) return res.status(404).json({ message: "Invalid invite code" });
+      if (team.memberCount >= 5) return res.status(400).json({ message: "This team is full! (max 5 members)" });
+
+      await storage.updateUser(user.id, { teamId: team.id } as any);
+      await storage.updateTeam(team.id, {
+        memberCount: team.memberCount + 1,
+        totalXP: team.totalXP + user.xp,
+        totalCoins: team.totalCoins + user.coins,
+        totalBadges: team.totalBadges + (user.badges || []).length,
+      } as any);
+
+      const updated = await storage.getTeam(team.id);
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to join team" });
+    }
+  });
+
+  app.post("/api/teams/:id/leave", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const teamId = Number(req.params.id);
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      if (user.teamId !== teamId) return res.status(400).json({ message: "You're not on this team" });
+
+      const team = await storage.getTeam(teamId);
+      if (!team) return res.status(404).json({ message: "Team not found" });
+
+      await storage.updateUser(user.id, { teamId: null } as any);
+
+      if (team.memberCount <= 1) {
+        await storage.deleteTeam(teamId);
+        return res.json({ message: "You left and the team was disbanded (no members left)" });
+      }
+
+      const newUpdates: any = {
+        memberCount: team.memberCount - 1,
+        totalXP: Math.max(0, team.totalXP - user.xp),
+        totalCoins: Math.max(0, team.totalCoins - user.coins),
+        totalBadges: Math.max(0, team.totalBadges - (user.badges || []).length),
+      };
+
+      if (team.leaderId === user.id) {
+        const members = await storage.getTeamMembers(teamId);
+        const remaining = members.filter(m => m.id !== user.id);
+        if (remaining.length > 0) {
+          newUpdates.leaderId = remaining[0].id;
+          newUpdates.leaderName = remaining[0].username;
+        }
+      }
+
+      await storage.updateTeam(teamId, newUpdates);
+      res.json({ message: "You left the team" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to leave team" });
+    }
+  });
+
+  app.post("/api/teams/:id/kick", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const teamId = Number(req.params.id);
+      const { userId } = req.body;
+      const requester = await storage.getUser(req.user!.id);
+      if (!requester) return res.status(404).json({ message: "User not found" });
+
+      const team = await storage.getTeam(teamId);
+      if (!team) return res.status(404).json({ message: "Team not found" });
+      if (team.leaderId !== requester.id) return res.status(403).json({ message: "Only the team leader can kick members" });
+
+      const target = await storage.getUser(userId);
+      if (!target || target.teamId !== teamId) return res.status(400).json({ message: "User is not on this team" });
+
+      await storage.updateUser(userId, { teamId: null } as any);
+      await storage.updateTeam(teamId, {
+        memberCount: Math.max(1, team.memberCount - 1),
+        totalXP: Math.max(0, team.totalXP - target.xp),
+        totalCoins: Math.max(0, team.totalCoins - target.coins),
+        totalBadges: Math.max(0, team.totalBadges - (target.badges || []).length),
+      } as any);
+
+      res.json({ message: `${target.username} was kicked from the team` });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to kick member" });
+    }
+  });
+
   const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
 
   wss.on("connection", (ws, req) => {

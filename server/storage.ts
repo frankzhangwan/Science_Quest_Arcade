@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, type NewsPost, type InsertNewsPost, type NewsComment, type InsertNewsComment, type NewsReaction, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans, newsPosts, newsComments, newsReactions } from "@shared/schema";
+import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, type Team, type InsertTeam, type NewsPost, type InsertNewsPost, type NewsComment, type InsertNewsComment, type NewsReaction, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans, teams, newsPosts, newsComments, newsReactions } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq, desc, and, sql } from "drizzle-orm";
 import pg from "pg";
@@ -63,6 +63,13 @@ export interface IStorage {
   getNewsReactions(postId: number): Promise<NewsReaction[]>;
   toggleNewsReaction(postId: number, userId: number, emoji: string): Promise<boolean>;
   getRecentCommentCount(userId: number, sinceMs: number): Promise<number>;
+  getTeam(id: number): Promise<Team | undefined>;
+  getTeamByInviteCode(code: string): Promise<Team | undefined>;
+  getAllTeams(): Promise<Team[]>;
+  createTeam(team: InsertTeam): Promise<Team>;
+  updateTeam(id: number, updates: Partial<InsertTeam>): Promise<Team | undefined>;
+  deleteTeam(id: number): Promise<boolean>;
+  getTeamMembers(teamId: number): Promise<User[]>;
   sessionStore: session.Store;
 }
 
@@ -341,6 +348,40 @@ export class DatabaseStorage implements IStorage {
     const result = await db.select({ count: sql<number>`count(*)` }).from(newsComments)
       .where(and(eq(newsComments.userId, userId), sql`${newsComments.createdAt} > ${sinceDate}`));
     return Number(result[0]?.count || 0);
+  }
+
+  async getTeam(id: number): Promise<Team | undefined> {
+    const [team] = await db.select().from(teams).where(eq(teams.id, id));
+    return team;
+  }
+
+  async getTeamByInviteCode(code: string): Promise<Team | undefined> {
+    const [team] = await db.select().from(teams).where(eq(teams.inviteCode, code));
+    return team;
+  }
+
+  async getAllTeams(): Promise<Team[]> {
+    return db.select().from(teams).orderBy(desc(teams.totalXP));
+  }
+
+  async createTeam(team: InsertTeam): Promise<Team> {
+    const [created] = await db.insert(teams).values(team).returning();
+    return created;
+  }
+
+  async updateTeam(id: number, updates: Partial<InsertTeam>): Promise<Team | undefined> {
+    const [updated] = await db.update(teams).set(updates).where(eq(teams.id, id)).returning();
+    return updated;
+  }
+
+  async deleteTeam(id: number): Promise<boolean> {
+    await db.update(users).set({ teamId: null } as any).where(eq(users.teamId, id));
+    const result = await db.delete(teams).where(eq(teams.id, id));
+    return (result as any).rowCount > 0;
+  }
+
+  async getTeamMembers(teamId: number): Promise<User[]> {
+    return db.select().from(users).where(eq(users.teamId, teamId)).orderBy(desc(users.xp));
   }
 }
 

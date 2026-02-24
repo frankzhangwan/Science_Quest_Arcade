@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
   Home, Gamepad2, FlaskConical, Swords, User, BookOpen, ShieldCheck,
-  Volume2, VolumeX, Menu, X, LogOut, Users, ShoppingBag, Trophy, Coins, Globe, Gem,
+  Volume2, VolumeX, Menu, X, LogOut, Users, UsersRound, ShoppingBag, Trophy, Coins, Globe, Gem,
   MessageCircle, Shield, Award, Sun, Moon, Settings, ChevronLeft, ChevronRight, Newspaper,
   Zap, Rocket, Bot, Sparkles, Wand2, Flame, Bird, Diamond, Star,
   type LucideIcon
@@ -24,6 +24,7 @@ const NAV_ITEMS = [
   { path: "/clans", label: "Clans", icon: Shield },
   { path: "/badges", label: "Badges", icon: Award },
   { path: "/news", label: "News", icon: Newspaper },
+  { path: "/teams", label: "Teams", icon: UsersRound },
   { path: "/feedback", label: "Feedback", icon: MessageCircle },
   { path: "/settings", label: "Settings", icon: Settings },
 ];
