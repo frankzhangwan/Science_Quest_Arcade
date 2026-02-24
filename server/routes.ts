@@ -61,6 +61,60 @@ export async function registerRoutes(
         console.log(`Set ${ULTRA_ADMIN} as ultra admin`);
       }
     } catch (e) {}
+
+    try {
+      const existing = await storage.getShopItems();
+      if (existing.length === 0) {
+        const { db } = await import("./storage");
+        const { shopItems } = await import("@shared/schema");
+        const items = [
+          { id: "avatar-robot", name: "Robot", description: "A cool science robot avatar", category: "avatar", price: 100, icon: "Bot", rarity: "common", requiredLevel: 1 },
+          { id: "avatar-alien", name: "Alien Explorer", description: "An alien scientist avatar", category: "avatar", price: 200, icon: "Sparkles", rarity: "uncommon", requiredLevel: 3 },
+          { id: "avatar-ninja", name: "Ninja Scientist", description: "A stealthy science ninja", category: "avatar", price: 300, icon: "Swords", rarity: "uncommon", requiredLevel: 5 },
+          { id: "avatar-wizard", name: "Science Wizard", description: "A magical science wizard", category: "avatar", price: 500, icon: "Wand2", rarity: "rare", requiredLevel: 7 },
+          { id: "avatar-dragon", name: "Lab Dragon", description: "A fire-breathing lab dragon", category: "avatar", price: 800, icon: "Flame", rarity: "rare", requiredLevel: 9 },
+          { id: "avatar-phoenix", name: "Phoenix", description: "Rise from the ashes", category: "avatar", price: 1200, icon: "Bird", rarity: "epic", requiredLevel: 11 },
+          { id: "avatar-crystal", name: "Crystal Guardian", description: "Crystalline science guardian", category: "avatar", price: 1500, icon: "Diamond", rarity: "epic", requiredLevel: 13 },
+          { id: "avatar-galaxy", name: "Galaxy Explorer", description: "Explorer of the cosmos", category: "avatar", price: 2000, icon: "Star", rarity: "legendary", requiredLevel: 15 },
+          { id: "badge-glow", name: "Glowing Badges", description: "Your badges glow with a soft light effect", category: "badge_style", price: 150, icon: "Star", rarity: "common", requiredLevel: 1 },
+          { id: "badge-sparkle", name: "Sparkle Badges", description: "Badges have a sparkle animation", category: "badge_style", price: 350, icon: "Sparkles", rarity: "uncommon", requiredLevel: 3 },
+          { id: "badge-flame", name: "Flame Badges", description: "Badges burn with animated flames", category: "badge_style", price: 600, icon: "Flame", rarity: "rare", requiredLevel: 7 },
+          { id: "badge-rainbow", name: "Rainbow Badges", description: "Badges cycle through rainbow colors", category: "badge_style", price: 1000, icon: "Palette", rarity: "epic", requiredLevel: 10 },
+          { id: "badge-crystal", name: "Crystal Badges", description: "Badges have a crystalline shimmer effect", category: "badge_style", price: 1500, icon: "Diamond", rarity: "epic", requiredLevel: 13 },
+          { id: "badge-legendary", name: "Legendary Frame", description: "Golden animated frame around all your badges", category: "badge_style", price: 2500, icon: "Crown", rarity: "legendary", requiredLevel: 16 },
+          { id: "deco-stars", name: "Floating Stars", description: "Sparkly stars float around your screen while playing", category: "decoration", price: 200, icon: "Sparkles", rarity: "common", requiredLevel: 1 },
+          { id: "deco-bubbles", name: "Science Bubbles", description: "Colorful bubbles drift across your game screen", category: "decoration", price: 300, icon: "Circle", rarity: "uncommon", requiredLevel: 3 },
+          { id: "deco-lightning", name: "Electric Sparks", description: "Crackling electric sparks zap around the edges", category: "decoration", price: 500, icon: "Zap", rarity: "rare", requiredLevel: 5 },
+          { id: "deco-fireworks", name: "Fireworks Show", description: "Mini fireworks pop when you score points", category: "decoration", price: 800, icon: "Flame", rarity: "rare", requiredLevel: 8 },
+          { id: "deco-aurora", name: "Aurora Borealis", description: "Beautiful northern lights shimmer behind your game", category: "decoration", price: 1200, icon: "Rainbow", rarity: "epic", requiredLevel: 12 },
+          { id: "deco-galaxy", name: "Galaxy Swirl", description: "A swirling galaxy spins in the background", category: "decoration", price: 2000, icon: "Star", rarity: "legendary", requiredLevel: 15 },
+          { id: "follower-atom", name: "Atom Follower", description: "A tiny atom orbits your mouse cursor", category: "follower", price: 250, icon: "Atom", rarity: "common", requiredLevel: 1 },
+          { id: "follower-rocket", name: "Rocket Trail", description: "A mini rocket follows your mouse with a flame trail", category: "follower", price: 400, icon: "Rocket", rarity: "uncommon", requiredLevel: 4 },
+          { id: "follower-sparkle", name: "Sparkle Trail", description: "Your cursor leaves a trail of sparkles", category: "follower", price: 600, icon: "Sparkles", rarity: "rare", requiredLevel: 6 },
+          { id: "follower-comet", name: "Comet Tail", description: "A glowing comet chases your cursor across the screen", category: "follower", price: 900, icon: "Star", rarity: "rare", requiredLevel: 9 },
+          { id: "follower-dna", name: "DNA Helix", description: "A spinning DNA strand follows your mouse", category: "follower", price: 1300, icon: "Dna", rarity: "epic", requiredLevel: 11 },
+          { id: "follower-lightning", name: "Lightning Bolt", description: "Bolts of lightning connect to your cursor", category: "follower", price: 1800, icon: "Zap", rarity: "legendary", requiredLevel: 14 },
+          { id: "powerup-2x-xp", name: "2x XP Boost", description: "Double XP for your next 3 games", category: "powerup", price: 150, icon: "Zap", rarity: "common", requiredLevel: 1 },
+          { id: "powerup-2x-coins", name: "2x Coin Boost", description: "Double coins for your next 3 games", category: "powerup", price: 150, icon: "Coins", rarity: "common", requiredLevel: 1 },
+          { id: "powerup-shield", name: "Extra Life Shield", description: "Get an extra life in games", category: "powerup", price: 200, icon: "Shield", rarity: "uncommon", requiredLevel: 1 },
+          { id: "theme-forest", name: "Forest Theme", description: "Natural green forest colors", category: "theme", price: 300, icon: "TreePine", rarity: "uncommon", requiredLevel: 1 },
+          { id: "theme-ocean", name: "Ocean Theme", description: "Cool blue ocean color scheme", category: "theme", price: 300, icon: "Waves", rarity: "uncommon", requiredLevel: 1 },
+          { id: "theme-fire", name: "Fire Theme", description: "Hot red and orange fire colors", category: "theme", price: 500, icon: "Flame", rarity: "rare", requiredLevel: 5 },
+          { id: "theme-galaxy", name: "Galaxy Theme", description: "Deep space purple and blue", category: "theme", price: 800, icon: "Star", rarity: "rare", requiredLevel: 8 },
+          { id: "theme-rainbow", name: "Rainbow Theme", description: "All the colors of the rainbow", category: "theme", price: 1000, icon: "Sparkles", rarity: "epic", requiredLevel: 10 },
+          { id: "theme-gold", name: "Golden Theme", description: "Luxurious gold and amber", category: "theme", price: 1500, icon: "Crown", rarity: "legendary", requiredLevel: 14 },
+          { id: "title-explorer", name: "Explorer Title", description: "Show off your explorer status", category: "title", price: 250, icon: "Compass", rarity: "uncommon", requiredLevel: 1 },
+          { id: "title-champion", name: "Champion Title", description: "The champion has arrived", category: "title", price: 500, icon: "Trophy", rarity: "rare", requiredLevel: 6 },
+          { id: "title-legend", name: "Legend Title", description: "A true science legend", category: "title", price: 1000, icon: "Crown", rarity: "epic", requiredLevel: 10 },
+        ];
+        for (const item of items) {
+          await db.insert(shopItems).values(item).onConflictDoNothing();
+        }
+        console.log(`Seeded ${items.length} shop items`);
+      }
+    } catch (e) {
+      console.error("Failed to seed shop items:", e);
+    }
   })();
 
   app.get("/api/daily-challenge", async (req, res) => {
