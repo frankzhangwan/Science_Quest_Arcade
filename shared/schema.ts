@@ -30,6 +30,7 @@ export const users = pgTable("users", {
   banned: boolean("banned").notNull().default(false),
   strikes: integer("strikes").notNull().default(0),
   clanId: integer("clan_id"),
+  teamId: integer("team_id"),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
@@ -56,6 +57,23 @@ export const clans = pgTable("clans", {
 export const insertClanSchema = createInsertSchema(clans).omit({ id: true });
 export type InsertClan = z.infer<typeof insertClanSchema>;
 export type Clan = typeof clans.$inferSelect;
+
+export const teams = pgTable("teams", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  inviteCode: text("invite_code").notNull().unique(),
+  leaderId: integer("leader_id").notNull(),
+  leaderName: text("leader_name").notNull(),
+  memberCount: integer("member_count").notNull().default(1),
+  totalXP: integer("total_xp").notNull().default(0),
+  totalCoins: integer("total_coins").notNull().default(0),
+  totalBadges: integer("total_badges").notNull().default(0),
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertTeamSchema = createInsertSchema(teams).omit({ id: true });
+export type InsertTeam = z.infer<typeof insertTeamSchema>;
+export type Team = typeof teams.$inferSelect;
 
 export const shopItems = pgTable("shop_items", {
   id: text("id").primaryKey(),
