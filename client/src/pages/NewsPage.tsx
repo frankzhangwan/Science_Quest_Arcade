@@ -238,7 +238,7 @@ export default function NewsPage() {
                         <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => startEdit(post)} data-testid={`button-edit-${post.id}`}>
                           <Edit className="w-3.5 h-3.5" />
                         </Button>
-                        <Button size="icon" variant="ghost" className="h-8 w-8 text-red-500" onClick={() => deleteMutation.mutate(post.id)} data-testid={`button-delete-${post.id}`}>
+                        <Button size="icon" variant="ghost" className="h-8 w-8 text-red-500" disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate(post.id)} data-testid={`button-delete-${post.id}`}>
                           <Trash2 className="w-3.5 h-3.5" />
                         </Button>
                       </div>
