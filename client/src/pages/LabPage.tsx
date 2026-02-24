@@ -425,11 +425,15 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
 
   const regularExperiments = LAB_EXPERIMENTS.filter(e => !e.isSecret);
 
+  const rebirthLevel = user?.rebirthLevel || 0;
+
   const isSecretLocked = (exp: LabExperiment) => {
     if (!exp.isSecret) return false;
+    if (exp.requiredRebirth && rebirthLevel < exp.requiredRebirth) return true;
     if (exp.id === "magnetic-fields") return completedExperiments.length < 6;
     if (exp.id === "crystal-growth") return !(user?.badges || []).includes("lab-rat");
     if (exp.id === "electric-circuits") return (user?.level || 1) < 10;
+    if (exp.id === "gravity-well") return true;
     return true;
   };
 
@@ -504,6 +508,11 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
                     <span className="text-xs font-bold text-muted-foreground text-center px-4">
                       {exp.unlockRequirement}
                     </span>
+                    {exp.requiredRebirth && rebirthLevel < exp.requiredRebirth && (
+                      <Badge variant="outline" className="text-[10px] font-semibold">
+                        Rebirth {rebirthLevel}/{exp.requiredRebirth}
+                      </Badge>
+                    )}
                   </div>
                 )}
                 <div className="flex items-center gap-3 mb-3">

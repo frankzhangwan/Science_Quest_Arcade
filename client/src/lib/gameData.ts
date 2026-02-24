@@ -748,7 +748,8 @@ export const LAB_EXPERIMENTS: LabExperiment[] = [
     icon: "Compass",
     color: "hsl(0, 80%, 55%)",
     isSecret: true,
-    unlockRequirement: "Complete all 6 regular experiments",
+    requiredRebirth: 1,
+    unlockRequirement: "Complete all 6 regular experiments + Rebirth 1",
   },
   {
     id: "crystal-growth",
@@ -764,7 +765,8 @@ export const LAB_EXPERIMENTS: LabExperiment[] = [
     icon: "Diamond",
     color: "hsl(280, 80%, 55%)",
     isSecret: true,
-    unlockRequirement: "Earn the Lab Rat badge",
+    requiredRebirth: 2,
+    unlockRequirement: "Earn the Lab Rat badge + Rebirth 2",
   },
   {
     id: "electric-circuits",
@@ -780,7 +782,8 @@ export const LAB_EXPERIMENTS: LabExperiment[] = [
     icon: "Zap",
     color: "hsl(45, 90%, 50%)",
     isSecret: true,
-    unlockRequirement: "Reach Level 10",
+    requiredRebirth: 3,
+    unlockRequirement: "Reach Level 10 + Rebirth 3",
   },
   {
     id: "rocket-thrust",
@@ -838,7 +841,8 @@ export const LAB_EXPERIMENTS: LabExperiment[] = [
     icon: "Orbit",
     color: "hsl(260, 80%, 50%)",
     isSecret: true,
-    unlockRequirement: "Defeat The Nebula Queen boss",
+    requiredRebirth: 4,
+    unlockRequirement: "Defeat The Nebula Queen + Rebirth 4",
   },
 ];
 

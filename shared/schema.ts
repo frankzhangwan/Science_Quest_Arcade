@@ -170,6 +170,7 @@ export interface LabExperiment {
   icon: string;
   color: string;
   isSecret?: boolean;
+  requiredRebirth?: number;
   unlockRequirement?: string;
 }
 
