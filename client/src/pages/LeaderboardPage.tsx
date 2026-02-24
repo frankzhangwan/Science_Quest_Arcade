@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import {
   Trophy, Star, Medal, Crown, Loader2, Gamepad2, Flame,
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2,
-  Bird, Diamond, User, Gem, Coins, Award, Shield, Users
+  Bird, Diamond, User, Gem, Coins, Award, Shield, Users, UsersRound
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
@@ -41,6 +41,18 @@ interface ClanData {
   totalBadges: number;
 }
 
+interface TeamData {
+  id: number;
+  name: string;
+  inviteCode: string;
+  leaderId: number;
+  leaderName: string;
+  memberCount: number;
+  totalXP: number;
+  totalCoins: number;
+  totalBadges: number;
+}
+
 const AVATAR_ICONS: Record<string, { icon: LucideIcon; gradient: string }> = {
   "astronaut": { icon: Rocket, gradient: "from-blue-500 to-indigo-600" },
   "scientist": { icon: FlaskConical, gradient: "from-green-500 to-emerald-600" },
@@ -66,7 +78,7 @@ const PODIUM_COLORS = [
 ];
 
 type SortKey = "xp" | "coins" | "gems" | "badges" | "inventory";
-type Tab = "individual" | "team";
+type Tab = "individual" | "clans" | "teams";
 
 const SORT_OPTIONS: { key: SortKey; label: string; icon: LucideIcon }[] = [
   { key: "xp", label: "XP", icon: Star },
@@ -76,10 +88,17 @@ const SORT_OPTIONS: { key: SortKey; label: string; icon: LucideIcon }[] = [
   { key: "inventory", label: "Items", icon: Diamond },
 ];
 
-const TEAM_SORT_OPTIONS: { key: string; label: string; icon: LucideIcon }[] = [
+const CLAN_SORT_OPTIONS: { key: string; label: string; icon: LucideIcon }[] = [
   { key: "totalXP", label: "XP", icon: Star },
   { key: "totalCoins", label: "Coins", icon: Coins },
   { key: "totalGems", label: "Gems", icon: Gem },
+  { key: "totalBadges", label: "Badges", icon: Award },
+  { key: "memberCount", label: "Members", icon: Users },
+];
+
+const TEAM_SORT_OPTIONS: { key: string; label: string; icon: LucideIcon }[] = [
+  { key: "totalXP", label: "XP", icon: Star },
+  { key: "totalCoins", label: "Coins", icon: Coins },
   { key: "totalBadges", label: "Badges", icon: Award },
   { key: "memberCount", label: "Members", icon: Users },
 ];
@@ -94,6 +113,7 @@ export default function LeaderboardPage() {
   const { user } = useAuth();
   const [tab, setTab] = useState<Tab>("individual");
   const [sortKey, setSortKey] = useState<SortKey>("xp");
+  const [clanSortKey, setClanSortKey] = useState("totalXP");
   const [teamSortKey, setTeamSortKey] = useState("totalXP");
 
   const { data: leaders = [], isLoading } = useQuery<LeaderboardUser[]>({
@@ -104,13 +124,19 @@ export default function LeaderboardPage() {
     queryKey: ["/api/clans"],
   });
 
+  const { data: teamsData = [], isLoading: teamsLoading } = useQuery<TeamData[]>({
+    queryKey: ["/api/teams"],
+  });
+
   const sortedLeaders = [...leaders].sort((a, b) => getSortValue(b, sortKey) - getSortValue(a, sortKey));
-  const sortedClans = [...clansData].sort((a, b) => ((b as any)[teamSortKey] || 0) - ((a as any)[teamSortKey] || 0));
+  const sortedClans = [...clansData].sort((a, b) => ((b as any)[clanSortKey] || 0) - ((a as any)[clanSortKey] || 0));
+  const sortedTeams = [...teamsData].sort((a, b) => ((b as any)[teamSortKey] || 0) - ((a as any)[teamSortKey] || 0));
 
   const myRank = user ? sortedLeaders.findIndex((l) => l.id === user.id) + 1 : 0;
   const myClanRank = user?.clanId ? sortedClans.findIndex(c => c.id === (user as any).clanId) + 1 : 0;
+  const myTeamRank = (user as any)?.teamId ? sortedTeams.findIndex(t => t.id === (user as any).teamId) + 1 : 0;
 
-  const loading = tab === "individual" ? isLoading : clansLoading;
+  const loading = tab === "individual" ? isLoading : tab === "clans" ? clansLoading : teamsLoading;
 
   return (
     <div className="min-h-screen max-w-4xl mx-auto px-4 py-8">
@@ -129,12 +155,20 @@ export default function LeaderboardPage() {
           <User className="w-4 h-4" /> Individual
         </Button>
         <Button
-          variant={tab === "team" ? "default" : "outline"}
-          onClick={() => setTab("team")}
+          variant={tab === "clans" ? "default" : "outline"}
+          onClick={() => setTab("clans")}
           className="gap-2 font-bold"
-          data-testid="tab-team"
+          data-testid="tab-clans"
         >
-          <Shield className="w-4 h-4" /> Teams
+          <Shield className="w-4 h-4" /> Clans
+        </Button>
+        <Button
+          variant={tab === "teams" ? "default" : "outline"}
+          onClick={() => setTab("teams")}
+          className="gap-2 font-bold"
+          data-testid="tab-teams"
+        >
+          <UsersRound className="w-4 h-4" /> Teams
         </Button>
       </div>
 
@@ -158,7 +192,27 @@ export default function LeaderboardPage() {
         </div>
       )}
 
-      {tab === "team" && (
+      {tab === "clans" && (
+        <div className="flex flex-wrap gap-1.5 mb-6">
+          {CLAN_SORT_OPTIONS.map(opt => {
+            const Icon = opt.icon;
+            return (
+              <Button
+                key={opt.key}
+                size="sm"
+                variant={clanSortKey === opt.key ? "default" : "outline"}
+                onClick={() => setClanSortKey(opt.key)}
+                className="gap-1.5 font-bold text-xs"
+                data-testid={`sort-clan-${opt.key}`}
+              >
+                <Icon className="w-3.5 h-3.5" /> {opt.label}
+              </Button>
+            );
+          })}
+        </div>
+      )}
+
+      {tab === "teams" && (
         <div className="flex flex-wrap gap-1.5 mb-6">
           {TEAM_SORT_OPTIONS.map(opt => {
             const Icon = opt.icon;
@@ -288,7 +342,7 @@ export default function LeaderboardPage() {
             </div>
           )}
         </>
-      ) : (
+      ) : tab === "clans" ? (
         <>
           {myClanRank > 0 && (
             <Card className="p-4 mb-6 bg-gradient-to-r from-purple-500/10 to-blue-500/10 border-purple-500/20">
@@ -336,7 +390,7 @@ export default function LeaderboardPage() {
                     </div>
                   </div>
                   <Badge variant="secondary" className="font-bold text-xs">
-                    {((clan as any)[teamSortKey] || 0).toLocaleString()} {TEAM_SORT_OPTIONS.find(o => o.key === teamSortKey)?.label}
+                    {((clan as any)[clanSortKey] || 0).toLocaleString()} {CLAN_SORT_OPTIONS.find(o => o.key === clanSortKey)?.label}
                   </Badge>
                 </Card>
               </motion.div>
@@ -347,7 +401,66 @@ export default function LeaderboardPage() {
             <div className="text-center py-16">
               <Shield className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
               <p className="text-muted-foreground font-medium text-lg">No clans yet!</p>
-              <p className="text-sm text-muted-foreground">Create or join a clan to compete as a team!</p>
+              <p className="text-sm text-muted-foreground">Create or join a clan to compete!</p>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          {myTeamRank > 0 && (
+            <Card className="p-4 mb-6 bg-gradient-to-r from-blue-500/10 to-cyan-500/10 border-blue-500/20">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <span className="font-black text-lg text-blue-500">#{myTeamRank}</span>
+                  <span className="font-bold">Your Team</span>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          <div className="space-y-2">
+            {sortedTeams.map((team, i) => (
+              <motion.div
+                key={team.id}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.03 }}
+              >
+                <Card className={`p-4 flex items-center gap-4 border-border ${team.id === (user as any)?.teamId ? "ring-2 ring-blue-500/30" : ""}`}
+                  data-testid={`team-row-${team.id}`}
+                >
+                  <span className={`font-black text-lg w-8 text-center ${i < 3 ? "text-yellow-500" : "text-muted-foreground"}`}>
+                    {i + 1}
+                  </span>
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center text-white shrink-0 ring-1 ring-white/10">
+                    <UsersRound className="w-5 h-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-sm truncate">{team.name}</p>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span className="flex items-center gap-0.5">
+                        <Users className="w-3 h-3" /> {team.memberCount}/5
+                      </span>
+                      <span>-</span>
+                      <span className="flex items-center gap-0.5">
+                        <Star className="w-3 h-3" /> {team.totalXP.toLocaleString()} XP
+                      </span>
+                      <span>Led by {team.leaderName}</span>
+                    </div>
+                  </div>
+                  <Badge variant="secondary" className="font-bold text-xs">
+                    {((team as any)[teamSortKey] || 0).toLocaleString()} {TEAM_SORT_OPTIONS.find(o => o.key === teamSortKey)?.label}
+                  </Badge>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+
+          {sortedTeams.length === 0 && (
+            <div className="text-center py-16">
+              <UsersRound className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+              <p className="text-muted-foreground font-medium text-lg">No teams yet!</p>
+              <p className="text-sm text-muted-foreground">Create a team and invite friends to compete!</p>
             </div>
           )}
         </>

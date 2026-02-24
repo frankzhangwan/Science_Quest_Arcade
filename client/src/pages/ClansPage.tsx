@@ -286,7 +286,11 @@ export default function ClansPage() {
           </Button>
         )}
       </div>
-      <p className="text-muted-foreground font-medium mb-6">Team up and compete together!</p>
+      <Card className="p-4 mb-6 bg-gradient-to-r from-purple-500/5 to-indigo-500/5 border-purple-500/20">
+        <p className="text-sm text-muted-foreground">
+          <span className="font-bold text-foreground">Clans</span> are large groups of players who band together under a shared name and tag. Anyone can browse and join a clan — no invite needed! Clans have no member limit and compete on the leaderboard by combining everyone's XP, coins, gems, and badges. Create your own or join an existing one!
+        </p>
+      </Card>
 
       {myClan && (
         <Card className="p-4 mb-6 bg-gradient-to-r from-purple-500/10 to-blue-500/10 border-purple-500/20 cursor-pointer hover:border-purple-500/40 transition-colors"

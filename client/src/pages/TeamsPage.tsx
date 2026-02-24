@@ -242,6 +242,12 @@ export default function TeamsPage() {
         <h1 className="text-2xl font-bold" data-testid="text-teams-title">Teams</h1>
       </div>
 
+      <Card className="p-4 mb-2 bg-gradient-to-r from-blue-500/5 to-cyan-500/5 border-blue-500/20">
+        <p className="text-sm text-muted-foreground">
+          <span className="font-bold text-foreground">Teams</span> are small squads of up to 5 friends. Teams are invite-only — share your unique invite link to let friends join. Work together as a tight-knit group and climb the team leaderboard with your combined XP and badges!
+        </p>
+      </Card>
+
       <div className="flex gap-1">
         {(["my-team", "leaderboard", "join"] as const).map((t) => (
           <Button key={t} variant={tab === t ? "default" : "ghost"} size="sm" className="text-xs font-bold capitalize" onClick={() => setTab(t)} data-testid={`button-tab-${t}`}>
