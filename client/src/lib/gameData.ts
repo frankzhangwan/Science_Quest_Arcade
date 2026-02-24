@@ -491,7 +491,6 @@ export const BOSS_BATTLES: BossBattle[] = [
     gradient: "from-purple-600 to-violet-700",
     reward: "Gravity Guardian Badge + 500 XP",
     badgeId: "gravity-guardian",
-    requiredRebirth: 1,
     mutations: [
       { name: "The Singularity", title: "Mutated Physics Boss", description: "The Gravity King collapsed into a singularity! Warped physics and twisted forces!", icon: "Orbit", gradient: "from-violet-700 to-indigo-800", phases: 4, difficulty: "Hard", reward: "Singularity Survivor Badge + 750 XP", badgeId: "singularity-survivor" },
       { name: "The Dimension Breaker", title: "Omega Physics Boss", description: "Reality itself is cracking! Only mastery of physics can seal the dimensional rift!", icon: "Orbit", gradient: "from-indigo-800 to-slate-900", phases: 5, difficulty: "Legendary", reward: "Dimension Defender Badge + 1500 XP", badgeId: "dimension-defender" },
@@ -511,7 +510,6 @@ export const BOSS_BATTLES: BossBattle[] = [
     gradient: "from-red-600 to-rose-700",
     reward: "Plague Purger Badge + 750 XP",
     badgeId: "plague-purger",
-    requiredRebirth: 2,
     mutations: [
       { name: "The Pandemic", title: "Mutated Biology Boss", description: "The virus mutated and spread worldwide! A global response is needed!", icon: "Shield", gradient: "from-rose-700 to-red-800", phases: 4, difficulty: "Extreme", reward: "Pandemic Preventer Badge + 1000 XP", badgeId: "pandemic-preventer" },
       { name: "The Extinction Event", title: "Omega Biology Boss", description: "A bio-weapon threatens all life! The final battle for the planet!", icon: "Shield", gradient: "from-red-800 to-black", phases: 5, difficulty: "Legendary", reward: "Extinction Ender Badge + 1500 XP", badgeId: "extinction-ender" },
@@ -619,7 +617,6 @@ export const BOSS_BATTLES: BossBattle[] = [
     gradient: "from-purple-600 to-pink-700",
     reward: "Star Savior Badge + 750 XP",
     badgeId: "star-savior",
-    requiredRebirth: 3,
     mutations: [
       { name: "The Supernova Empress", title: "Mutated Space Boss", description: "The Nebula Queen went supernova! Contain the explosion before it wipes out the galaxy!", icon: "Star", gradient: "from-pink-700 to-red-800", phases: 5, difficulty: "Extreme", reward: "Nova Tamer Badge + 1000 XP", badgeId: "nova-tamer" },
       { name: "The Dark Matter Sovereign", title: "Omega Space Boss", description: "She harnessed dark matter itself! The fabric of space is unraveling!", icon: "Star", gradient: "from-red-800 to-purple-950", phases: 6, difficulty: "Legendary", reward: "Cosmic Champion Badge + 1500 XP", badgeId: "cosmic-champion" },
