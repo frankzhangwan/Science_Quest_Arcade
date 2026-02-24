@@ -721,3 +721,156 @@ export function getLevelFromXP(xp: number): number {
     if (level > 100) return 100;
   }
 }
+
+export interface RebirthRequirement {
+  level: number;
+  badges: number;
+  gamesPlayed: number;
+  shopItems: number;
+  description: string;
+}
+
+export function getRebirthRequirements(rebirthLevel: number): RebirthRequirement {
+  const n = rebirthLevel;
+  return {
+    level: Math.min(10 + n * 3, 100),
+    badges: Math.min(Math.floor(n / 2) + 2, 45),
+    gamesPlayed: 20 + n * 8,
+    shopItems: Math.min(Math.floor(n / 3) + 1, 30),
+    description: `Rebirth ${n + 1}`,
+  };
+}
+
+export function getRebirthMultiplier(rebirthLevel: number): number {
+  return 100 + rebirthLevel * 5;
+}
+
+export interface PotionDef {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  color: string;
+  effectType: "xp_boost" | "coin_boost" | "double_badges" | "lucky_drops" | "shield" | "mega_boost";
+  multiplier: number;
+  durationMinutes: number;
+  price: number;
+  currency: "coins" | "gems";
+  requiredLevel: number;
+  requiredRebirth: number;
+}
+
+export const POTIONS: PotionDef[] = [
+  {
+    id: "potion-xp-small",
+    name: "XP Tonic",
+    description: "Earn 1.5x XP for 10 minutes",
+    icon: "Zap",
+    color: "from-purple-500 to-violet-600",
+    effectType: "xp_boost",
+    multiplier: 150,
+    durationMinutes: 10,
+    price: 200,
+    currency: "coins",
+    requiredLevel: 3,
+    requiredRebirth: 0,
+  },
+  {
+    id: "potion-xp-large",
+    name: "XP Elixir",
+    description: "Earn 2x XP for 15 minutes",
+    icon: "Zap",
+    color: "from-purple-600 to-fuchsia-600",
+    effectType: "xp_boost",
+    multiplier: 200,
+    durationMinutes: 15,
+    price: 500,
+    currency: "coins",
+    requiredLevel: 8,
+    requiredRebirth: 0,
+  },
+  {
+    id: "potion-coin-small",
+    name: "Coin Brew",
+    description: "Earn 1.5x coins for 10 minutes",
+    icon: "Coins",
+    color: "from-yellow-500 to-amber-600",
+    effectType: "coin_boost",
+    multiplier: 150,
+    durationMinutes: 10,
+    price: 200,
+    currency: "coins",
+    requiredLevel: 3,
+    requiredRebirth: 0,
+  },
+  {
+    id: "potion-coin-large",
+    name: "Gold Rush",
+    description: "Earn 2x coins for 15 minutes",
+    icon: "Coins",
+    color: "from-amber-500 to-orange-600",
+    effectType: "coin_boost",
+    multiplier: 200,
+    durationMinutes: 15,
+    price: 500,
+    currency: "coins",
+    requiredLevel: 8,
+    requiredRebirth: 0,
+  },
+  {
+    id: "potion-lucky",
+    name: "Lucky Drops",
+    description: "30% chance of double rewards for 10 minutes",
+    icon: "Sparkles",
+    color: "from-green-500 to-emerald-600",
+    effectType: "lucky_drops",
+    multiplier: 130,
+    durationMinutes: 10,
+    price: 350,
+    currency: "coins",
+    requiredLevel: 5,
+    requiredRebirth: 0,
+  },
+  {
+    id: "potion-shield",
+    name: "Streak Shield",
+    description: "Protects your daily streak for 24 hours",
+    icon: "Shield",
+    color: "from-blue-500 to-cyan-600",
+    effectType: "shield",
+    multiplier: 100,
+    durationMinutes: 1440,
+    price: 3,
+    currency: "gems",
+    requiredLevel: 5,
+    requiredRebirth: 0,
+  },
+  {
+    id: "potion-mega",
+    name: "Mega Boost",
+    description: "Earn 3x XP AND 3x coins for 5 minutes",
+    icon: "Flame",
+    color: "from-red-500 to-orange-600",
+    effectType: "mega_boost",
+    multiplier: 300,
+    durationMinutes: 5,
+    price: 8,
+    currency: "gems",
+    requiredLevel: 10,
+    requiredRebirth: 1,
+  },
+  {
+    id: "potion-xp-mega",
+    name: "XP Supernova",
+    description: "Earn 5x XP for 3 minutes",
+    icon: "Star",
+    color: "from-pink-500 to-rose-600",
+    effectType: "xp_boost",
+    multiplier: 500,
+    durationMinutes: 3,
+    price: 15,
+    currency: "gems",
+    requiredLevel: 15,
+    requiredRebirth: 3,
+  },
+];
