@@ -592,15 +592,51 @@ export async function registerRoutes(
 
       const refundAmount = Math.floor(item.price * 0.7);
 
+      const cosmetics = (user.equippedCosmetics as Record<string, string>) || {};
+      for (const [cat, eqId] of Object.entries(cosmetics)) {
+        if (eqId === itemId) delete cosmetics[cat];
+      }
+
       const updated = await storage.updateUser(user.id, {
         coins: user.coins + refundAmount,
         inventory: user.inventory.filter((i) => i !== itemId),
-      });
+        equippedCosmetics: cosmetics,
+      } as any);
 
       const { password: _, ...safeUser } = updated as any;
       res.json({ user: safeUser, refundAmount });
     } catch (error) {
       res.status(500).json({ message: "Failed to refund item" });
+    }
+  });
+
+  app.post("/api/shop/equip-cosmetic", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { itemId, category } = req.body;
+      if (!itemId || !category) {
+        return res.status(400).json({ message: "Item ID and category required" });
+      }
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      if (!user.inventory.includes(itemId)) {
+        return res.status(400).json({ message: "You don't own this item" });
+      }
+
+      const cosmetics = (user.equippedCosmetics as Record<string, string>) || {};
+      if (cosmetics[category] === itemId) {
+        delete cosmetics[category];
+      } else {
+        cosmetics[category] = itemId;
+      }
+
+      const updated = await storage.updateUser(user.id, { equippedCosmetics: cosmetics } as any);
+      const { password: _, ...safeUser } = updated as any;
+      res.json({ user: safeUser });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to equip cosmetic" });
     }
   });
 
@@ -1943,6 +1979,7 @@ export async function registerRoutes(
         gamesWon: 0,
         totalGamesPlayed: 0,
         equippedTheme: "default",
+        equippedCosmetics: {},
       });
 
       const { password: _, ...safeUser } = updated as any;

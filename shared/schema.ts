@@ -35,6 +35,7 @@ export const users = pgTable("users", {
   rebirthMultiplier: integer("rebirth_multiplier").notNull().default(100),
   potions: text("potions").array().notNull().default(sql`ARRAY[]::text[]`),
   activePotions: jsonb("active_potions").notNull().default(sql`'[]'::jsonb`),
+  equippedCosmetics: jsonb("equipped_cosmetics").notNull().default(sql`'{}'::jsonb`),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
