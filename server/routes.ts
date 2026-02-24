@@ -106,6 +106,22 @@ export async function registerRoutes(
           { id: "title-explorer", name: "Explorer Title", description: "Show off your explorer status", category: "title", price: 250, icon: "Compass", rarity: "uncommon", requiredLevel: 1 },
           { id: "title-champion", name: "Champion Title", description: "The champion has arrived", category: "title", price: 500, icon: "Trophy", rarity: "rare", requiredLevel: 6 },
           { id: "title-legend", name: "Legend Title", description: "A true science legend", category: "title", price: 1000, icon: "Crown", rarity: "epic", requiredLevel: 10 },
+          { id: "title-professor", name: "Professor Title", description: "Respected science professor", category: "title", price: 1500, icon: "GraduationCap", rarity: "epic", requiredLevel: 12 },
+          { id: "title-mastermind", name: "Mastermind Title", description: "The ultimate science mastermind", category: "title", price: 2500, icon: "Brain", rarity: "legendary", requiredLevel: 16 },
+          { id: "avatar-comet", name: "Comet Rider", description: "Ride across the cosmos on a blazing comet", category: "avatar", price: 2500, icon: "Orbit", rarity: "legendary", requiredLevel: 17 },
+          { id: "avatar-frost", name: "Frost Scientist", description: "A cool cryogenics expert", category: "avatar", price: 1800, icon: "Snowflake", rarity: "epic", requiredLevel: 14 },
+          { id: "deco-molecules", name: "Floating Molecules", description: "Animated molecule structures float around your screen", category: "decoration", price: 400, icon: "Atom", rarity: "uncommon", requiredLevel: 4 },
+          { id: "deco-dna-rain", name: "DNA Rain", description: "DNA strands rain down the screen while you play", category: "decoration", price: 700, icon: "Dna", rarity: "rare", requiredLevel: 7 },
+          { id: "deco-nebula", name: "Nebula Glow", description: "A glowing nebula clouds your background with cosmic beauty", category: "decoration", price: 1500, icon: "Star", rarity: "epic", requiredLevel: 13 },
+          { id: "follower-planet", name: "Mini Planet", description: "A tiny planet orbits your cursor with its own little moon", category: "follower", price: 500, icon: "Globe", rarity: "uncommon", requiredLevel: 5 },
+          { id: "follower-electron", name: "Electron Cloud", description: "An electron cloud buzzes around your cursor", category: "follower", price: 800, icon: "Atom", rarity: "rare", requiredLevel: 8 },
+          { id: "theme-arctic", name: "Arctic Theme", description: "Icy blue and white frozen tundra colors", category: "theme", price: 400, icon: "Snowflake", rarity: "uncommon", requiredLevel: 3 },
+          { id: "theme-jungle", name: "Jungle Theme", description: "Lush tropical greens and earthy browns", category: "theme", price: 600, icon: "TreePine", rarity: "rare", requiredLevel: 6 },
+          { id: "theme-volcanic", name: "Volcanic Theme", description: "Fiery red lava and dark obsidian", category: "theme", price: 900, icon: "Flame", rarity: "rare", requiredLevel: 9 },
+          { id: "badge-neon", name: "Neon Badges", description: "Badges glow with bright neon outlines", category: "badge_style", price: 800, icon: "Zap", rarity: "rare", requiredLevel: 8 },
+          { id: "badge-hologram", name: "Hologram Badges", description: "Badges display as floating holograms", category: "badge_style", price: 2000, icon: "Eye", rarity: "legendary", requiredLevel: 15 },
+          { id: "powerup-magnet", name: "Score Magnet", description: "Automatically collect nearby bonuses in games", category: "powerup", price: 300, icon: "Magnet", rarity: "uncommon", requiredLevel: 3 },
+          { id: "powerup-freeze", name: "Time Freeze", description: "Pause the timer for 5 seconds in any game", category: "powerup", price: 400, icon: "Timer", rarity: "rare", requiredLevel: 5 },
         ];
         for (const item of items) {
           await db.insert(shopItems).values(item).onConflictDoNothing();
@@ -145,6 +161,12 @@ export async function registerRoutes(
           { gameId: "physics-puzzle-rooms", title: "Bullseye Blitz", description: "Hit every target with minimum shots! Accuracy is everything!", targetScore: 150, xpReward: 60 },
           { gameId: "weather-commander", title: "Forecast Frenzy", description: "Predict and sort extreme weather events! How fast can you react?", targetScore: 130, xpReward: 50 },
           { gameId: "boss-challenge", title: "Legendary Battle", description: "Face a boss on Hard mode! Only the bravest scientists will survive!", targetScore: 1, xpReward: 100 },
+          { gameId: "tectonic-clash", title: "Earthquake Engineer", description: "Move tectonic plates and build mountains! Master the forces of the Earth!", targetScore: 100, xpReward: 50 },
+          { gameId: "cell-surgeon", title: "Operation Cell", description: "Operate on cells under the microscope! Can you save every organelle?", targetScore: 100, xpReward: 50 },
+          { gameId: "star-mapper", title: "Constellation Quest", description: "Connect the stars to form constellations! Map the night sky!", targetScore: 120, xpReward: 55 },
+          { gameId: "acid-base-blitz", title: "pH Panic", description: "Sort acids and bases before they crash! Watch the pH hints!", targetScore: 100, xpReward: 45 },
+          { gameId: "food-chain-frenzy", title: "Web of Life", description: "Build the longest food chain you can! Connect producers to apex predators!", targetScore: 130, xpReward: 55 },
+          { gameId: "volcano-lab", title: "Eruption Rush", description: "Build the biggest eruption possible! Time your release perfectly!", targetScore: 120, xpReward: 50 },
         ];
         const dayIndex = Math.floor(Date.now() / 86400000) % challenges.length;
         const c = challenges[dayIndex];
@@ -278,6 +300,12 @@ export async function registerRoutes(
         "atomic-blitz": "atomic-ace",
         "bio-blaster": "bio-brain",
         "physics-frenzy": "physics-phenom",
+        "tectonic-clash": "plate-master",
+        "cell-surgeon": "cell-surgeon-badge",
+        "star-mapper": "star-mapper-badge",
+        "acid-base-blitz": "ph-master",
+        "food-chain-frenzy": "chain-champion",
+        "rocket-engineer": "rocket-engineer-badge",
       };
 
       const newBadges = [...(user.badges || [])];
@@ -1863,9 +1891,9 @@ export async function registerRoutes(
 
       const n = user.rebirthLevel;
       const reqLevel = Math.min(10 + n * 3, 100);
-      const reqBadges = Math.min(Math.floor(n / 2) + 2, 45);
-      const reqGames = 20 + n * 8;
-      const reqItems = Math.min(Math.floor(n / 3) + 1, 30);
+      const reqBadges = Math.min(Math.floor(n / 2) + 3, 65);
+      const reqGames = 25 + n * 10;
+      const reqItems = Math.min(Math.floor(n / 3) + 2, 55);
 
       const currentLevel = computeLevel(user.xp);
       if (currentLevel < reqLevel) {
