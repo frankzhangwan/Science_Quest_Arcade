@@ -218,3 +218,18 @@ export const feedback = pgTable("feedback", {
 export const insertFeedbackSchema = createInsertSchema(feedback).omit({ id: true });
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
 export type Feedback = typeof feedback.$inferSelect;
+
+export const newsPosts = pgTable("news_posts", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  category: text("category").notNull().default("update"),
+  authorId: integer("author_id").notNull(),
+  authorName: text("author_name").notNull(),
+  pinned: boolean("pinned").notNull().default(false),
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertNewsPostSchema = createInsertSchema(newsPosts).omit({ id: true });
+export type InsertNewsPost = z.infer<typeof insertNewsPostSchema>;
+export type NewsPost = typeof newsPosts.$inferSelect;

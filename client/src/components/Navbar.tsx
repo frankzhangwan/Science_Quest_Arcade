@@ -8,7 +8,7 @@ import {
 import {
   Home, Gamepad2, FlaskConical, Swords, User, BookOpen, ShieldCheck,
   Volume2, VolumeX, Menu, X, LogOut, Users, ShoppingBag, Trophy, Coins, Globe, Gem,
-  MessageCircle, Shield, Award, Sun, Moon, Settings, ChevronLeft, ChevronRight
+  MessageCircle, Shield, Award, Sun, Moon, Settings, ChevronLeft, ChevronRight, Newspaper
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
@@ -24,6 +24,7 @@ const NAV_ITEMS = [
   { path: "/leaderboard", label: "Ranks", icon: Trophy },
   { path: "/clans", label: "Clans", icon: Shield },
   { path: "/badges", label: "Badges", icon: Award },
+  { path: "/news", label: "News", icon: Newspaper },
   { path: "/feedback", label: "Feedback", icon: MessageCircle },
   { path: "/profile", label: "Profile", icon: User },
 ];

@@ -23,6 +23,7 @@ import FeedbackPage from "@/pages/FeedbackPage";
 import AdminPage from "@/pages/AdminPage";
 import BadgesPage from "@/pages/BadgesPage";
 import ClansPage from "@/pages/ClansPage";
+import NewsPage from "@/pages/NewsPage";
 import { useLocalProgress } from "@/lib/useLocalProgress";
 import { useAuth } from "@/hooks/use-auth";
 import MouseFollower from "@/components/MouseFollower";
@@ -92,6 +93,7 @@ function Router() {
         <Route path="/shop" component={ShopPage} />
         <Route path="/leaderboard" component={LeaderboardPage} />
         <Route path="/clans" component={ClansPage} />
+        <Route path="/news" component={NewsPage} />
         <Route path="/badges" component={BadgesPage} />
         <Route path="/profile">
           <ProfilePage

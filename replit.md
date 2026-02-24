@@ -4,6 +4,7 @@
 A fun, colorful educational arcade website for kids ages 9-13 that combines science learning with exciting video game modes. Built with React, Express, and PostgreSQL.
 
 ## Recent Changes
+- **Feb 24, 2026 (v12)**: Sidebar navigation (replaces top navbar, collapsible with localStorage persistence), News system (admin-only post creation/editing/deletion, public news feed with categories: Update/Event/Announcement/Coming Soon, pinned posts, multi-line content).
 - **Feb 22, 2026 (v11)**: Clan system (create/join/leave/kick clans with leader auto-transfer, aggregated team stats), ClansPage UI with detail view and member management, LeaderboardPage overhauled with Individual/Team tabs and 5 sort categories (XP, coins, gems, badges, items), shopkeeper badge awarded when all non-gem-upgrade items purchased, difficulty-scaled badge thresholds (easy=350, medium=200, hard=150), Physics Frenzy redesigned as gravity maze game with BFS solvability validation.
 - **Feb 22, 2026 (v10)**: Mouse follower particle effects (emoji trails for purchased followers), dark mode toggle (Sun/Moon in navbar with localStorage persistence), shop refund system (70% coin refund for owned items, gem upgrades non-refundable, equipped avatars blocked), game difficulty rebalancing (Volcano Lab harder timers/zones, Planet Painter click limits/scoring), fixed badge awarding for 8 missing games in server-side GAME_BADGE_MAP, fixed handleGameEnd score parameter.
 - **Feb 22, 2026 (v9)**: Difficulty selection (Easy/Medium/Hard) for all games, 3 secret quiz modes (Atomic Blitz, Bio Blaster, Physics Frenzy), 3 secret lab experiments (Magnetic Fields, Crystal Growth, Electric Circuits), dedicated Badges page with filters, quiz answer randomization fix, shop items sorted by cost, 3 secret pro-only gem upgrades (level-gated), admin kick/ban system, admin badge editing via checkbox dropdown, gems earned from omega boss defeats, community packs require admin approval.
@@ -34,6 +35,7 @@ client/src/
     BossesPage.tsx     - 9 boss battles (6 regular + 3 secret) with mutations
     BadgesPage.tsx     - Dedicated badge collection with filters (earned/locked/category)
     ClansPage.tsx      - Browse/create/join clans with detail view and member management
+    NewsPage.tsx       - Admin-posted news feed with categories and pinned posts
     ProfilePage.tsx    - XP/badges/avatars/streaks
     TeacherPage.tsx    - Printable progress reports
     CommunityPage.tsx  - Browse/create/play community question packs

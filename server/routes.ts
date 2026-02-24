@@ -1384,6 +1384,69 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/news", async (_req, res) => {
+    try {
+      const posts = await storage.getNewsPosts();
+      res.json(posts);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get news" });
+    }
+  });
+
+  app.post("/api/news", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = await storage.getUser(req.user!.id);
+    if (!user?.isAdmin) return res.status(403).json({ message: "Admin only" });
+    try {
+      const { title, content, category, pinned } = req.body;
+      if (!title || !content) return res.status(400).json({ message: "Title and content are required" });
+      const post = await storage.createNewsPost({
+        title,
+        content,
+        category: category || "update",
+        authorId: user.id,
+        authorName: user.username,
+        pinned: pinned || false,
+        createdAt: new Date().toISOString(),
+      });
+      res.json(post);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create news post" });
+    }
+  });
+
+  app.patch("/api/news/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = await storage.getUser(req.user!.id);
+    if (!user?.isAdmin) return res.status(403).json({ message: "Admin only" });
+    try {
+      const { title, content, category, pinned } = req.body;
+      const updated = await storage.updateNewsPost(Number(req.params.id), {
+        ...(title !== undefined && { title }),
+        ...(content !== undefined && { content }),
+        ...(category !== undefined && { category }),
+        ...(pinned !== undefined && { pinned }),
+      });
+      if (!updated) return res.status(404).json({ message: "Post not found" });
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update news post" });
+    }
+  });
+
+  app.delete("/api/news/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = await storage.getUser(req.user!.id);
+    if (!user?.isAdmin) return res.status(403).json({ message: "Admin only" });
+    try {
+      const deleted = await storage.deleteNewsPost(Number(req.params.id));
+      if (!deleted) return res.status(404).json({ message: "Post not found" });
+      res.json({ message: "Deleted" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete news post" });
+    }
+  });
+
   return httpServer;
 }
 

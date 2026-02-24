@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans } from "@shared/schema";
+import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, type NewsPost, type InsertNewsPost, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans, newsPosts } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq, desc, and, sql } from "drizzle-orm";
 import pg from "pg";
@@ -51,6 +51,11 @@ export interface IStorage {
   updateClan(id: number, updates: Partial<InsertClan>): Promise<Clan | undefined>;
   deleteClan(id: number): Promise<boolean>;
   getClanMembers(clanId: number): Promise<User[]>;
+  getNewsPosts(): Promise<NewsPost[]>;
+  getNewsPost(id: number): Promise<NewsPost | undefined>;
+  createNewsPost(post: InsertNewsPost): Promise<NewsPost>;
+  updateNewsPost(id: number, updates: Partial<InsertNewsPost>): Promise<NewsPost | undefined>;
+  deleteNewsPost(id: number): Promise<boolean>;
   sessionStore: session.Store;
 }
 
@@ -261,6 +266,30 @@ export class DatabaseStorage implements IStorage {
 
   async getClanMembers(clanId: number): Promise<User[]> {
     return db.select().from(users).where(eq(users.clanId, clanId)).orderBy(desc(users.xp));
+  }
+
+  async getNewsPosts(): Promise<NewsPost[]> {
+    return db.select().from(newsPosts).orderBy(desc(newsPosts.pinned), desc(newsPosts.createdAt));
+  }
+
+  async getNewsPost(id: number): Promise<NewsPost | undefined> {
+    const [post] = await db.select().from(newsPosts).where(eq(newsPosts.id, id));
+    return post;
+  }
+
+  async createNewsPost(post: InsertNewsPost): Promise<NewsPost> {
+    const [created] = await db.insert(newsPosts).values(post).returning();
+    return created;
+  }
+
+  async updateNewsPost(id: number, updates: Partial<InsertNewsPost>): Promise<NewsPost | undefined> {
+    const [updated] = await db.update(newsPosts).set(updates).where(eq(newsPosts.id, id)).returning();
+    return updated;
+  }
+
+  async deleteNewsPost(id: number): Promise<boolean> {
+    const result = await db.delete(newsPosts).where(eq(newsPosts.id, id));
+    return (result as any).rowCount > 0;
   }
 }
 
