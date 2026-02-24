@@ -277,3 +277,17 @@ export const newsReactions = pgTable("news_reactions", {
 });
 
 export type NewsReaction = typeof newsReactions.$inferSelect;
+
+export const chatMessages = pgTable("chat_messages", {
+  id: serial("id").primaryKey(),
+  channelType: text("channel_type").notNull(),
+  channelId: integer("channel_id").notNull(),
+  userId: integer("user_id").notNull(),
+  username: text("username").notNull(),
+  content: text("content").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({ id: true });
+export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
+export type ChatMessage = typeof chatMessages.$inferSelect;

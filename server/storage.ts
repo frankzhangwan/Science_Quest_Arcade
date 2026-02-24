@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, type Team, type InsertTeam, type NewsPost, type InsertNewsPost, type NewsComment, type InsertNewsComment, type NewsReaction, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans, teams, newsPosts, newsComments, newsReactions } from "@shared/schema";
+import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, type Team, type InsertTeam, type NewsPost, type InsertNewsPost, type NewsComment, type InsertNewsComment, type NewsReaction, type ChatMessage, type InsertChatMessage, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans, teams, newsPosts, newsComments, newsReactions, chatMessages } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq, desc, and, sql } from "drizzle-orm";
 import pg from "pg";
@@ -70,6 +70,8 @@ export interface IStorage {
   updateTeam(id: number, updates: Partial<InsertTeam>): Promise<Team | undefined>;
   deleteTeam(id: number): Promise<boolean>;
   getTeamMembers(teamId: number): Promise<User[]>;
+  getChatMessages(channelType: string, channelId: number, limit?: number): Promise<ChatMessage[]>;
+  createChatMessage(msg: InsertChatMessage): Promise<ChatMessage>;
   sessionStore: session.Store;
 }
 
@@ -382,6 +384,18 @@ export class DatabaseStorage implements IStorage {
 
   async getTeamMembers(teamId: number): Promise<User[]> {
     return db.select().from(users).where(eq(users.teamId, teamId)).orderBy(desc(users.xp));
+  }
+
+  async getChatMessages(channelType: string, channelId: number, limit: number = 50): Promise<ChatMessage[]> {
+    return db.select().from(chatMessages)
+      .where(and(eq(chatMessages.channelType, channelType), eq(chatMessages.channelId, channelId)))
+      .orderBy(desc(chatMessages.id))
+      .limit(limit);
+  }
+
+  async createChatMessage(msg: InsertChatMessage): Promise<ChatMessage> {
+    const [created] = await db.insert(chatMessages).values(msg).returning();
+    return created;
   }
 }
 

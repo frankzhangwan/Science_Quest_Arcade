@@ -1801,6 +1801,56 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/chat/:channelType/:channelId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { channelType, channelId } = req.params;
+      if (!["clan", "team"].includes(channelType)) return res.status(400).json({ message: "Invalid channel type" });
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.sendStatus(401);
+
+      const id = Number(channelId);
+      if (channelType === "clan" && user.clanId !== id) return res.status(403).json({ message: "Not in this clan" });
+      if (channelType === "team" && user.teamId !== id) return res.status(403).json({ message: "Not in this team" });
+
+      const messages = await storage.getChatMessages(channelType, id);
+      res.json(messages.reverse());
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get chat messages" });
+    }
+  });
+
+  app.post("/api/chat/:channelType/:channelId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { channelType, channelId } = req.params;
+      const { content } = req.body;
+      if (!["clan", "team"].includes(channelType)) return res.status(400).json({ message: "Invalid channel type" });
+      if (!content || typeof content !== "string" || content.trim().length === 0) return res.status(400).json({ message: "Message required" });
+      if (content.length > 500) return res.status(400).json({ message: "Message too long (max 500 characters)" });
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.sendStatus(401);
+
+      const id = Number(channelId);
+      if (channelType === "clan" && user.clanId !== id) return res.status(403).json({ message: "Not in this clan" });
+      if (channelType === "team" && user.teamId !== id) return res.status(403).json({ message: "Not in this team" });
+
+      const msg = await storage.createChatMessage({
+        channelType,
+        channelId: id,
+        userId: user.id,
+        username: user.username,
+        content: content.trim(),
+        createdAt: new Date().toISOString(),
+      });
+      res.json(msg);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
   app.post("/api/rebirth", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
