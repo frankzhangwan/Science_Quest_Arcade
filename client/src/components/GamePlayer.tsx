@@ -1207,32 +1207,67 @@ function ConnectDotsGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
     { name: "Leo", stars: [{x: 25, y: 20}, {x: 35, y: 15}, {x: 50, y: 20}, {x: 55, y: 35}, {x: 45, y: 50}, {x: 30, y: 45}], fact: "The Lion constellation, a zodiac sign" },
     { name: "Scorpius", stars: [{x: 30, y: 20}, {x: 35, y: 30}, {x: 40, y: 40}, {x: 50, y: 50}, {x: 60, y: 55}, {x: 65, y: 65}, {x: 55, y: 75}], fact: "Contains the red supergiant star Antares" },
     { name: "Cygnus", stars: [{x: 40, y: 15}, {x: 40, y: 35}, {x: 20, y: 45}, {x: 60, y: 45}, {x: 40, y: 60}], fact: "The Swan, contains the Northern Cross" },
+    { name: "Draco", stars: [{x: 75, y: 15}, {x: 65, y: 25}, {x: 50, y: 22}, {x: 40, y: 30}, {x: 35, y: 45}, {x: 45, y: 55}, {x: 55, y: 50}, {x: 60, y: 65}], fact: "The Dragon, a circumpolar constellation" },
+    { name: "Lyra", stars: [{x: 50, y: 20}, {x: 40, y: 35}, {x: 60, y: 35}, {x: 35, y: 50}, {x: 65, y: 50}], fact: "Contains Vega, one of the brightest stars" },
   ];
 
-  const starsPerConstellation = { easy: 4, medium: 5, hard: 7 };
-  const timeLimit = { easy: 45, medium: 35, hard: 25 };
+  const starsPerConstellation = { easy: 4, medium: 6, hard: 8 };
+  const decoyCount = { easy: 1, medium: 3, hard: 5 };
+  const timeLimit = { easy: 40, medium: 30, hard: 22 };
+  const wrongPenalty = { easy: 2, medium: 3, hard: 5 };
   const [timeLeft, setTimeLeft] = useState(timeLimit[difficulty]);
   const [round, setRound] = useState(0);
   const [current, setCurrent] = useState<typeof constellations[0] | null>(null);
-  const [displayStars, setDisplayStars] = useState<{x: number; y: number}[]>([]);
+  const [allStars, setAllStars] = useState<{x: number; y: number; isReal: boolean; realIdx: number}[]>([]);
   const [connected, setConnected] = useState<number[]>([]);
   const [correctOrder, setCorrectOrder] = useState<number[]>([]);
   const [feedback, setFeedback] = useState<{ text: string; correct: boolean } | null>(null);
-  const [showGuide, setShowGuide] = useState(difficulty === "easy");
+  const [wrongFlash, setWrongFlash] = useState<number | null>(null);
+  const [showGuide, setShowGuide] = useState(false);
+  const [mistakes, setMistakes] = useState(0);
+  const [miniMsg, setMiniMsg] = useState<string | null>(null);
   const scoreRef = useRef(score);
   scoreRef.current = score;
+
+  const generateDecoys = (realStars: {x: number; y: number}[], count: number) => {
+    const decoys: {x: number; y: number}[] = [];
+    for (let i = 0; i < count; i++) {
+      let tries = 0;
+      while (tries < 50) {
+        const dx = 10 + Math.random() * 80;
+        const dy = 10 + Math.random() * 80;
+        const tooClose = [...realStars, ...decoys].some(s => Math.hypot(s.x - dx, s.y - dy) < 8);
+        if (!tooClose) { decoys.push({ x: dx, y: dy }); break; }
+        tries++;
+      }
+    }
+    return decoys;
+  };
 
   const loadConstellation = () => {
     const pick = constellations[round % constellations.length];
     const maxStars = Math.min(pick.stars.length, starsPerConstellation[difficulty]);
-    const stars = pick.stars.slice(0, maxStars);
-    const order = stars.map((_, i) => i);
-    const shuffledDisplay = stars.map((s, i) => ({ ...s, origIdx: i }));
+    const realStars = pick.stars.slice(0, maxStars);
+    const decoys = generateDecoys(realStars, decoyCount[difficulty]);
+
+    const combined: {x: number; y: number; isReal: boolean; realIdx: number}[] = [
+      ...realStars.map((s, i) => ({ ...s, isReal: true, realIdx: i })),
+      ...decoys.map(s => ({ ...s, isReal: false, realIdx: -1 })),
+    ].sort(() => Math.random() - 0.5);
+
+    const order = combined.reduce<number[]>((acc, star, displayIdx) => {
+      if (star.isReal) acc.push(displayIdx);
+      return acc;
+    }, []);
+    order.sort((a, b) => combined[a].realIdx - combined[b].realIdx);
+
     setCurrent(pick);
-    setDisplayStars(stars);
+    setAllStars(combined);
     setCorrectOrder(order);
     setConnected([]);
     setFeedback(null);
+    setWrongFlash(null);
+    setMistakes(0);
     setShowGuide(difficulty === "easy");
   };
 
@@ -1248,23 +1283,47 @@ function ConnectDotsGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
     return () => clearInterval(timer);
   }, []);
 
-  const clickStar = (idx: number) => {
-    if (connected.includes(idx)) return;
+  const realStarCount = allStars.filter(s => s.isReal).length;
+
+  const clickStar = (displayIdx: number) => {
+    if (connected.includes(displayIdx)) return;
+    if (feedback) return;
+    const star = allStars[displayIdx];
+
+    if (!star.isReal) {
+      setWrongFlash(displayIdx);
+      setMistakes(m => m + 1);
+      setMiniMsg("Not a constellation star! -" + wrongPenalty[difficulty] + "s");
+      setTimeLeft(t => Math.max(1, t - wrongPenalty[difficulty]));
+      setTimeout(() => { setWrongFlash(null); setMiniMsg(null); }, 800);
+      return;
+    }
+
     const nextExpected = correctOrder[connected.length];
-    const newConnected = [...connected, idx];
+    const newConnected = [...connected, displayIdx];
     setConnected(newConnected);
 
-    if (newConnected.length === displayStars.length) {
+    if (displayIdx !== nextExpected) {
+      setWrongFlash(displayIdx);
+      setMiniMsg("Wrong order!");
+      setTimeout(() => { setWrongFlash(null); setMiniMsg(null); }, 600);
+    }
+
+    if (newConnected.length === realStarCount) {
       let correctCount = 0;
       for (let i = 0; i < newConnected.length; i++) {
         if (newConnected[i] === correctOrder[i]) correctCount++;
       }
       const allCorrect = correctCount === newConnected.length;
-      const pts = allCorrect ? displayStars.length * 25 + 50 : correctCount * 15;
+      const basePoints = allCorrect ? realStarCount * 25 + 50 : correctCount * 15;
+      const mistakePenalty = mistakes * 5;
+      const pts = Math.max(5, basePoints - mistakePenalty);
       onScore(pts);
       setFeedback({
-        text: allCorrect ? `Perfect! ${current?.fact}` : `${correctCount}/${newConnected.length} in order (+${pts})`,
-        correct: allCorrect
+        text: allCorrect
+          ? `Perfect! ${current?.fact}${mistakes > 0 ? ` (-${mistakePenalty} for ${mistakes} miss${mistakes > 1 ? "es" : ""})` : ""}`
+          : `${correctCount}/${newConnected.length} in order (+${pts})`,
+        correct: allCorrect && mistakes === 0
       });
       setTimeout(() => {
         setRound(r => r + 1);
@@ -1275,30 +1334,38 @@ function ConnectDotsGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
 
   if (!current) return null;
 
+  const realConnected = connected.filter(idx => allStars[idx]?.isReal).length;
+
   return (
     <Card className="p-6 max-w-lg mx-auto border-border">
       <div className="flex justify-between items-center mb-3">
         <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
         <Badge variant="outline" className="font-bold">⭐ {current.name}</Badge>
+        {mistakes > 0 && <Badge variant="destructive" className="font-bold">Misses: {mistakes}</Badge>}
       </div>
-      <p className="text-xs text-muted-foreground text-center mb-3 font-medium">Click stars in order to trace the constellation!</p>
+      <p className="text-xs text-muted-foreground text-center mb-1 font-medium">
+        Find the constellation stars and click them in order! {decoyCount[difficulty] > 0 ? "Watch out for fake stars!" : ""}
+      </p>
+      {miniMsg && (
+        <motion.p initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} className="text-center text-xs font-bold text-red-500 mb-1">{miniMsg}</motion.p>
+      )}
 
       <div className="relative bg-gradient-to-b from-indigo-950 to-slate-900 rounded-xl aspect-square mb-4 overflow-hidden">
-        {showGuide && connected.length === 0 && correctOrder.map((idx, i) => {
+        {showGuide && connected.length === 0 && correctOrder.map((displayIdx, i) => {
           if (i === 0) return null;
-          const from = displayStars[correctOrder[i - 1]];
-          const to = displayStars[idx];
+          const from = allStars[correctOrder[i - 1]];
+          const to = allStars[displayIdx];
           return (
-            <svg key={`guide-${i}`} className="absolute inset-0 w-full h-full pointer-events-none opacity-20">
+            <svg key={`guide-${i}`} className="absolute inset-0 w-full h-full pointer-events-none opacity-15">
               <line x1={`${from.x}%`} y1={`${from.y}%`} x2={`${to.x}%`} y2={`${to.y}%`} stroke="white" strokeWidth="1" strokeDasharray="4 4" />
             </svg>
           );
         })}
 
-        {connected.length > 1 && connected.map((idx, i) => {
+        {connected.length > 1 && connected.map((displayIdx, i) => {
           if (i === 0) return null;
-          const from = displayStars[connected[i - 1]];
-          const to = displayStars[idx];
+          const from = allStars[connected[i - 1]];
+          const to = allStars[displayIdx];
           return (
             <svg key={`line-${i}`} className="absolute inset-0 w-full h-full pointer-events-none">
               <line x1={`${from.x}%`} y1={`${from.y}%`} x2={`${to.x}%`} y2={`${to.y}%`} stroke="yellow" strokeWidth="2" />
@@ -1306,14 +1373,16 @@ function ConnectDotsGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
           );
         })}
 
-        {displayStars.map((star, idx) => {
+        {allStars.map((star, idx) => {
           const isConnected = connected.includes(idx);
-          const isNext = connected.length < correctOrder.length && correctOrder[connected.length] === idx && showGuide;
+          const isNext = showGuide && connected.length < correctOrder.length && correctOrder[connected.length] === idx;
+          const isWrongFlash = wrongFlash === idx;
           return (
             <button
               key={idx}
               onClick={() => clickStar(idx)}
               className={`absolute w-6 h-6 rounded-full transform -translate-x-1/2 -translate-y-1/2 transition-all ${
+                isWrongFlash ? "bg-red-500 scale-150 shadow-lg shadow-red-500/60" :
                 isConnected ? "bg-yellow-400 scale-125 shadow-lg shadow-yellow-400/50" :
                 isNext ? "bg-white/80 animate-pulse scale-110" :
                 "bg-white/60 hover:bg-white hover:scale-125"
@@ -1328,8 +1397,8 @@ function ConnectDotsGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
       </div>
 
       <div className="flex justify-between items-center text-xs text-muted-foreground">
-        <span>{connected.length}/{displayStars.length} stars connected</span>
-        {!showGuide && <button onClick={() => setShowGuide(true)} className="underline" data-testid="button-show-guide">Show guide</button>}
+        <span>{realConnected}/{realStarCount} stars connected</span>
+        {difficulty === "easy" && !showGuide && <button onClick={() => setShowGuide(true)} className="underline" data-testid="button-show-guide">Show guide</button>}
       </div>
 
       {feedback && (
