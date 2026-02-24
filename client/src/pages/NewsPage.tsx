@@ -180,7 +180,7 @@ function PostComments({ postId, isAdmin }: { postId: number; isAdmin: boolean })
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-xs">{c.username}</span>
                       <span className="text-[10px] text-muted-foreground">{timeAgo(c.createdAt)}</span>
-                      {isAdmin && (
+                      {(isAdmin || c.userId === (user as any)?.id) && (
                         <Button
                           size="icon"
                           variant="ghost"

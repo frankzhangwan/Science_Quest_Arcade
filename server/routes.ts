@@ -1514,9 +1514,14 @@ export async function registerRoutes(
   app.delete("/api/news/comments/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const user = await storage.getUser(req.user!.id);
-    if (!user?.isAdmin) return res.status(403).json({ message: "Admin only" });
+    if (!user) return res.sendStatus(401);
     try {
-      await storage.deleteNewsComment(Number(req.params.id));
+      const comment = await storage.getNewsComment(Number(req.params.id));
+      if (!comment) return res.status(404).json({ message: "Comment not found" });
+      if (comment.userId !== user.id && !user.isAdmin) {
+        return res.status(403).json({ message: "You can only delete your own comments" });
+      }
+      await storage.deleteNewsComment(comment.id);
       res.json({ message: "Deleted" });
     } catch (error) {
       res.status(500).json({ message: "Failed to delete comment" });

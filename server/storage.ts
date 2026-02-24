@@ -57,6 +57,7 @@ export interface IStorage {
   updateNewsPost(id: number, updates: Partial<InsertNewsPost>): Promise<NewsPost | undefined>;
   deleteNewsPost(id: number): Promise<boolean>;
   getNewsComments(postId: number): Promise<NewsComment[]>;
+  getNewsComment(id: number): Promise<NewsComment | undefined>;
   createNewsComment(comment: InsertNewsComment): Promise<NewsComment>;
   deleteNewsComment(id: number): Promise<boolean>;
   getNewsReactions(postId: number): Promise<NewsReaction[]>;
@@ -298,6 +299,11 @@ export class DatabaseStorage implements IStorage {
     await db.delete(newsReactions).where(eq(newsReactions.postId, id));
     const result = await db.delete(newsPosts).where(eq(newsPosts.id, id));
     return (result as any).rowCount > 0;
+  }
+
+  async getNewsComment(id: number): Promise<NewsComment | undefined> {
+    const [comment] = await db.select().from(newsComments).where(eq(newsComments.id, id));
+    return comment;
   }
 
   async getNewsComments(postId: number): Promise<NewsComment[]> {
