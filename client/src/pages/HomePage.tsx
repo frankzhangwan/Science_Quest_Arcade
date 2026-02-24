@@ -89,7 +89,7 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
 
             <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-8 font-medium">
               Where science feels like an arcade game! Play 18+ epic game modes
-              plus 4 secret ones, battle 12 bosses (including secret bosses!), run experiments, and earn 65+ badges.
+              plus 4 secret ones, battle 12 bosses (including secret bosses!), run experiments, and earn 90+ badges.
             </p>
 
             <div className="flex flex-wrap justify-center gap-3">
@@ -118,7 +118,7 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
               { icon: Gamepad2, label: "Game Modes", value: "24+", color: "text-purple-500 dark:text-purple-400" },
               { icon: Swords, label: "Boss Battles", value: "12", color: "text-red-500 dark:text-red-400" },
               { icon: FlaskConical, label: "Experiments", value: "13", color: "text-blue-500 dark:text-blue-400" },
-              { icon: Trophy, label: "Badges", value: "65+", color: "text-yellow-500 dark:text-yellow-400" },
+              { icon: Trophy, label: "Badges", value: "90+", color: "text-yellow-500 dark:text-yellow-400" },
             ].map((stat) => (
               <Card key={stat.label} className="p-4 text-center border-border">
                 <stat.icon className={`w-7 h-7 mx-auto mb-1.5 ${stat.color}`} />
@@ -297,7 +297,7 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
           <h2 className="text-2xl font-black mb-2">Ready to become a Science Legend?</h2>
           <p className="text-muted-foreground font-medium max-w-lg mx-auto mb-6">
             Blast through 18+ game modes plus 4 secret unlockable ones, defeat 12 epic bosses,
-            run crazy experiments, and collect 65+ badges. Your science adventure starts NOW!
+            run crazy experiments, and collect 90+ badges. Your science adventure starts NOW!
           </p>
           <Link href="/arcade">
             <Button size="lg" className="text-base font-bold gap-2 px-10" data-testid="button-start-adventure">

@@ -316,22 +316,36 @@ export async function registerRoutes(
       if (score >= badgeThreshold && GAME_BADGE_MAP[gameId] && !newBadges.includes(GAME_BADGE_MAP[gameId])) {
         newBadges.push(GAME_BADGE_MAP[gameId]);
       }
-      if (newXP >= 5000 && !newBadges.includes("xp-legend")) {
-        newBadges.push("xp-legend");
+      const xpMilestones: [number, string][] = [[500,"xp-starter"],[1500,"xp-rising"],[3000,"xp-pro"],[5000,"xp-legend"],[10000,"xp-mythic"],[25000,"xp-transcendent"],[50000,"xp-eternal"]];
+      for (const [threshold, badge] of xpMilestones) {
+        if (newXP >= threshold && !newBadges.includes(badge)) newBadges.push(badge);
       }
-      if (streak >= 7 && !newBadges.includes("streak-master")) {
-        newBadges.push("streak-master");
+      const streakMilestones: [number, string][] = [[7,"streak-master"],[14,"streak-legend"],[30,"streak-titan"]];
+      for (const [threshold, badge] of streakMilestones) {
+        if (streak >= threshold && !newBadges.includes(badge)) newBadges.push(badge);
       }
-      if (dailyChallengesCompleted >= 10 && !newBadges.includes("daily-hero")) {
-        newBadges.push("daily-hero");
+      const dailyMilestones: [number, string][] = [[10,"daily-hero"],[25,"daily-champion"],[50,"daily-legend"]];
+      for (const [threshold, badge] of dailyMilestones) {
+        if (dailyChallengesCompleted >= threshold && !newBadges.includes(badge)) newBadges.push(badge);
       }
-      if (newBadges.length >= 10 && !newBadges.includes("science-sage")) {
-        newBadges.push("science-sage");
+      const badgeMilestones: [number, string][] = [[5,"badge-collector"],[10,"science-sage"],[20,"badge-hoarder"],[30,"badge-master"],[40,"badge-overlord"],[50,"badge-supreme"]];
+      for (const [threshold, badge] of badgeMilestones) {
+        if (newBadges.length >= threshold && !newBadges.includes(badge)) newBadges.push(badge);
+      }
+      const totalGames = user.totalGamesPlayed + 1;
+      const gameMilestones: [number, string][] = [[10,"game-rookie"],[50,"game-veteran"],[100,"game-addict"],[250,"game-maniac"]];
+      for (const [threshold, badge] of gameMilestones) {
+        if (totalGames >= threshold && !newBadges.includes(badge)) newBadges.push(badge);
+      }
+      const newTotalCoins = user.coins + totalCoinsEarned;
+      const coinMilestones: [number, string][] = [[1000,"coin-saver"],[5000,"coin-banker"],[15000,"coin-tycoon"]];
+      for (const [threshold, badge] of coinMilestones) {
+        if (newTotalCoins >= threshold && !newBadges.includes(badge)) newBadges.push(badge);
       }
 
       const updated = await storage.updateUser(user.id, {
         xp: newXP,
-        coins: user.coins + totalCoinsEarned,
+        coins: newTotalCoins,
         level: newLevel,
         badges: newBadges,
         gameScores: newScores,
@@ -415,8 +429,13 @@ export async function registerRoutes(
       if (allDone && !newBadges.includes("lab-rat")) {
         newBadges.push("lab-rat");
       }
-      if (newBadges.length >= 10 && !newBadges.includes("science-sage")) {
-        newBadges.push("science-sage");
+      const badgeMilestonesLab: [number, string][] = [[5,"badge-collector"],[10,"science-sage"],[20,"badge-hoarder"],[30,"badge-master"],[40,"badge-overlord"],[50,"badge-supreme"]];
+      for (const [threshold, badge] of badgeMilestonesLab) {
+        if (newBadges.length >= threshold && !newBadges.includes(badge)) newBadges.push(badge);
+      }
+      const xpMilestonesLab: [number, string][] = [[500,"xp-starter"],[1500,"xp-rising"],[3000,"xp-pro"],[5000,"xp-legend"],[10000,"xp-mythic"],[25000,"xp-transcendent"],[50000,"xp-eternal"]];
+      for (const [threshold, badge] of xpMilestonesLab) {
+        if (newXP >= threshold && !newBadges.includes(badge)) newBadges.push(badge);
       }
 
       const updated = await storage.updateUser(user.id, {
