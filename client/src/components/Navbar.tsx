@@ -1,14 +1,12 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem,
-  DropdownMenuTrigger, DropdownMenuSeparator
-} from "@/components/ui/dropdown-menu";
+import { Progress } from "@/components/ui/progress";
 import {
   Home, Gamepad2, FlaskConical, Swords, User, BookOpen, ShieldCheck,
   Volume2, VolumeX, Menu, X, LogOut, Users, ShoppingBag, Trophy, Coins, Globe, Gem,
-  MessageCircle, Shield, Award, Sun, Moon, Settings, ChevronLeft, ChevronRight, Newspaper
+  MessageCircle, Shield, Award, Sun, Moon, Settings, ChevronLeft, ChevronRight, Newspaper,
+  Zap
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
@@ -26,12 +24,31 @@ const NAV_ITEMS = [
   { path: "/badges", label: "Badges", icon: Award },
   { path: "/news", label: "News", icon: Newspaper },
   { path: "/feedback", label: "Feedback", icon: MessageCircle },
-  { path: "/profile", label: "Profile", icon: User },
 ];
 
 interface NavbarProps {
   isMuted: boolean;
   onToggleMute: () => void;
+}
+
+function computeLevel(xp: number): number {
+  let level = 1;
+  let xpCheck = 0;
+  for (let l = 1; l <= 100; l++) {
+    xpCheck += l * 100 + (l - 1) * 50;
+    if (xp < xpCheck) { level = l; break; }
+  }
+  return level;
+}
+
+function getLevelXpRange(level: number): { start: number; end: number } {
+  let cumulative = 0;
+  for (let l = 1; l < level; l++) {
+    cumulative += l * 100 + (l - 1) * 50;
+  }
+  const start = cumulative;
+  const end = cumulative + level * 100 + (level - 1) * 50;
+  return { start, end };
 }
 
 export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
@@ -49,6 +66,7 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
     }
     return false;
   });
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const { user, logoutMutation } = useAuth();
 
   useEffect(() => {
@@ -76,6 +94,13 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
 
   const userCoins = (user as any)?.coins || 0;
   const userGems = (user as any)?.gems || 0;
+  const userXp = (user as any)?.xp || 0;
+  const userLevel = (user as any)?.level || computeLevel(userXp);
+  const username = (user as any)?.username || "";
+  const { start: lvlStart, end: lvlEnd } = getLevelXpRange(userLevel);
+  const xpInLevel = userXp - lvlStart;
+  const xpNeeded = lvlEnd - lvlStart;
+  const xpPercent = xpNeeded > 0 ? Math.min(100, Math.round((xpInLevel / xpNeeded) * 100)) : 0;
 
   return (
     <>
@@ -170,63 +195,165 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
           )}
         </nav>
 
-        <div className="border-t border-border p-2 space-y-1 shrink-0">
-          {user && !collapsed && (
-            <div className="flex items-center gap-1.5 px-1 pb-1">
-              <Badge variant="secondary" className="font-bold text-[10px] gap-0.5 px-1.5 py-0.5" data-testid="text-coins">
-                <Coins className="w-3 h-3 text-yellow-500" /> {userCoins.toLocaleString()}
-              </Badge>
-              <Badge variant="secondary" className="font-bold text-[10px] gap-0.5 px-1.5 py-0.5" data-testid="text-gems">
-                <Gem className="w-3 h-3 text-orange-400" /> {userGems.toLocaleString()}
-              </Badge>
+        <div className="border-t border-border shrink-0">
+          <div className="px-2 pt-2 pb-1">
+            <Button
+              variant={settingsOpen ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => setSettingsOpen(!settingsOpen)}
+              className={`w-full text-xs ${collapsed ? "justify-center px-0" : "justify-start gap-2"}`}
+              data-testid="button-settings"
+              title={collapsed ? "Settings" : undefined}
+            >
+              <Settings className="w-4 h-4 shrink-0" />
+              {!collapsed && "Settings"}
+            </Button>
+          </div>
+
+          {settingsOpen && (
+            <div className={`px-2 pb-1 space-y-0.5 ${collapsed ? "hidden" : ""}`}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setDarkMode(!darkMode)}
+                className="w-full text-xs justify-start gap-2"
+                data-testid="button-dark-mode"
+              >
+                {darkMode ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
+                {darkMode ? "Light Mode" : "Dark Mode"}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onToggleMute}
+                className="w-full text-xs justify-start gap-2"
+                data-testid="button-mute-toggle"
+              >
+                {isMuted ? <VolumeX className="w-4 h-4 shrink-0" /> : <Volume2 className="w-4 h-4 shrink-0" />}
+                {isMuted ? "Unmute Sounds" : "Mute Sounds"}
+              </Button>
+              {user && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => logoutMutation.mutate()}
+                  className="w-full text-xs text-red-500 justify-start gap-2"
+                  data-testid="button-logout"
+                >
+                  <LogOut className="w-4 h-4 shrink-0" />
+                  Log Out
+                </Button>
+              )}
             </div>
           )}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setDarkMode(!darkMode)}
-            className={`w-full text-xs ${collapsed ? "justify-center px-0" : "justify-start gap-2"}`}
-            data-testid="button-dark-mode"
-            title={collapsed ? (darkMode ? "Light Mode" : "Dark Mode") : undefined}
-          >
-            {darkMode ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
-            {!collapsed && (darkMode ? "Light Mode" : "Dark Mode")}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onToggleMute}
-            className={`w-full text-xs ${collapsed ? "justify-center px-0" : "justify-start gap-2"}`}
-            data-testid="button-mute-toggle"
-            title={collapsed ? (isMuted ? "Unmute" : "Mute") : undefined}
-          >
-            {isMuted ? <VolumeX className="w-4 h-4 shrink-0" /> : <Volume2 className="w-4 h-4 shrink-0" />}
-            {!collapsed && (isMuted ? "Unmute Sounds" : "Mute Sounds")}
-          </Button>
+
+          {settingsOpen && collapsed && (
+            <div className="px-2 pb-1 space-y-0.5">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setDarkMode(!darkMode)}
+                className="w-full text-xs justify-center px-0"
+                data-testid="button-dark-mode"
+                title={darkMode ? "Light Mode" : "Dark Mode"}
+              >
+                {darkMode ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onToggleMute}
+                className="w-full text-xs justify-center px-0"
+                data-testid="button-mute-toggle-collapsed"
+                title={isMuted ? "Unmute" : "Mute"}
+              >
+                {isMuted ? <VolumeX className="w-4 h-4 shrink-0" /> : <Volume2 className="w-4 h-4 shrink-0" />}
+              </Button>
+              {user && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => logoutMutation.mutate()}
+                  className="w-full text-xs text-red-500 justify-center px-0"
+                  data-testid="button-logout-collapsed"
+                  title="Log Out"
+                >
+                  <LogOut className="w-4 h-4 shrink-0" />
+                </Button>
+              )}
+            </div>
+          )}
+
           {user && (
+            <div className={`border-t border-border ${collapsed ? "p-2" : "p-3"}`}>
+              {collapsed ? (
+                <Link href="/profile">
+                  <Button
+                    variant={location === "/profile" ? "secondary" : "ghost"}
+                    size="sm"
+                    className="w-full justify-center px-0"
+                    title={username}
+                    data-testid="link-nav-profile"
+                  >
+                    <User className="w-4 h-4 shrink-0" />
+                  </Button>
+                </Link>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center shrink-0">
+                      <User className="w-4 h-4 text-white" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-bold truncate" data-testid="text-sidebar-username">{username}</p>
+                      <p className="text-[10px] text-muted-foreground font-semibold">Level {userLevel}</p>
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                      <Zap className="w-3 h-3 text-purple-400" />
+                      <span className="font-bold">{xpInLevel.toLocaleString()}</span>
+                      <span>/</span>
+                      <span>{xpNeeded.toLocaleString()} XP</span>
+                    </div>
+                    <Progress value={xpPercent} className="h-1.5" />
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Badge variant="secondary" className="font-bold text-[10px] gap-0.5 px-1.5 py-0.5" data-testid="text-coins">
+                      <Coins className="w-3 h-3 text-yellow-500" /> {userCoins.toLocaleString()}
+                    </Badge>
+                    <Badge variant="secondary" className="font-bold text-[10px] gap-0.5 px-1.5 py-0.5" data-testid="text-gems">
+                      <Gem className="w-3 h-3 text-orange-400" /> {userGems.toLocaleString()}
+                    </Badge>
+                  </div>
+                  <Link href="/profile">
+                    <Button
+                      variant={location === "/profile" ? "secondary" : "outline"}
+                      size="sm"
+                      className="w-full text-xs font-bold gap-2"
+                      data-testid="link-nav-profile"
+                    >
+                      <User className="w-3.5 h-3.5" /> View Profile
+                    </Button>
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="px-2 pb-2">
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => logoutMutation.mutate()}
-              className={`w-full text-xs text-red-500 ${collapsed ? "justify-center px-0" : "justify-start gap-2"}`}
-              data-testid="button-logout"
-              title={collapsed ? "Log Out" : undefined}
+              onClick={() => setCollapsed(!collapsed)}
+              className={`w-full text-xs hidden md:flex ${collapsed ? "justify-center px-0" : "justify-start gap-2"}`}
+              data-testid="button-collapse-sidebar"
+              title={collapsed ? "Expand" : "Collapse"}
             >
-              <LogOut className="w-4 h-4 shrink-0" />
-              {!collapsed && "Log Out"}
+              {collapsed ? <ChevronRight className="w-4 h-4 shrink-0" /> : <ChevronLeft className="w-4 h-4 shrink-0" />}
+              {!collapsed && "Collapse"}
             </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setCollapsed(!collapsed)}
-            className={`w-full text-xs hidden md:flex ${collapsed ? "justify-center px-0" : "justify-start gap-2"}`}
-            data-testid="button-collapse-sidebar"
-            title={collapsed ? "Expand" : "Collapse"}
-          >
-            {collapsed ? <ChevronRight className="w-4 h-4 shrink-0" /> : <ChevronLeft className="w-4 h-4 shrink-0" />}
-            {!collapsed && "Collapse"}
-          </Button>
+          </div>
         </div>
       </aside>
     </>
