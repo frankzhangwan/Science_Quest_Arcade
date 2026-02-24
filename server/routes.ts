@@ -47,12 +47,18 @@ export async function registerRoutes(
 ): Promise<Server> {
   setupAuth(app);
 
+  const ULTRA_ADMIN = "Funky_happy2";
+
+  function isUltraAdmin(username: string) {
+    return username === ULTRA_ADMIN;
+  }
+
   (async () => {
     try {
-      const adminUser = await storage.getUserByUsername("Funky_happy2");
+      const adminUser = await storage.getUserByUsername(ULTRA_ADMIN);
       if (adminUser && !adminUser.isAdmin) {
         await storage.updateUser(adminUser.id, { isAdmin: true });
-        console.log("Set Funky_happy2 as admin");
+        console.log(`Set ${ULTRA_ADMIN} as ultra admin`);
       }
     } catch (e) {}
   })();
@@ -1226,7 +1232,7 @@ export async function registerRoutes(
   app.get("/api/admin/users", requireAdmin, async (req, res) => {
     try {
       const allUsers = await storage.getAllUsers();
-      res.json(allUsers.map(u => ({ id: u.id, username: u.username, xp: u.xp, coins: u.coins, gems: u.gems, level: u.level, badges: u.badges, isAdmin: u.isAdmin, banned: u.banned, strikes: u.strikes })));
+      res.json(allUsers.map(u => ({ id: u.id, username: u.username, xp: u.xp, coins: u.coins, gems: u.gems, level: u.level, badges: u.badges, isAdmin: u.isAdmin, isUltraAdmin: isUltraAdmin(u.username), banned: u.banned, strikes: u.strikes })));
     } catch (error) {
       res.status(500).json({ message: "Failed to get users" });
     }
@@ -1252,12 +1258,29 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/admin/users/:id/toggle-admin", requireAdmin, async (req, res) => {
+    try {
+      const requester = await storage.getUser(req.user!.id);
+      if (!isUltraAdmin(requester!.username)) return res.status(403).json({ message: "Only the ultra admin can change admin status" });
+      const userId = Number(req.params.id);
+      const target = await storage.getUser(userId);
+      if (!target) return res.status(404).json({ message: "User not found" });
+      if (isUltraAdmin(target.username)) return res.status(400).json({ message: "Cannot remove ultra admin status" });
+      await storage.updateUser(userId, { isAdmin: !target.isAdmin } as any);
+      res.json({ success: true, isAdmin: !target.isAdmin });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to toggle admin status" });
+    }
+  });
+
   app.post("/api/admin/users/:id/ban", requireAdmin, async (req, res) => {
     try {
       const userId = Number(req.params.id);
       const target = await storage.getUser(userId);
       if (!target) return res.status(404).json({ message: "User not found" });
-      if (target.isAdmin) return res.status(400).json({ message: "Cannot ban an admin" });
+      const requester = await storage.getUser(req.user!.id);
+      if (target.isAdmin && !isUltraAdmin(requester!.username)) return res.status(400).json({ message: "Only the ultra admin can ban other admins" });
+      if (isUltraAdmin(target.username)) return res.status(400).json({ message: "The ultra admin cannot be banned" });
       const { banned } = req.body;
       const user = await storage.updateUser(userId, { banned: !!banned } as any);
       res.json({ success: true });
@@ -1271,7 +1294,9 @@ export async function registerRoutes(
       const userId = Number(req.params.id);
       const user = await storage.getUser(userId);
       if (!user) return res.status(404).json({ message: "User not found" });
-      if (user.isAdmin) return res.status(400).json({ message: "Cannot strike an admin" });
+      const requester = await storage.getUser(req.user!.id);
+      if (user.isAdmin && !isUltraAdmin(requester!.username)) return res.status(400).json({ message: "Only the ultra admin can strike other admins" });
+      if (isUltraAdmin(user.username)) return res.status(400).json({ message: "The ultra admin cannot be given strikes" });
       const newStrikes = user.strikes + 1;
       const updates: any = { strikes: newStrikes };
       if (newStrikes >= 3) {
@@ -1299,7 +1324,9 @@ export async function registerRoutes(
       const userId = Number(req.params.id);
       const user = await storage.getUser(userId);
       if (!user) return res.status(404).json({ message: "User not found" });
-      if (user.isAdmin) return res.status(400).json({ message: "Cannot reset an admin" });
+      const requester = await storage.getUser(req.user!.id);
+      if (user.isAdmin && !isUltraAdmin(requester!.username)) return res.status(400).json({ message: "Only the ultra admin can reset other admins" });
+      if (isUltraAdmin(user.username)) return res.status(400).json({ message: "The ultra admin's progress cannot be reset" });
       await storage.updateUser(userId, {
         xp: 0, coins: 0, gems: 0, level: 1,
         currentStreak: 0, longestStreak: 0,
@@ -1318,7 +1345,9 @@ export async function registerRoutes(
       const userId = Number(req.params.id);
       const user = await storage.getUser(userId);
       if (!user) return res.status(404).json({ message: "User not found" });
-      if (user.isAdmin) return res.status(400).json({ message: "Cannot delete an admin account" });
+      const requester = await storage.getUser(req.user!.id);
+      if (user.isAdmin && !isUltraAdmin(requester!.username)) return res.status(400).json({ message: "Only the ultra admin can delete admin accounts" });
+      if (isUltraAdmin(user.username)) return res.status(400).json({ message: "The ultra admin account cannot be deleted" });
       await storage.deleteUser(userId);
       res.json({ success: true });
     } catch (error) {

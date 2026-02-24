@@ -13,6 +13,7 @@ import {
 import { motion } from "framer-motion";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import type { CommunityPack, Feedback } from "@shared/schema";
 import { BADGES } from "@/lib/gameData";
 
@@ -27,12 +28,15 @@ interface AdminUser {
   level: number;
   badges: string[];
   isAdmin: boolean;
+  isUltraAdmin: boolean;
   banned: boolean;
   strikes: number;
 }
 
 export default function AdminPage() {
   const { toast } = useToast();
+  const { user: currentUser } = useAuth();
+  const amUltraAdmin = (currentUser as any)?.username === "Funky_happy2";
   const [tab, setTab] = useState<AdminTab>("feedback");
 
   const tabs: { id: AdminTab; label: string; icon: any }[] = [
@@ -241,6 +245,15 @@ function UsersTab() {
     },
   });
 
+  const toggleAdmin = useMutation({
+    mutationFn: (id: number) => apiRequest("POST", `/api/admin/users/${id}/toggle-admin`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({ title: "Admin status updated" });
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
   const deleteAccount = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/admin/users/${id}`),
     onSuccess: () => {
@@ -281,7 +294,8 @@ function UsersTab() {
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-1 flex-wrap">
                 <span className="font-bold">{user.username}</span>
-                {user.isAdmin && <Badge className="bg-red-500 text-white text-[10px]">Admin</Badge>}
+                {user.isUltraAdmin && <Badge className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white text-[10px] gap-0.5"><Crown className="w-2.5 h-2.5" /> Ultra Admin</Badge>}
+                {user.isAdmin && !user.isUltraAdmin && <Badge className="bg-red-500 text-white text-[10px]">Admin</Badge>}
                 {user.banned && <Badge className="bg-red-600 text-white text-[10px]">Banned</Badge>}
                 {user.strikes > 0 && (
                   <Badge className="bg-yellow-500 text-white text-[10px] gap-0.5">
@@ -298,7 +312,18 @@ function UsersTab() {
               </div>
             </div>
             <div className="flex gap-1.5 flex-wrap justify-end">
-              {!user.isAdmin && (
+              {amUltraAdmin && !user.isUltraAdmin && (
+                <Button
+                  size="sm"
+                  variant={user.isAdmin ? "destructive" : "outline"}
+                  onClick={() => { if (confirm(user.isAdmin ? `Remove admin status from ${user.username}?` : `Make ${user.username} an admin?`)) toggleAdmin.mutate(user.id); }}
+                  className="gap-1 font-bold text-xs"
+                  data-testid={`button-toggle-admin-${user.id}`}
+                >
+                  <Crown className="w-3 h-3" /> {user.isAdmin ? "Remove Admin" : "Make Admin"}
+                </Button>
+              )}
+              {(!user.isAdmin || (amUltraAdmin && !user.isUltraAdmin)) && (
                 <>
                   <Button
                     size="sm"
