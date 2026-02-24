@@ -1244,8 +1244,8 @@ function ConnectDotsGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
     return decoys;
   };
 
-  const loadConstellation = () => {
-    const pick = constellations[round % constellations.length];
+  const loadConstellation = useCallback((r: number) => {
+    const pick = constellations[r % constellations.length];
     const maxStars = Math.min(pick.stars.length, starsPerConstellation[difficulty]);
     const realStars = pick.stars.slice(0, maxStars);
     const decoys = generateDecoys(realStars, decoyCount[difficulty]);
@@ -1267,11 +1267,12 @@ function ConnectDotsGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
     setConnected([]);
     setFeedback(null);
     setWrongFlash(null);
+    setMiniMsg(null);
     setMistakes(0);
     setShowGuide(difficulty === "easy");
-  };
+  }, [difficulty]);
 
-  useEffect(() => { loadConstellation(); }, []);
+  useEffect(() => { loadConstellation(0); }, [loadConstellation]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -1326,8 +1327,11 @@ function ConnectDotsGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
         correct: allCorrect && mistakes === 0
       });
       setTimeout(() => {
-        setRound(r => r + 1);
-        setTimeout(loadConstellation, 100);
+        setRound(r => {
+          const nextRound = r + 1;
+          setTimeout(() => loadConstellation(nextRound), 100);
+          return nextRound;
+        });
       }, 1800);
     }
   };

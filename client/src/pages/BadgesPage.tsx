@@ -27,6 +27,15 @@ const CATEGORIES = [
   { id: "special", label: "Special" },
 ];
 
+const SECRET_BADGES = new Set([
+  "void-vanquisher", "abyss-walker",
+  "paradox-solver", "loop-breaker",
+  "element-king", "titan-tamer",
+  "master-builder", "machine-breaker",
+  "atomic-ace", "bio-brain", "physics-phenom",
+  "rocket-engineer-badge",
+]);
+
 function getBadgeCategory(badgeId: string): string {
   const bossBadges = [
     "storm-slayer", "supercell-survivor", "hypercane-hero",
@@ -37,13 +46,14 @@ function getBadgeCategory(badgeId: string): string {
     "plague-purger", "pandemic-preventer", "extinction-ender",
     "boss-slayer", "void-vanquisher", "abyss-walker",
     "paradox-solver", "loop-breaker", "element-king", "titan-tamer",
+    "master-builder", "machine-breaker",
   ];
   const gameBadges = [
     "first-quest", "gravity-master", "gene-genius", "circuit-wizard",
     "mad-scientist", "time-lord", "element-champion", "eco-warrior",
     "escape-artist", "storm-chaser", "immune-hero", "eruption-expert",
     "world-builder", "space-pioneer", "quantum-explorer", "fossil-master",
-    "atomic-ace", "bio-brain", "physics-phenom",
+    "atomic-ace", "bio-brain", "physics-phenom", "rocket-engineer-badge",
   ];
   if (bossBadges.includes(badgeId)) return "boss";
   if (gameBadges.includes(badgeId)) return "game";
@@ -64,6 +74,10 @@ export default function BadgesPage() {
     if (filter === "locked" && earned) return false;
     if (category !== "all" && getBadgeCategory(badge.id) !== category) return false;
     return true;
+  }).sort((a, b) => {
+    const aSecret = SECRET_BADGES.has(a.id) ? 1 : 0;
+    const bSecret = SECRET_BADGES.has(b.id) ? 1 : 0;
+    return aSecret - bSecret;
   });
 
   return (

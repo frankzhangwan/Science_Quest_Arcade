@@ -487,7 +487,10 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
       </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {LAB_EXPERIMENTS.map((exp, i) => {
+        {[...LAB_EXPERIMENTS].sort((a, b) => {
+          if (a.isSecret !== b.isSecret) return a.isSecret ? 1 : -1;
+          return 0;
+        }).map((exp, i) => {
           const IconComp = ICON_MAP[exp.icon] || FlaskConical;
           const locked = isSecretLocked(exp);
           return (

@@ -300,7 +300,11 @@ export default function ShopPage() {
             Spend gems earned from boosting community packs on powerful upgrades!
           </p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {GEM_UPGRADES.map((upgrade, i) => {
+            {[...GEM_UPGRADES].sort((a, b) => {
+              const aSecret = a.requiredLevel ? 1 : 0;
+              const bSecret = b.requiredLevel ? 1 : 0;
+              return aSecret - bSecret;
+            }).map((upgrade, i) => {
               const owned = userInventory.includes(upgrade.id);
               const canAfford = userGems >= upgrade.price;
               const levelLocked = upgrade.requiredLevel ? userLevel < upgrade.requiredLevel : false;

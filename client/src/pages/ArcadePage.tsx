@@ -74,6 +74,9 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
     if (selectedCategory !== "All" && game.category !== selectedCategory) return false;
     if (isGameLocked(game)) return false;
     return true;
+  }).sort((a, b) => {
+    if (a.isSecret !== b.isSecret) return a.isSecret ? 1 : -1;
+    return 0;
   });
 
   const lockedSecrets = GAME_MODES.filter((g) => isGameLocked(g));
