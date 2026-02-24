@@ -6,7 +6,8 @@ import {
   Home, Gamepad2, FlaskConical, Swords, User, BookOpen, ShieldCheck,
   Volume2, VolumeX, Menu, X, LogOut, Users, ShoppingBag, Trophy, Coins, Globe, Gem,
   MessageCircle, Shield, Award, Sun, Moon, Settings, ChevronLeft, ChevronRight, Newspaper,
-  Zap
+  Zap, Rocket, Bot, Sparkles, Wand2, Flame, Bird, Diamond, Star,
+  type LucideIcon
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
@@ -24,7 +25,21 @@ const NAV_ITEMS = [
   { path: "/badges", label: "Badges", icon: Award },
   { path: "/news", label: "News", icon: Newspaper },
   { path: "/feedback", label: "Feedback", icon: MessageCircle },
+  { path: "/settings", label: "Settings", icon: Settings },
 ];
+
+const AVATAR_ICON_MAP: Record<string, { icon: LucideIcon; gradient: string }> = {
+  "astronaut": { icon: Rocket, gradient: "from-blue-500 to-cyan-500" },
+  "scientist": { icon: FlaskConical, gradient: "from-green-500 to-emerald-500" },
+  "avatar-robot": { icon: Bot, gradient: "from-gray-500 to-slate-600" },
+  "avatar-alien": { icon: Sparkles, gradient: "from-violet-500 to-purple-600" },
+  "avatar-ninja": { icon: Swords, gradient: "from-red-500 to-rose-600" },
+  "avatar-wizard": { icon: Wand2, gradient: "from-amber-500 to-yellow-600" },
+  "avatar-dragon": { icon: Flame, gradient: "from-orange-500 to-red-600" },
+  "avatar-phoenix": { icon: Bird, gradient: "from-pink-500 to-rose-600" },
+  "avatar-crystal": { icon: Diamond, gradient: "from-cyan-500 to-teal-600" },
+  "avatar-galaxy": { icon: Star, gradient: "from-purple-500 to-fuchsia-600" },
+};
 
 interface NavbarProps {
   isMuted: boolean;
@@ -60,24 +75,7 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
     }
     return false;
   });
-  const [darkMode, setDarkMode] = useState(() => {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem("theme") === "dark";
-    }
-    return false;
-  });
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const { user, logoutMutation } = useAuth();
-
-  useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("theme", "dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-      localStorage.setItem("theme", "light");
-    }
-  }, [darkMode]);
 
   useEffect(() => {
     localStorage.setItem("sidebar-collapsed", String(collapsed));
@@ -97,10 +95,14 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
   const userXp = (user as any)?.xp || 0;
   const userLevel = (user as any)?.level || computeLevel(userXp);
   const username = (user as any)?.username || "";
+  const avatarId = (user as any)?.avatarId || "astronaut";
   const { start: lvlStart, end: lvlEnd } = getLevelXpRange(userLevel);
   const xpInLevel = userXp - lvlStart;
   const xpNeeded = lvlEnd - lvlStart;
   const xpPercent = xpNeeded > 0 ? Math.min(100, Math.round((xpInLevel / xpNeeded) * 100)) : 0;
+
+  const avatarInfo = AVATAR_ICON_MAP[avatarId] || AVATAR_ICON_MAP["astronaut"];
+  const AvatarIcon = avatarInfo.icon;
 
   return (
     <>
@@ -196,152 +198,40 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
         </nav>
 
         <div className="border-t border-border shrink-0">
-          <div className="px-2 pt-2 pb-1">
-            <Button
-              variant={settingsOpen ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setSettingsOpen(!settingsOpen)}
-              className={`w-full text-xs ${collapsed ? "justify-center px-0" : "justify-start gap-2"}`}
-              data-testid="button-settings"
-              title={collapsed ? "Settings" : undefined}
-            >
-              <Settings className="w-4 h-4 shrink-0" />
-              {!collapsed && "Settings"}
-            </Button>
-          </div>
-
-          {settingsOpen && (
-            <div className={`px-2 pb-1 space-y-0.5 ${collapsed ? "hidden" : ""}`}>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setDarkMode(!darkMode)}
-                className="w-full text-xs justify-start gap-2"
-                data-testid="button-dark-mode"
-              >
-                {darkMode ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
-                {darkMode ? "Light Mode" : "Dark Mode"}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onToggleMute}
-                className="w-full text-xs justify-start gap-2"
-                data-testid="button-mute-toggle"
-              >
-                {isMuted ? <VolumeX className="w-4 h-4 shrink-0" /> : <Volume2 className="w-4 h-4 shrink-0" />}
-                {isMuted ? "Unmute Sounds" : "Mute Sounds"}
-              </Button>
-              {user && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => logoutMutation.mutate()}
-                  className="w-full text-xs text-red-500 justify-start gap-2"
-                  data-testid="button-logout"
-                >
-                  <LogOut className="w-4 h-4 shrink-0" />
-                  Log Out
-                </Button>
-              )}
-            </div>
-          )}
-
-          {settingsOpen && collapsed && (
-            <div className="px-2 pb-1 space-y-0.5">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setDarkMode(!darkMode)}
-                className="w-full text-xs justify-center px-0"
-                data-testid="button-dark-mode"
-                title={darkMode ? "Light Mode" : "Dark Mode"}
-              >
-                {darkMode ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onToggleMute}
-                className="w-full text-xs justify-center px-0"
-                data-testid="button-mute-toggle-collapsed"
-                title={isMuted ? "Unmute" : "Mute"}
-              >
-                {isMuted ? <VolumeX className="w-4 h-4 shrink-0" /> : <Volume2 className="w-4 h-4 shrink-0" />}
-              </Button>
-              {user && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => logoutMutation.mutate()}
-                  className="w-full text-xs text-red-500 justify-center px-0"
-                  data-testid="button-logout-collapsed"
-                  title="Log Out"
-                >
-                  <LogOut className="w-4 h-4 shrink-0" />
-                </Button>
-              )}
-            </div>
-          )}
-
           {user && (
-            <div className={`border-t border-border ${collapsed ? "p-2" : "p-3"}`}>
-              {collapsed ? (
-                <Link href="/profile">
-                  <Button
-                    variant={location === "/profile" ? "secondary" : "ghost"}
-                    size="sm"
-                    className="w-full justify-center px-0"
-                    title={username}
-                    data-testid="link-nav-profile"
-                  >
-                    <User className="w-4 h-4 shrink-0" />
-                  </Button>
-                </Link>
-              ) : (
-                <div className="space-y-2">
+            <Link href="/profile">
+              <div className={`cursor-pointer hover:bg-muted/50 transition-colors ${collapsed ? "p-2 flex justify-center" : "px-3 py-2"}`} data-testid="link-nav-profile">
+                {collapsed ? (
+                  <div className={`w-8 h-8 rounded-full bg-gradient-to-br ${avatarInfo.gradient} flex items-center justify-center`} title={username}>
+                    <AvatarIcon className="w-4 h-4 text-white" />
+                  </div>
+                ) : (
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center shrink-0">
-                      <User className="w-4 h-4 text-white" />
+                    <div className={`w-7 h-7 rounded-full bg-gradient-to-br ${avatarInfo.gradient} flex items-center justify-center shrink-0`}>
+                      <AvatarIcon className="w-3.5 h-3.5 text-white" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold truncate" data-testid="text-sidebar-username">{username}</p>
-                      <p className="text-[10px] text-muted-foreground font-semibold">Level {userLevel}</p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-[11px] font-bold truncate" data-testid="text-sidebar-username">{username}</p>
+                        <span className="text-[9px] font-bold text-muted-foreground">Lv.{userLevel}</span>
+                      </div>
+                      <Progress value={xpPercent} className="h-1 mt-0.5" />
+                      <div className="flex items-center gap-1.5 mt-1">
+                        <span className="flex items-center gap-0.5 text-[9px] font-bold text-muted-foreground">
+                          <Coins className="w-2.5 h-2.5 text-yellow-500" />{userCoins.toLocaleString()}
+                        </span>
+                        <span className="flex items-center gap-0.5 text-[9px] font-bold text-muted-foreground">
+                          <Gem className="w-2.5 h-2.5 text-orange-400" />{userGems.toLocaleString()}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                      <Zap className="w-3 h-3 text-purple-400" />
-                      <span className="font-bold">{xpInLevel.toLocaleString()}</span>
-                      <span>/</span>
-                      <span>{xpNeeded.toLocaleString()} XP</span>
-                    </div>
-                    <Progress value={xpPercent} className="h-1.5" />
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Badge variant="secondary" className="font-bold text-[10px] gap-0.5 px-1.5 py-0.5" data-testid="text-coins">
-                      <Coins className="w-3 h-3 text-yellow-500" /> {userCoins.toLocaleString()}
-                    </Badge>
-                    <Badge variant="secondary" className="font-bold text-[10px] gap-0.5 px-1.5 py-0.5" data-testid="text-gems">
-                      <Gem className="w-3 h-3 text-orange-400" /> {userGems.toLocaleString()}
-                    </Badge>
-                  </div>
-                  <Link href="/profile">
-                    <Button
-                      variant={location === "/profile" ? "secondary" : "outline"}
-                      size="sm"
-                      className="w-full text-xs font-bold gap-2"
-                      data-testid="link-nav-profile"
-                    >
-                      <User className="w-3.5 h-3.5" /> View Profile
-                    </Button>
-                  </Link>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            </Link>
           )}
 
-          <div className="px-2 pb-2">
+          <div className="px-2 pb-2 pt-1">
             <Button
               variant="ghost"
               size="sm"
