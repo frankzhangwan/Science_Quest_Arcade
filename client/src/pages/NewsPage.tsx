@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Newspaper, Pin, Loader2, Megaphone, Sparkles, Wrench,
-  Calendar, Trash2, Edit, Plus, X, Check, User
+  Calendar, Trash2, Edit, Plus, X, Check, User, MessageCircle, Send
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
@@ -25,12 +25,30 @@ interface NewsPost {
   createdAt: string;
 }
 
+interface NewsComment {
+  id: number;
+  postId: number;
+  userId: number;
+  username: string;
+  content: string;
+  createdAt: string;
+}
+
+interface NewsReaction {
+  id: number;
+  postId: number;
+  userId: number;
+  emoji: string;
+}
+
 const CATEGORIES: { value: string; label: string; icon: typeof Newspaper; color: string }[] = [
   { value: "update", label: "Update", icon: Wrench, color: "bg-blue-500" },
   { value: "event", label: "Event", icon: Sparkles, color: "bg-purple-500" },
   { value: "announcement", label: "Announcement", icon: Megaphone, color: "bg-orange-500" },
   { value: "coming-soon", label: "Coming Soon", icon: Calendar, color: "bg-green-500" },
 ];
+
+const REACTION_EMOJIS = ["👍", "❤️", "🎉", "😂", "🤯", "🔥"];
 
 function getCategoryInfo(cat: string) {
   return CATEGORIES.find(c => c.value === cat) || CATEGORIES[0];
@@ -39,6 +57,181 @@ function getCategoryInfo(cat: string) {
 function formatDate(iso: string) {
   const d = new Date(iso);
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function timeAgo(iso: string) {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
+function PostComments({ postId, isAdmin }: { postId: number; isAdmin: boolean }) {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [commentText, setCommentText] = useState("");
+  const [showComments, setShowComments] = useState(false);
+
+  const { data: comments = [] } = useQuery<NewsComment[]>({
+    queryKey: ["/api/news", postId, "comments"],
+    queryFn: async () => {
+      const res = await fetch(`/api/news/${postId}/comments`);
+      return res.json();
+    },
+  });
+
+  const { data: reactions = [] } = useQuery<NewsReaction[]>({
+    queryKey: ["/api/news", postId, "reactions"],
+    queryFn: async () => {
+      const res = await fetch(`/api/news/${postId}/reactions`);
+      return res.json();
+    },
+  });
+
+  const commentMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", `/api/news/${postId}/comments`, { content: commentText });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || "Failed to post comment");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/news", postId, "comments"] });
+      setCommentText("");
+    },
+    onError: (e: any) => toast({ title: "Oops!", description: e.message, variant: "destructive" }),
+  });
+
+  const deleteCommentMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/news/comments/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/news", postId, "comments"] });
+    },
+  });
+
+  const reactionMutation = useMutation({
+    mutationFn: async (emoji: string) => {
+      const res = await apiRequest("POST", `/api/news/${postId}/reactions`, { emoji });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/news", postId, "reactions"] });
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const reactionCounts = REACTION_EMOJIS.map(emoji => {
+    const count = reactions.filter(r => r.emoji === emoji).length;
+    const userReacted = reactions.some(r => r.emoji === emoji && r.userId === (user as any)?.id);
+    return { emoji, count, userReacted };
+  }).filter(r => r.count > 0 || true);
+
+  return (
+    <div className="mt-3 pt-3 border-t border-border/50">
+      <div className="flex flex-wrap gap-1 mb-2">
+        {REACTION_EMOJIS.map(emoji => {
+          const info = reactionCounts.find(r => r.emoji === emoji)!;
+          return (
+            <Button
+              key={emoji}
+              size="sm"
+              variant={info.userReacted ? "default" : "outline"}
+              className={`h-7 px-2 text-xs gap-1 ${info.userReacted ? "bg-primary/20 border-primary/40 text-primary hover:bg-primary/30" : ""}`}
+              onClick={() => user && reactionMutation.mutate(emoji)}
+              disabled={!user || reactionMutation.isPending}
+              data-testid={`reaction-${emoji}-${postId}`}
+            >
+              <span>{emoji}</span>
+              {info.count > 0 && <span className="font-bold">{info.count}</span>}
+            </Button>
+          );
+        })}
+      </div>
+
+      <Button
+        variant="ghost"
+        size="sm"
+        className="gap-1.5 text-xs text-muted-foreground font-bold h-7"
+        onClick={() => setShowComments(!showComments)}
+        data-testid={`toggle-comments-${postId}`}
+      >
+        <MessageCircle className="w-3.5 h-3.5" />
+        {comments.length > 0 ? `${comments.length} comment${comments.length !== 1 ? "s" : ""}` : "Comment"}
+      </Button>
+
+      {showComments && (
+        <div className="mt-2 space-y-2">
+          {comments.length > 0 && (
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {comments.map(c => (
+                <div key={c.id} className="flex gap-2 items-start text-sm" data-testid={`comment-${c.id}`}>
+                  <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center shrink-0 mt-0.5">
+                    <User className="w-3 h-3 text-muted-foreground" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-xs">{c.username}</span>
+                      <span className="text-[10px] text-muted-foreground">{timeAgo(c.createdAt)}</span>
+                      {isAdmin && (
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-5 w-5 text-red-500 ml-auto"
+                          onClick={() => deleteCommentMutation.mutate(c.id)}
+                          disabled={deleteCommentMutation.isPending}
+                          data-testid={`delete-comment-${c.id}`}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      )}
+                    </div>
+                    <p className="text-foreground/80 text-xs whitespace-pre-wrap break-words">{c.content}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {user ? (
+            <div className="flex gap-2 items-center">
+              <Input
+                value={commentText}
+                onChange={e => setCommentText(e.target.value)}
+                placeholder="Write a comment..."
+                className="text-xs h-8"
+                maxLength={500}
+                onKeyDown={e => {
+                  if (e.key === "Enter" && commentText.trim()) {
+                    commentMutation.mutate();
+                  }
+                }}
+                data-testid={`input-comment-${postId}`}
+              />
+              <Button
+                size="icon"
+                className="h-8 w-8 shrink-0"
+                onClick={() => commentMutation.mutate()}
+                disabled={!commentText.trim() || commentMutation.isPending}
+                data-testid={`submit-comment-${postId}`}
+              >
+                <Send className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">Log in to comment</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function NewsPage() {
@@ -232,6 +425,7 @@ export default function NewsPage() {
                       <div className="text-sm text-foreground/80 whitespace-pre-wrap leading-relaxed">
                         {post.content}
                       </div>
+                      <PostComments postId={post.id} isAdmin={isAdmin} />
                     </div>
                     {isAdmin && (
                       <div className="flex gap-1 shrink-0">

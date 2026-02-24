@@ -1447,6 +1447,106 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/news/:id/comments", async (req, res) => {
+    try {
+      const comments = await storage.getNewsComments(Number(req.params.id));
+      res.json(comments);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get comments" });
+    }
+  });
+
+  const SPAM_BLOCKED_WORDS = ["http://", "https://", "www.", ".com/", "discord.gg", "free robux", "click here"];
+  const COMMENT_COOLDOWN_MS = 15000;
+  const MAX_COMMENTS_PER_HOUR = 20;
+  const MAX_COMMENT_LENGTH = 500;
+  const MIN_COMMENT_LENGTH = 2;
+  const lastCommentTime: Record<number, number> = {};
+
+  app.post("/api/news/:id/comments", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = await storage.getUser(req.user!.id);
+    if (!user) return res.sendStatus(401);
+    if (user.banned) return res.status(403).json({ message: "You are banned" });
+
+    const { content } = req.body;
+    if (!content || typeof content !== "string") return res.status(400).json({ message: "Comment cannot be empty" });
+
+    const trimmed = content.trim();
+    if (trimmed.length < MIN_COMMENT_LENGTH) return res.status(400).json({ message: "Comment is too short" });
+    if (trimmed.length > MAX_COMMENT_LENGTH) return res.status(400).json({ message: `Comments must be under ${MAX_COMMENT_LENGTH} characters` });
+
+    const lowerContent = trimmed.toLowerCase();
+    for (const word of SPAM_BLOCKED_WORDS) {
+      if (lowerContent.includes(word)) return res.status(400).json({ message: "Links and spam are not allowed in comments" });
+    }
+
+    const repeatingPattern = /(.)\1{9,}/;
+    if (repeatingPattern.test(trimmed)) return res.status(400).json({ message: "Please don't spam repeated characters" });
+
+    const now = Date.now();
+    const lastTime = lastCommentTime[user.id] || 0;
+    if (now - lastTime < COMMENT_COOLDOWN_MS) {
+      const wait = Math.ceil((COMMENT_COOLDOWN_MS - (now - lastTime)) / 1000);
+      return res.status(429).json({ message: `Please wait ${wait} seconds before commenting again` });
+    }
+
+    try {
+      const recentCount = await storage.getRecentCommentCount(user.id, 3600000);
+      if (recentCount >= MAX_COMMENTS_PER_HOUR) {
+        return res.status(429).json({ message: "You've posted too many comments this hour. Take a break!" });
+      }
+
+      const comment = await storage.createNewsComment({
+        postId: Number(req.params.id),
+        userId: user.id,
+        username: user.username,
+        content: trimmed,
+        createdAt: new Date().toISOString(),
+      });
+      lastCommentTime[user.id] = now;
+      res.json(comment);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to post comment" });
+    }
+  });
+
+  app.delete("/api/news/comments/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = await storage.getUser(req.user!.id);
+    if (!user?.isAdmin) return res.status(403).json({ message: "Admin only" });
+    try {
+      await storage.deleteNewsComment(Number(req.params.id));
+      res.json({ message: "Deleted" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete comment" });
+    }
+  });
+
+  app.get("/api/news/:id/reactions", async (req, res) => {
+    try {
+      const reactions = await storage.getNewsReactions(Number(req.params.id));
+      res.json(reactions);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get reactions" });
+    }
+  });
+
+  app.post("/api/news/:id/reactions", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = await storage.getUser(req.user!.id);
+    if (!user) return res.sendStatus(401);
+    const { emoji } = req.body;
+    const ALLOWED_EMOJIS = ["👍", "❤️", "🎉", "😂", "🤯", "🔥"];
+    if (!emoji || !ALLOWED_EMOJIS.includes(emoji)) return res.status(400).json({ message: "Invalid reaction" });
+    try {
+      const added = await storage.toggleNewsReaction(Number(req.params.id), user.id, emoji);
+      res.json({ added });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to toggle reaction" });
+    }
+  });
+
   return httpServer;
 }
 

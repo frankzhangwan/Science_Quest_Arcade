@@ -233,3 +233,25 @@ export const newsPosts = pgTable("news_posts", {
 export const insertNewsPostSchema = createInsertSchema(newsPosts).omit({ id: true });
 export type InsertNewsPost = z.infer<typeof insertNewsPostSchema>;
 export type NewsPost = typeof newsPosts.$inferSelect;
+
+export const newsComments = pgTable("news_comments", {
+  id: serial("id").primaryKey(),
+  postId: integer("post_id").notNull(),
+  userId: integer("user_id").notNull(),
+  username: text("username").notNull(),
+  content: text("content").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertNewsCommentSchema = createInsertSchema(newsComments).omit({ id: true });
+export type InsertNewsComment = z.infer<typeof insertNewsCommentSchema>;
+export type NewsComment = typeof newsComments.$inferSelect;
+
+export const newsReactions = pgTable("news_reactions", {
+  id: serial("id").primaryKey(),
+  postId: integer("post_id").notNull(),
+  userId: integer("user_id").notNull(),
+  emoji: text("emoji").notNull(),
+});
+
+export type NewsReaction = typeof newsReactions.$inferSelect;

@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, type NewsPost, type InsertNewsPost, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans, newsPosts } from "@shared/schema";
+import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, type NewsPost, type InsertNewsPost, type NewsComment, type InsertNewsComment, type NewsReaction, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans, newsPosts, newsComments, newsReactions } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq, desc, and, sql } from "drizzle-orm";
 import pg from "pg";
@@ -56,6 +56,12 @@ export interface IStorage {
   createNewsPost(post: InsertNewsPost): Promise<NewsPost>;
   updateNewsPost(id: number, updates: Partial<InsertNewsPost>): Promise<NewsPost | undefined>;
   deleteNewsPost(id: number): Promise<boolean>;
+  getNewsComments(postId: number): Promise<NewsComment[]>;
+  createNewsComment(comment: InsertNewsComment): Promise<NewsComment>;
+  deleteNewsComment(id: number): Promise<boolean>;
+  getNewsReactions(postId: number): Promise<NewsReaction[]>;
+  toggleNewsReaction(postId: number, userId: number, emoji: string): Promise<boolean>;
+  getRecentCommentCount(userId: number, sinceMs: number): Promise<number>;
   sessionStore: session.Store;
 }
 
@@ -288,8 +294,47 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteNewsPost(id: number): Promise<boolean> {
+    await db.delete(newsComments).where(eq(newsComments.postId, id));
+    await db.delete(newsReactions).where(eq(newsReactions.postId, id));
     const result = await db.delete(newsPosts).where(eq(newsPosts.id, id));
     return (result as any).rowCount > 0;
+  }
+
+  async getNewsComments(postId: number): Promise<NewsComment[]> {
+    return db.select().from(newsComments).where(eq(newsComments.postId, postId)).orderBy(desc(newsComments.createdAt));
+  }
+
+  async createNewsComment(comment: InsertNewsComment): Promise<NewsComment> {
+    const [created] = await db.insert(newsComments).values(comment).returning();
+    return created;
+  }
+
+  async deleteNewsComment(id: number): Promise<boolean> {
+    const result = await db.delete(newsComments).where(eq(newsComments.id, id));
+    return (result as any).rowCount > 0;
+  }
+
+  async getNewsReactions(postId: number): Promise<NewsReaction[]> {
+    return db.select().from(newsReactions).where(eq(newsReactions.postId, postId));
+  }
+
+  async toggleNewsReaction(postId: number, userId: number, emoji: string): Promise<boolean> {
+    const [existing] = await db.select().from(newsReactions)
+      .where(and(eq(newsReactions.postId, postId), eq(newsReactions.userId, userId), eq(newsReactions.emoji, emoji)));
+    if (existing) {
+      await db.delete(newsReactions).where(eq(newsReactions.id, existing.id));
+      return false;
+    } else {
+      await db.insert(newsReactions).values({ postId, userId, emoji });
+      return true;
+    }
+  }
+
+  async getRecentCommentCount(userId: number, sinceMs: number): Promise<number> {
+    const sinceDate = new Date(Date.now() - sinceMs).toISOString();
+    const result = await db.select({ count: sql<number>`count(*)` }).from(newsComments)
+      .where(and(eq(newsComments.userId, userId), sql`${newsComments.createdAt} > ${sinceDate}`));
+    return Number(result[0]?.count || 0);
   }
 }
 
