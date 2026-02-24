@@ -208,6 +208,7 @@ export const GAME_MODES: GameMode[] = [
     reward: "Space Pioneer Badge",
     isSecret: true,
     requiredBadges: 5,
+    requiredRebirth: 1,
     gameType: "space_builder",
   },
   {
@@ -225,6 +226,7 @@ export const GAME_MODES: GameMode[] = [
     reward: "Quantum Explorer Badge",
     isSecret: true,
     requiredBadges: 8,
+    requiredRebirth: 2,
     gameType: "maze",
   },
   {
@@ -242,6 +244,7 @@ export const GAME_MODES: GameMode[] = [
     reward: "Fossil Master Badge",
     isSecret: true,
     requiredBadges: 12,
+    requiredRebirth: 3,
     gameType: "memory",
   },
   {
@@ -276,6 +279,7 @@ export const GAME_MODES: GameMode[] = [
     reward: "Bio Brain Badge",
     isSecret: true,
     requiredBadges: 10,
+    requiredRebirth: 2,
     gameType: "word_scramble",
   },
   {
@@ -293,6 +297,7 @@ export const GAME_MODES: GameMode[] = [
     reward: "Physics Phenom Badge",
     isSecret: true,
     requiredBadges: 15,
+    requiredRebirth: 4,
     gameType: "gravity_maze",
   },
   {
@@ -390,6 +395,7 @@ export const GAME_MODES: GameMode[] = [
     reward: "Rocket Engineer Badge",
     isSecret: true,
     requiredBadges: 18,
+    requiredRebirth: 5,
     gameType: "launcher",
   },
 ];
@@ -485,6 +491,7 @@ export const BOSS_BATTLES: BossBattle[] = [
     gradient: "from-purple-600 to-violet-700",
     reward: "Gravity Guardian Badge + 500 XP",
     badgeId: "gravity-guardian",
+    requiredRebirth: 1,
     mutations: [
       { name: "The Singularity", title: "Mutated Physics Boss", description: "The Gravity King collapsed into a singularity! Warped physics and twisted forces!", icon: "Orbit", gradient: "from-violet-700 to-indigo-800", phases: 4, difficulty: "Hard", reward: "Singularity Survivor Badge + 750 XP", badgeId: "singularity-survivor" },
       { name: "The Dimension Breaker", title: "Omega Physics Boss", description: "Reality itself is cracking! Only mastery of physics can seal the dimensional rift!", icon: "Orbit", gradient: "from-indigo-800 to-slate-900", phases: 5, difficulty: "Legendary", reward: "Dimension Defender Badge + 1500 XP", badgeId: "dimension-defender" },
@@ -504,6 +511,7 @@ export const BOSS_BATTLES: BossBattle[] = [
     gradient: "from-red-600 to-rose-700",
     reward: "Plague Purger Badge + 750 XP",
     badgeId: "plague-purger",
+    requiredRebirth: 2,
     mutations: [
       { name: "The Pandemic", title: "Mutated Biology Boss", description: "The virus mutated and spread worldwide! A global response is needed!", icon: "Shield", gradient: "from-rose-700 to-red-800", phases: 4, difficulty: "Extreme", reward: "Pandemic Preventer Badge + 1000 XP", badgeId: "pandemic-preventer" },
       { name: "The Extinction Event", title: "Omega Biology Boss", description: "A bio-weapon threatens all life! The final battle for the planet!", icon: "Shield", gradient: "from-red-800 to-black", phases: 5, difficulty: "Legendary", reward: "Extinction Ender Badge + 1500 XP", badgeId: "extinction-ender" },
@@ -524,7 +532,8 @@ export const BOSS_BATTLES: BossBattle[] = [
     reward: "Void Vanquisher Badge + 2000 XP",
     badgeId: "void-vanquisher",
     isSecret: true,
-    unlockRequirement: "Defeat all 6 regular bosses",
+    requiredRebirth: 3,
+    unlockRequirement: "Defeat all 6 regular bosses + Rebirth 3",
     unlockCheck: (ctx) => {
       const regularBosses = ["chaos-storm", "dr-blackout", "mutation-master", "professor-meltdown", "gravity-king", "plague-lord"];
       return regularBosses.every(b => (ctx.bossesDefeated[b] || 0) > 0);
@@ -548,7 +557,8 @@ export const BOSS_BATTLES: BossBattle[] = [
     reward: "Paradox Solver Badge + 2000 XP",
     badgeId: "paradox-solver",
     isSecret: true,
-    unlockRequirement: "Reach 5000 XP",
+    requiredRebirth: 4,
+    unlockRequirement: "Reach 5000 XP + Rebirth 4",
     unlockCheck: (ctx) => ctx.xp >= 5000,
     mutations: [
       { name: "The Time Loop", title: "Mutated Time Boss", description: "Professor Paradox trapped you in an infinite loop! Break free with your knowledge!", icon: "Timer", gradient: "from-cyan-900 to-blue-950", phases: 5, difficulty: "Impossible", reward: "Loop Breaker Badge + 3000 XP", badgeId: "loop-breaker" },
@@ -569,7 +579,8 @@ export const BOSS_BATTLES: BossBattle[] = [
     reward: "Element King Badge + 2000 XP",
     badgeId: "element-king",
     isSecret: true,
-    unlockRequirement: "Play 50+ games total",
+    requiredRebirth: 5,
+    unlockRequirement: "Play 50+ games + Rebirth 5",
     unlockCheck: (ctx) => ctx.totalGamesPlayed >= 50,
     mutations: [
       { name: "The Periodic Titan", title: "Omega Chemistry Boss", description: "King Element absorbed every element! Face the Periodic Titan to save science!", icon: "Crown", gradient: "from-amber-900 to-red-950", phases: 6, difficulty: "Impossible", reward: "Titan Tamer Badge + 3000 XP", badgeId: "titan-tamer" },
@@ -608,6 +619,7 @@ export const BOSS_BATTLES: BossBattle[] = [
     gradient: "from-purple-600 to-pink-700",
     reward: "Star Savior Badge + 750 XP",
     badgeId: "star-savior",
+    requiredRebirth: 3,
     mutations: [
       { name: "The Supernova Empress", title: "Mutated Space Boss", description: "The Nebula Queen went supernova! Contain the explosion before it wipes out the galaxy!", icon: "Star", gradient: "from-pink-700 to-red-800", phases: 5, difficulty: "Extreme", reward: "Nova Tamer Badge + 1000 XP", badgeId: "nova-tamer" },
       { name: "The Dark Matter Sovereign", title: "Omega Space Boss", description: "She harnessed dark matter itself! The fabric of space is unraveling!", icon: "Star", gradient: "from-red-800 to-purple-950", phases: 6, difficulty: "Legendary", reward: "Cosmic Champion Badge + 1500 XP", badgeId: "cosmic-champion" },
@@ -628,7 +640,8 @@ export const BOSS_BATTLES: BossBattle[] = [
     reward: "Master Builder Badge + 2000 XP",
     badgeId: "master-builder",
     isSecret: true,
-    unlockRequirement: "Earn 20 different badges",
+    requiredRebirth: 6,
+    unlockRequirement: "Earn 20 badges + Rebirth 6",
     unlockCheck: (ctx) => ctx.badges.length >= 20,
     mutations: [
       { name: "The Omega Machine", title: "Omega Engineering Boss", description: "The Architect built itself a perfect body! Dismantle the ultimate machine!", icon: "Settings", gradient: "from-slate-900 to-zinc-950", phases: 6, difficulty: "Impossible", reward: "Machine Breaker Badge + 3000 XP", badgeId: "machine-breaker" },

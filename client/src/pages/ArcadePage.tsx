@@ -62,15 +62,21 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
     }
   }, [location]);
 
+  const rebirthLevel = user?.rebirthLevel || 0;
+
+  const isGameLocked = (game: GameMode) => {
+    if (game.isSecret && game.requiredBadges && badges.length < game.requiredBadges) return true;
+    if (game.requiredRebirth && rebirthLevel < game.requiredRebirth) return true;
+    return false;
+  };
+
   const filteredGames = GAME_MODES.filter((game) => {
     if (selectedCategory !== "All" && game.category !== selectedCategory) return false;
-    if (game.isSecret && game.requiredBadges && badges.length < game.requiredBadges) return false;
+    if (isGameLocked(game)) return false;
     return true;
   });
 
-  const lockedSecrets = GAME_MODES.filter(
-    (g) => g.isSecret && g.requiredBadges && badges.length < g.requiredBadges
-  );
+  const lockedSecrets = GAME_MODES.filter((g) => isGameLocked(g));
 
   const handleGameComplete = async (score: number, won: boolean, gameId: string, difficulty: string = "medium") => {
     try {
@@ -283,24 +289,40 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
                   <Lock className="w-5 h-5 text-muted-foreground" /> Locked Secret Modes
                 </h2>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {lockedSecrets.map((game) => (
-                    <Card key={game.id} className="p-5 border-border opacity-60">
-                      <div className="flex items-start gap-4">
-                        <div className="w-14 h-14 rounded-md bg-muted flex items-center justify-center flex-shrink-0">
-                          <Lock className="w-7 h-7 text-muted-foreground" />
+                  {lockedSecrets.map((game) => {
+                    const needsBadges = game.requiredBadges && badges.length < game.requiredBadges;
+                    const needsRebirth = game.requiredRebirth && rebirthLevel < game.requiredRebirth;
+                    return (
+                      <Card key={game.id} className="p-5 border-border opacity-60">
+                        <div className="flex items-start gap-4">
+                          <div className="w-14 h-14 rounded-md bg-muted flex items-center justify-center flex-shrink-0">
+                            <Lock className="w-7 h-7 text-muted-foreground" />
+                          </div>
+                          <div>
+                            <h3 className="font-bold">???</h3>
+                            <p className="text-xs text-muted-foreground font-medium mt-0.5">
+                              {needsBadges && `Earn ${game.requiredBadges} badges`}
+                              {needsBadges && needsRebirth && " + "}
+                              {needsRebirth && `Reach Rebirth ${game.requiredRebirth}`}
+                              {" to unlock!"}
+                            </p>
+                            <div className="flex gap-1.5 mt-2 flex-wrap">
+                              {needsBadges && (
+                                <Badge variant="outline" className="text-[10px] font-semibold">
+                                  {badges.length}/{game.requiredBadges} badges
+                                </Badge>
+                              )}
+                              {needsRebirth && (
+                                <Badge variant="outline" className="text-[10px] font-semibold">
+                                  Rebirth {rebirthLevel}/{game.requiredRebirth}
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
                         </div>
-                        <div>
-                          <h3 className="font-bold">???</h3>
-                          <p className="text-xs text-muted-foreground font-medium mt-0.5">
-                            Earn {game.requiredBadges} badges to unlock this secret mode!
-                          </p>
-                          <Badge variant="outline" className="mt-2 text-[10px] font-semibold">
-                            {badges.length}/{game.requiredBadges} badges
-                          </Badge>
-                        </div>
-                      </div>
-                    </Card>
-                  ))}
+                      </Card>
+                    );
+                  })}
                 </div>
               </div>
             )}

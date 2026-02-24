@@ -10,11 +10,12 @@ import {
 import { BOSS_BATTLES } from "@/lib/gameData";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import type { BossBattle, BossMutation } from "@shared/schema";
 import { motion, AnimatePresence } from "framer-motion";
 
 const ICON_MAP: Record<string, any> = {
-  CloudLightning, Zap, Bug, FlaskConical, Orbit, Shield, Crown, Timer,
+  CloudLightning, Zap, Bug, FlaskConical, Orbit, Shield, Crown, Timer, Star,
 };
 
 interface BossPageProps {
@@ -582,6 +583,8 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
 
 export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatBoss, bossesDefeated, yearLevel, xp = 0, badges = [], totalGamesPlayed = 0 }: BossPageProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const rebirthLevel = user?.rebirthLevel || 0;
   const [fightingBoss, setFightingBoss] = useState<BossBattle | null>(null);
   const [fightingForm, setFightingForm] = useState<ReturnType<typeof getBossForm> | null>(null);
   const [isReplay, setIsReplay] = useState(false);
@@ -667,6 +670,31 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
           const form = getBossForm(boss, defeatCount);
           const IconComp = ICON_MAP[form.icon] || Swords;
           const maxMutations = boss.mutations.length;
+          const rebirthLocked = boss.requiredRebirth && rebirthLevel < boss.requiredRebirth;
+
+          if (rebirthLocked) {
+            return (
+              <motion.div
+                key={boss.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: i * 0.1 }}
+              >
+                <Card className="border-border bg-muted/50 relative opacity-70" data-testid={`card-boss-${boss.id}`}>
+                  <div className="relative p-6 text-center">
+                    <div className="w-16 h-16 rounded-md bg-muted flex items-center justify-center mx-auto mb-3">
+                      <Lock className="w-8 h-8 text-muted-foreground" />
+                    </div>
+                    <h3 className="text-lg font-black mb-1">{boss.name}</h3>
+                    <p className="text-xs text-muted-foreground font-semibold mb-2">{boss.title}</p>
+                    <Badge variant="outline" className="text-[10px] font-bold gap-1">
+                      <Lock className="w-3 h-3" /> Requires Rebirth {boss.requiredRebirth} (You: {rebirthLevel})
+                    </Badge>
+                  </div>
+                </Card>
+              </motion.div>
+            );
+          }
 
           return (
             <motion.div
@@ -790,7 +818,8 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
       <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {BOSS_BATTLES.filter(b => b.isSecret).map((boss, i) => {
           const unlockCtx = { xp, bossesDefeated, badges, totalGamesPlayed };
-          const isUnlocked = boss.unlockCheck ? boss.unlockCheck(unlockCtx) : false;
+          const meetsRebirthReq = !boss.requiredRebirth || rebirthLevel >= boss.requiredRebirth;
+          const isUnlocked = meetsRebirthReq && (boss.unlockCheck ? boss.unlockCheck(unlockCtx) : false);
           const defeatCount = bossesDefeated[boss.id] || 0;
           const form = getBossForm(boss, defeatCount);
           const IconComp = ICON_MAP[form.icon] || Swords;
@@ -819,10 +848,17 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
                   </div>
 
                   {!isUnlocked && (
-                    <div className="mb-4">
+                    <div className="mb-4 space-y-1.5">
                       <Badge variant="secondary" className="text-[10px] font-bold bg-purple-500/30 text-purple-300 border-purple-500/20 gap-1">
                         <Lock className="w-3 h-3" /> {boss.unlockRequirement}
                       </Badge>
+                      {boss.requiredRebirth && !meetsRebirthReq && (
+                        <div>
+                          <Badge variant="secondary" className="text-[10px] font-bold bg-orange-500/30 text-orange-300 border-orange-500/20 gap-1">
+                            Rebirth {rebirthLevel}/{boss.requiredRebirth}
+                          </Badge>
+                        </div>
+                      )}
                     </div>
                   )}
 

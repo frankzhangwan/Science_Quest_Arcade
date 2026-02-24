@@ -123,6 +123,7 @@ export interface GameMode {
   reward: string;
   isSecret: boolean;
   requiredBadges?: number;
+  requiredRebirth?: number;
   gameType: string;
 }
 
@@ -154,6 +155,7 @@ export interface BossBattle {
   badgeId: string;
   mutations: BossMutation[];
   isSecret?: boolean;
+  requiredRebirth?: number;
   unlockRequirement?: string;
   unlockCheck?: (ctx: { xp: number; bossesDefeated: Record<string, number>; badges: string[]; totalGamesPlayed: number }) => boolean;
 }
