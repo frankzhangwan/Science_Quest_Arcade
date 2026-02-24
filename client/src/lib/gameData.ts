@@ -330,7 +330,7 @@ export const GAME_MODES: GameMode[] = [
     levelProgression: "More organelles, faster infections",
     reward: "Cell Surgeon Badge",
     isSecret: false,
-    gameType: "clicker",
+    gameType: "cell_surgeon",
   },
   {
     id: "star-mapper",
@@ -396,7 +396,7 @@ export const GAME_MODES: GameMode[] = [
     isSecret: true,
     requiredBadges: 18,
     requiredRebirth: 5,
-    gameType: "launcher",
+    gameType: "rocket_engineer",
   },
 ];
 

@@ -166,6 +166,10 @@ function GameEngine({ gameType, gameId, onScore, onEnd, score, yearLevel, diffic
     case "sorting": return <SortingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
     case "acid_base": return <AcidBaseGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
     case "food_chain": return <FoodChainGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
+    case "drag_puzzle": return <TectonicGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
+    case "connect_dots": return <ConnectDotsGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
+    case "cell_surgeon": return <CellSurgeonGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
+    case "rocket_engineer": return <RocketEngineerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
     case "speed_quiz": return <SpeedQuizGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} yearLevel={yearLevel} difficulty={difficulty} />;
     case "clicker": return <ClickerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
     case "launcher": return <LauncherGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
@@ -1035,6 +1039,612 @@ function FoodChainGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
         >
           {feedback.correct ? "🎉 " : "🔗 "}{feedback.text}
         </motion.p>
+      )}
+    </Card>
+  );
+}
+
+function TectonicGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+  const plates = [
+    { name: "Pacific Plate", type: "oceanic", fact: "Largest tectonic plate on Earth" },
+    { name: "North American Plate", type: "continental", fact: "Contains most of North America and western Atlantic" },
+    { name: "Eurasian Plate", type: "continental", fact: "Contains Europe and most of Asia" },
+    { name: "African Plate", type: "continental", fact: "Contains all of Africa" },
+    { name: "Antarctic Plate", type: "continental", fact: "Surrounds Antarctica" },
+    { name: "Indo-Australian Plate", type: "continental", fact: "Contains India and Australia" },
+    { name: "South American Plate", type: "continental", fact: "Contains South America and western Atlantic" },
+    { name: "Nazca Plate", type: "oceanic", fact: "Being subducted under South America" },
+    { name: "Philippine Plate", type: "oceanic", fact: "Small plate near the Philippines" },
+    { name: "Juan de Fuca Plate", type: "oceanic", fact: "Tiny plate near Pacific Northwest" },
+  ];
+
+  const boundaries = [
+    { type: "convergent", emoji: "💥", description: "Plates push together", result: "Mountains or trenches form" },
+    { type: "divergent", emoji: "↔️", description: "Plates pull apart", result: "New crust forms (mid-ocean ridges)" },
+    { type: "transform", emoji: "⚡", description: "Plates slide past each other", result: "Earthquakes (like San Andreas Fault)" },
+  ];
+
+  const questions = [
+    { q: "What happens when oceanic and continental plates collide?", a: "Subduction - oceanic plate goes under", options: ["Subduction - oceanic plate goes under", "They bounce apart", "Nothing happens", "Both plates sink"] },
+    { q: "What boundary creates new ocean floor?", a: "Divergent", options: ["Convergent", "Divergent", "Transform", "Subductive"] },
+    { q: "The San Andreas Fault is what type of boundary?", a: "Transform", options: ["Convergent", "Divergent", "Transform", "Subductive"] },
+    { q: "What drives tectonic plate movement?", a: "Convection currents in the mantle", options: ["Wind", "Convection currents in the mantle", "Ocean waves", "Magnetic forces"] },
+    { q: "The Himalayas formed from what type of collision?", a: "Continental-continental convergent", options: ["Continental-continental convergent", "Oceanic-oceanic divergent", "Transform", "Volcanic eruption"] },
+    { q: "What is the Ring of Fire?", a: "Zone of earthquakes and volcanoes around the Pacific", options: ["A volcano", "Zone of earthquakes and volcanoes around the Pacific", "A meteor crater", "A type of lava"] },
+    { q: "What is Pangaea?", a: "An ancient supercontinent", options: ["A volcano", "An ancient supercontinent", "A tectonic plate", "An earthquake scale"] },
+    { q: "Which plate is being subducted under South America?", a: "Nazca Plate", options: ["Pacific Plate", "Nazca Plate", "Antarctic Plate", "African Plate"] },
+  ];
+
+  const timeLimit = { easy: 60, medium: 45, hard: 35 };
+  const [timeLeft, setTimeLeft] = useState(timeLimit[difficulty]);
+  const [round, setRound] = useState(0);
+  const [phase, setPhase] = useState<"classify" | "boundary" | "question">("classify");
+  const [currentPlate, setCurrentPlate] = useState(plates[0]);
+  const [currentBoundary, setCurrentBoundary] = useState(boundaries[0]);
+  const [currentQuestion, setCurrentQuestion] = useState(questions[0]);
+  const [feedback, setFeedback] = useState<{ text: string; correct: boolean } | null>(null);
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
+
+  useEffect(() => { nextRound(); }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeLeft(t => {
+        if (t <= 1) { clearInterval(timer); onEnd(scoreRef.current); return 0; }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const nextRound = () => {
+    const r = round + 1;
+    setRound(r);
+    const phaseType = r % 3;
+    if (phaseType === 1) {
+      setPhase("classify");
+      setCurrentPlate(plates[Math.floor(Math.random() * plates.length)]);
+    } else if (phaseType === 2) {
+      setPhase("boundary");
+      setCurrentBoundary(boundaries[Math.floor(Math.random() * boundaries.length)]);
+    } else {
+      setPhase("question");
+      setCurrentQuestion(questions[Math.floor(Math.random() * questions.length)]);
+    }
+    setFeedback(null);
+  };
+
+  const answerClassify = (type: string) => {
+    const correct = currentPlate.type === type;
+    if (correct) { onScore(20); setFeedback({ text: `Correct! ${currentPlate.fact}`, correct: true }); }
+    else { setFeedback({ text: `Wrong! ${currentPlate.name} is ${currentPlate.type}`, correct: false }); }
+    setTimeout(nextRound, 1500);
+  };
+
+  const answerBoundary = (result: string) => {
+    const correct = result === currentBoundary.type;
+    if (correct) { onScore(25); setFeedback({ text: `Yes! ${currentBoundary.result}`, correct: true }); }
+    else { setFeedback({ text: `Not quite! "${currentBoundary.description}" = ${currentBoundary.type}`, correct: false }); }
+    setTimeout(nextRound, 1500);
+  };
+
+  const answerQuestion = (answer: string) => {
+    const correct = answer === currentQuestion.a;
+    if (correct) { onScore(30); setFeedback({ text: "Correct!", correct: true }); }
+    else { setFeedback({ text: `Answer: ${currentQuestion.a}`, correct: false }); }
+    setTimeout(nextRound, 1500);
+  };
+
+  return (
+    <Card className="p-6 max-w-lg mx-auto border-border">
+      <div className="flex justify-between items-center mb-4">
+        <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
+        <Badge variant="outline" className="font-bold">Round {round}</Badge>
+      </div>
+
+      {phase === "classify" && (
+        <div className="text-center">
+          <p className="text-xs text-muted-foreground font-semibold mb-2">Classify this tectonic plate:</p>
+          <div className="bg-gradient-to-br from-amber-100 to-orange-200 dark:from-amber-900/40 dark:to-orange-800/40 rounded-xl p-6 mb-4">
+            <h3 className="text-2xl font-black">🌍 {currentPlate.name}</h3>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Button onClick={() => answerClassify("oceanic")} className="h-16 bg-gradient-to-b from-blue-500 to-blue-600 text-white font-bold border-0" data-testid="button-oceanic">
+              🌊 Oceanic
+            </Button>
+            <Button onClick={() => answerClassify("continental")} className="h-16 bg-gradient-to-b from-green-600 to-green-700 text-white font-bold border-0" data-testid="button-continental">
+              🏔️ Continental
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {phase === "boundary" && (
+        <div className="text-center">
+          <p className="text-xs text-muted-foreground font-semibold mb-2">What boundary type is this?</p>
+          <div className="bg-gradient-to-br from-red-100 to-orange-200 dark:from-red-900/40 dark:to-orange-800/40 rounded-xl p-6 mb-4">
+            <p className="text-3xl mb-1">{currentBoundary.emoji}</p>
+            <h3 className="text-lg font-black">{currentBoundary.description}</h3>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {boundaries.map(b => (
+              <Button key={b.type} onClick={() => answerBoundary(b.type)} variant="secondary" className="h-14 font-bold text-xs capitalize" data-testid={`button-boundary-${b.type}`}>
+                {b.emoji} {b.type}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {phase === "question" && (
+        <div>
+          <p className="text-sm font-bold text-center mb-4">{currentQuestion.q}</p>
+          <div className="grid grid-cols-1 gap-2">
+            {currentQuestion.options.map(opt => (
+              <Button key={opt} onClick={() => answerQuestion(opt)} variant="outline" className="text-left font-medium text-sm h-auto py-3 justify-start" data-testid={`button-tectonic-answer-${currentQuestion.options.indexOf(opt)}`}>
+                {opt}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {feedback && (
+        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`text-center font-bold text-sm mt-4 ${feedback.correct ? "text-green-500" : "text-red-500"}`}>
+          {feedback.correct ? "✓ " : "✗ "}{feedback.text}
+        </motion.p>
+      )}
+    </Card>
+  );
+}
+
+function ConnectDotsGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+  const constellations = [
+    { name: "Big Dipper", stars: [{x: 20, y: 30}, {x: 35, y: 25}, {x: 50, y: 28}, {x: 60, y: 35}, {x: 65, y: 50}, {x: 55, y: 55}, {x: 45, y: 52}], fact: "Part of Ursa Major (Great Bear)" },
+    { name: "Orion", stars: [{x: 40, y: 15}, {x: 30, y: 30}, {x: 50, y: 30}, {x: 35, y: 45}, {x: 40, y: 50}, {x: 45, y: 45}, {x: 40, y: 70}], fact: "Named after a hunter from Greek mythology" },
+    { name: "Cassiopeia", stars: [{x: 20, y: 40}, {x: 35, y: 25}, {x: 50, y: 35}, {x: 65, y: 20}, {x: 80, y: 30}], fact: "W-shaped constellation named after a queen" },
+    { name: "Leo", stars: [{x: 25, y: 20}, {x: 35, y: 15}, {x: 50, y: 20}, {x: 55, y: 35}, {x: 45, y: 50}, {x: 30, y: 45}], fact: "The Lion constellation, a zodiac sign" },
+    { name: "Scorpius", stars: [{x: 30, y: 20}, {x: 35, y: 30}, {x: 40, y: 40}, {x: 50, y: 50}, {x: 60, y: 55}, {x: 65, y: 65}, {x: 55, y: 75}], fact: "Contains the red supergiant star Antares" },
+    { name: "Cygnus", stars: [{x: 40, y: 15}, {x: 40, y: 35}, {x: 20, y: 45}, {x: 60, y: 45}, {x: 40, y: 60}], fact: "The Swan, contains the Northern Cross" },
+  ];
+
+  const starsPerConstellation = { easy: 4, medium: 5, hard: 7 };
+  const timeLimit = { easy: 45, medium: 35, hard: 25 };
+  const [timeLeft, setTimeLeft] = useState(timeLimit[difficulty]);
+  const [round, setRound] = useState(0);
+  const [current, setCurrent] = useState<typeof constellations[0] | null>(null);
+  const [displayStars, setDisplayStars] = useState<{x: number; y: number}[]>([]);
+  const [connected, setConnected] = useState<number[]>([]);
+  const [correctOrder, setCorrectOrder] = useState<number[]>([]);
+  const [feedback, setFeedback] = useState<{ text: string; correct: boolean } | null>(null);
+  const [showGuide, setShowGuide] = useState(difficulty === "easy");
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
+
+  const loadConstellation = () => {
+    const pick = constellations[round % constellations.length];
+    const maxStars = Math.min(pick.stars.length, starsPerConstellation[difficulty]);
+    const stars = pick.stars.slice(0, maxStars);
+    const order = stars.map((_, i) => i);
+    const shuffledDisplay = stars.map((s, i) => ({ ...s, origIdx: i }));
+    setCurrent(pick);
+    setDisplayStars(stars);
+    setCorrectOrder(order);
+    setConnected([]);
+    setFeedback(null);
+    setShowGuide(difficulty === "easy");
+  };
+
+  useEffect(() => { loadConstellation(); }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeLeft(t => {
+        if (t <= 1) { clearInterval(timer); onEnd(scoreRef.current); return 0; }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const clickStar = (idx: number) => {
+    if (connected.includes(idx)) return;
+    const nextExpected = correctOrder[connected.length];
+    const newConnected = [...connected, idx];
+    setConnected(newConnected);
+
+    if (newConnected.length === displayStars.length) {
+      let correctCount = 0;
+      for (let i = 0; i < newConnected.length; i++) {
+        if (newConnected[i] === correctOrder[i]) correctCount++;
+      }
+      const allCorrect = correctCount === newConnected.length;
+      const pts = allCorrect ? displayStars.length * 25 + 50 : correctCount * 15;
+      onScore(pts);
+      setFeedback({
+        text: allCorrect ? `Perfect! ${current?.fact}` : `${correctCount}/${newConnected.length} in order (+${pts})`,
+        correct: allCorrect
+      });
+      setTimeout(() => {
+        setRound(r => r + 1);
+        setTimeout(loadConstellation, 100);
+      }, 1800);
+    }
+  };
+
+  if (!current) return null;
+
+  return (
+    <Card className="p-6 max-w-lg mx-auto border-border">
+      <div className="flex justify-between items-center mb-3">
+        <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
+        <Badge variant="outline" className="font-bold">⭐ {current.name}</Badge>
+      </div>
+      <p className="text-xs text-muted-foreground text-center mb-3 font-medium">Click stars in order to trace the constellation!</p>
+
+      <div className="relative bg-gradient-to-b from-indigo-950 to-slate-900 rounded-xl aspect-square mb-4 overflow-hidden">
+        {showGuide && connected.length === 0 && correctOrder.map((idx, i) => {
+          if (i === 0) return null;
+          const from = displayStars[correctOrder[i - 1]];
+          const to = displayStars[idx];
+          return (
+            <svg key={`guide-${i}`} className="absolute inset-0 w-full h-full pointer-events-none opacity-20">
+              <line x1={`${from.x}%`} y1={`${from.y}%`} x2={`${to.x}%`} y2={`${to.y}%`} stroke="white" strokeWidth="1" strokeDasharray="4 4" />
+            </svg>
+          );
+        })}
+
+        {connected.length > 1 && connected.map((idx, i) => {
+          if (i === 0) return null;
+          const from = displayStars[connected[i - 1]];
+          const to = displayStars[idx];
+          return (
+            <svg key={`line-${i}`} className="absolute inset-0 w-full h-full pointer-events-none">
+              <line x1={`${from.x}%`} y1={`${from.y}%`} x2={`${to.x}%`} y2={`${to.y}%`} stroke="yellow" strokeWidth="2" />
+            </svg>
+          );
+        })}
+
+        {displayStars.map((star, idx) => {
+          const isConnected = connected.includes(idx);
+          const isNext = connected.length < correctOrder.length && correctOrder[connected.length] === idx && showGuide;
+          return (
+            <button
+              key={idx}
+              onClick={() => clickStar(idx)}
+              className={`absolute w-6 h-6 rounded-full transform -translate-x-1/2 -translate-y-1/2 transition-all ${
+                isConnected ? "bg-yellow-400 scale-125 shadow-lg shadow-yellow-400/50" :
+                isNext ? "bg-white/80 animate-pulse scale-110" :
+                "bg-white/60 hover:bg-white hover:scale-125"
+              }`}
+              style={{ left: `${star.x}%`, top: `${star.y}%` }}
+              data-testid={`button-star-${idx}`}
+            >
+              {isConnected && <span className="text-[8px] font-black text-indigo-900">{connected.indexOf(idx) + 1}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex justify-between items-center text-xs text-muted-foreground">
+        <span>{connected.length}/{displayStars.length} stars connected</span>
+        {!showGuide && <button onClick={() => setShowGuide(true)} className="underline" data-testid="button-show-guide">Show guide</button>}
+      </div>
+
+      {feedback && (
+        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`text-center font-bold text-sm mt-3 ${feedback.correct ? "text-green-500" : "text-yellow-500"}`}>
+          {feedback.correct ? "⭐ " : "🌟 "}{feedback.text}
+        </motion.p>
+      )}
+    </Card>
+  );
+}
+
+function CellSurgeonGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+  const organelles = [
+    { name: "Nucleus", emoji: "🟣", role: "Control center - contains DNA", fix: "Repair the nuclear membrane" },
+    { name: "Mitochondria", emoji: "🔋", role: "Powerhouse - makes energy (ATP)", fix: "Restore ATP production" },
+    { name: "Ribosome", emoji: "🔵", role: "Protein factory", fix: "Realign the mRNA reader" },
+    { name: "Cell Membrane", emoji: "🛡️", role: "Gatekeeper - controls what enters/exits", fix: "Patch the phospholipid bilayer" },
+    { name: "Endoplasmic Reticulum", emoji: "🌀", role: "Transport highway for proteins", fix: "Unclog the protein channels" },
+    { name: "Golgi Body", emoji: "📦", role: "Packaging & shipping center", fix: "Recalibrate the vesicle sorter" },
+    { name: "Lysosome", emoji: "♻️", role: "Recycling center - breaks down waste", fix: "Neutralize the enzyme leak" },
+    { name: "Chloroplast", emoji: "🌿", role: "Photosynthesis (plant cells only)", fix: "Realign the thylakoid discs" },
+    { name: "Vacuole", emoji: "💧", role: "Storage tank for water and nutrients", fix: "Seal the vacuole membrane" },
+    { name: "Cytoplasm", emoji: "🧪", role: "Jelly filling that holds everything", fix: "Restore the cytoplasmic gel consistency" },
+  ];
+
+  const symptoms = [
+    { symptom: "Cell has no energy!", answer: "Mitochondria", hint: "Which organelle makes ATP?" },
+    { symptom: "DNA is exposed and damaged!", answer: "Nucleus", hint: "Where is DNA stored?" },
+    { symptom: "Proteins aren't being made!", answer: "Ribosome", hint: "Which organelle reads mRNA?" },
+    { symptom: "Toxins are flooding in!", answer: "Cell Membrane", hint: "What controls entry to the cell?" },
+    { symptom: "Waste is piling up!", answer: "Lysosome", hint: "Which organelle digests waste?" },
+    { symptom: "Proteins can't reach their destination!", answer: "Endoplasmic Reticulum", hint: "What transports proteins?" },
+    { symptom: "Molecules aren't getting packaged!", answer: "Golgi Body", hint: "What packages proteins for export?" },
+    { symptom: "Plant cell can't make food from sunlight!", answer: "Chloroplast", hint: "Where does photosynthesis occur?" },
+    { symptom: "Cell is dehydrated - storage failed!", answer: "Vacuole", hint: "What stores water in cells?" },
+  ];
+
+  const timeLimit = { easy: 70, medium: 50, hard: 35 };
+  const optionCount = { easy: 3, medium: 4, hard: 5 };
+  const [timeLeft, setTimeLeft] = useState(timeLimit[difficulty]);
+  const [currentCase, setCurrentCase] = useState<typeof symptoms[0] | null>(null);
+  const [options, setOptions] = useState<typeof organelles>([]);
+  const [round, setRound] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [showHint, setShowHint] = useState(false);
+  const [feedback, setFeedback] = useState<{ text: string; correct: boolean; detail?: string } | null>(null);
+  const [usedCases, setUsedCases] = useState<number[]>([]);
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
+
+  const loadCase = () => {
+    const available = symptoms.map((s, i) => ({ ...s, idx: i })).filter(s => !usedCases.includes(s.idx));
+    if (available.length === 0) { onEnd(scoreRef.current); return; }
+    const pick = available[Math.floor(Math.random() * available.length)];
+    setCurrentCase(pick);
+    setUsedCases(prev => [...prev, pick.idx]);
+
+    const correctOrg = organelles.find(o => o.name === pick.answer)!;
+    const wrongOrgs = organelles.filter(o => o.name !== pick.answer).sort(() => Math.random() - 0.5).slice(0, optionCount[difficulty] - 1);
+    const allOptions = [correctOrg, ...wrongOrgs].sort(() => Math.random() - 0.5);
+    setOptions(allOptions);
+    setShowHint(false);
+    setFeedback(null);
+    setRound(r => r + 1);
+  };
+
+  useEffect(() => { loadCase(); }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeLeft(t => {
+        if (t <= 1) { clearInterval(timer); onEnd(scoreRef.current); return 0; }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const diagnose = (orgName: string) => {
+    if (!currentCase) return;
+    const correct = orgName === currentCase.answer;
+    const org = organelles.find(o => o.name === orgName)!;
+    if (correct) {
+      const streakBonus = streak >= 3 ? 15 : 0;
+      onScore(25 + streakBonus);
+      setStreak(s => s + 1);
+      setFeedback({ text: `Correct diagnosis!`, correct: true, detail: `${org.emoji} ${org.fix}` });
+    } else {
+      setStreak(0);
+      const correctOrg = organelles.find(o => o.name === currentCase.answer)!;
+      setFeedback({ text: `Wrong! It was the ${correctOrg.name}`, correct: false, detail: correctOrg.role });
+    }
+    setTimeout(loadCase, 1800);
+  };
+
+  if (!currentCase) return null;
+
+  return (
+    <Card className="p-6 max-w-lg mx-auto border-border">
+      <div className="flex justify-between items-center mb-4">
+        <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
+        <div className="flex gap-2">
+          <Badge variant="outline" className="font-bold">Case #{round}</Badge>
+          {streak >= 2 && <Badge className="bg-orange-500 text-white font-bold text-[10px]">🔥 {streak}x streak</Badge>}
+        </div>
+      </div>
+
+      <div className="bg-gradient-to-br from-red-100 to-pink-200 dark:from-red-900/40 dark:to-pink-800/40 rounded-xl p-5 mb-4 text-center">
+        <p className="text-xs font-bold text-red-600 dark:text-red-400 mb-1 uppercase tracking-wider">⚠️ Patient Symptom</p>
+        <h3 className="text-lg font-black">{currentCase.symptom}</h3>
+        {!showHint && difficulty !== "easy" && (
+          <button onClick={() => setShowHint(true)} className="text-xs text-muted-foreground underline mt-2">Need a hint?</button>
+        )}
+        {(showHint || difficulty === "easy") && (
+          <p className="text-xs text-muted-foreground mt-2 font-medium">💡 {currentCase.hint}</p>
+        )}
+      </div>
+
+      <p className="text-xs text-center text-muted-foreground font-semibold mb-3">Which organelle needs repair?</p>
+
+      <div className="grid grid-cols-1 gap-2 mb-3">
+        {options.map(org => (
+          <Button
+            key={org.name}
+            onClick={() => diagnose(org.name)}
+            variant="outline"
+            className="h-auto py-3 justify-start gap-3 font-medium text-sm hover:scale-[1.02] transition-transform"
+            data-testid={`button-organelle-${org.name.toLowerCase().replace(/\s+/g, '-')}`}
+          >
+            <span className="text-xl">{org.emoji}</span>
+            <div className="text-left">
+              <span className="font-bold">{org.name}</span>
+              {difficulty === "easy" && <p className="text-[10px] text-muted-foreground">{org.role}</p>}
+            </div>
+          </Button>
+        ))}
+      </div>
+
+      {feedback && (
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-center">
+          <p className={`font-bold text-sm ${feedback.correct ? "text-green-500" : "text-red-500"}`}>
+            {feedback.correct ? "✓ " : "✗ "}{feedback.text}
+          </p>
+          {feedback.detail && <p className="text-xs text-muted-foreground mt-1">{feedback.detail}</p>}
+        </motion.div>
+      )}
+    </Card>
+  );
+}
+
+function RocketEngineerGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+  const components = {
+    engines: [
+      { name: "Ion Thruster", thrust: 20, weight: 5, fuel: 10, cost: 100 },
+      { name: "Chemical Rocket", thrust: 60, weight: 30, fuel: 50, cost: 200 },
+      { name: "Nuclear Engine", thrust: 80, weight: 50, fuel: 30, cost: 400 },
+      { name: "Plasma Drive", thrust: 90, weight: 40, fuel: 25, cost: 500 },
+    ],
+    fuels: [
+      { name: "Hydrogen", amount: 80, weight: 20, efficiency: 90 },
+      { name: "Kerosene", amount: 60, weight: 30, efficiency: 70 },
+      { name: "Solid Booster", amount: 100, weight: 50, efficiency: 50 },
+      { name: "Xenon Gas", amount: 40, weight: 5, efficiency: 95 },
+    ],
+    payloads: [
+      { name: "Satellite", weight: 20, points: 100, target: 200 },
+      { name: "Space Probe", weight: 30, points: 150, target: 400 },
+      { name: "Crew Module", weight: 50, points: 250, target: 300 },
+      { name: "Space Station Part", weight: 80, points: 400, target: 500 },
+    ],
+  };
+
+  const missionCount = { easy: 3, medium: 4, hard: 5 };
+  const [mission, setMission] = useState(1);
+  const [selectedEngine, setSelectedEngine] = useState<number | null>(null);
+  const [selectedFuel, setSelectedFuel] = useState<number | null>(null);
+  const [selectedPayload, setSelectedPayload] = useState<number | null>(null);
+  const [launched, setLaunched] = useState(false);
+  const [launchResult, setLaunchResult] = useState<{ altitude: number; success: boolean; message: string } | null>(null);
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
+
+  const calculateLaunch = () => {
+    if (selectedEngine === null || selectedFuel === null || selectedPayload === null) return;
+    const engine = components.engines[selectedEngine];
+    const fuel = components.fuels[selectedFuel];
+    const payload = components.payloads[selectedPayload];
+
+    const totalWeight = engine.weight + fuel.weight + payload.weight;
+    const thrustRatio = engine.thrust / totalWeight;
+    const fuelEfficiency = (fuel.amount * fuel.efficiency) / 100;
+    const altitude = Math.round(thrustRatio * fuelEfficiency * 10);
+    const target = payload.target;
+    const success = altitude >= target;
+
+    const pts = success ? payload.points + Math.round((altitude - target) * 0.5) : Math.round(altitude * 0.3);
+    onScore(pts);
+
+    setLaunched(true);
+    setLaunchResult({
+      altitude,
+      success,
+      message: success
+        ? `${payload.name} delivered to ${altitude}km! (+${pts} pts)`
+        : `Only reached ${altitude}km of ${target}km needed (+${pts} pts)`
+    });
+
+    setTimeout(() => {
+      if (mission >= missionCount[difficulty]) {
+        onEnd(scoreRef.current + pts);
+      } else {
+        setMission(m => m + 1);
+        setSelectedEngine(null);
+        setSelectedFuel(null);
+        setSelectedPayload(null);
+        setLaunched(false);
+        setLaunchResult(null);
+      }
+    }, 2500);
+  };
+
+  const engine = selectedEngine !== null ? components.engines[selectedEngine] : null;
+  const fuel = selectedFuel !== null ? components.fuels[selectedFuel] : null;
+  const payload = selectedPayload !== null ? components.payloads[selectedPayload] : null;
+  const totalWeight = (engine?.weight || 0) + (fuel?.weight || 0) + (payload?.weight || 0);
+
+  return (
+    <Card className="p-6 max-w-lg mx-auto border-border">
+      <div className="flex justify-between items-center mb-4">
+        <Badge variant="secondary" className="font-bold">🚀 Mission {mission}/{missionCount[difficulty]}</Badge>
+        {payload && <Badge variant="outline" className="font-bold text-[10px]">Target: {payload.target}km</Badge>}
+      </div>
+
+      {!launched ? (
+        <>
+          <div className="space-y-4">
+            <div>
+              <p className="text-xs font-bold text-muted-foreground mb-2 uppercase">Select Engine:</p>
+              <div className="grid grid-cols-2 gap-2">
+                {components.engines.map((e, i) => (
+                  <Button key={e.name} size="sm" variant={selectedEngine === i ? "default" : "outline"}
+                    onClick={() => setSelectedEngine(i)} className="h-auto py-2 text-xs font-bold" data-testid={`button-engine-${i}`}>
+                    <div className="text-center">
+                      <p>{e.name}</p>
+                      <p className="text-[10px] opacity-75">Thrust: {e.thrust} | Wt: {e.weight}</p>
+                    </div>
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-xs font-bold text-muted-foreground mb-2 uppercase">Select Fuel:</p>
+              <div className="grid grid-cols-2 gap-2">
+                {components.fuels.map((f, i) => (
+                  <Button key={f.name} size="sm" variant={selectedFuel === i ? "default" : "outline"}
+                    onClick={() => setSelectedFuel(i)} className="h-auto py-2 text-xs font-bold" data-testid={`button-fuel-${i}`}>
+                    <div className="text-center">
+                      <p>{f.name}</p>
+                      <p className="text-[10px] opacity-75">Amt: {f.amount} | Eff: {f.efficiency}%</p>
+                    </div>
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-xs font-bold text-muted-foreground mb-2 uppercase">Select Payload:</p>
+              <div className="grid grid-cols-2 gap-2">
+                {components.payloads.map((p, i) => (
+                  <Button key={p.name} size="sm" variant={selectedPayload === i ? "default" : "outline"}
+                    onClick={() => setSelectedPayload(i)} className="h-auto py-2 text-xs font-bold" data-testid={`button-payload-${i}`}>
+                    <div className="text-center">
+                      <p>{p.name}</p>
+                      <p className="text-[10px] opacity-75">Wt: {p.weight} | Target: {p.target}km</p>
+                    </div>
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 p-3 rounded-lg bg-muted text-xs font-medium">
+            <p>Total Weight: {totalWeight} units</p>
+            {engine && <p>Thrust/Weight Ratio: {(engine.thrust / (totalWeight || 1)).toFixed(2)}</p>}
+          </div>
+
+          <Button
+            onClick={calculateLaunch}
+            disabled={selectedEngine === null || selectedFuel === null || selectedPayload === null}
+            className="w-full mt-4 font-bold gap-2"
+            data-testid="button-launch"
+          >
+            🚀 LAUNCH!
+          </Button>
+        </>
+      ) : (
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center py-8">
+          <motion.div
+            initial={{ y: 0 }}
+            animate={{ y: launchResult?.success ? -30 : 0 }}
+            transition={{ duration: 1.5 }}
+            className="text-6xl mb-4"
+          >
+            🚀
+          </motion.div>
+          {launchResult && (
+            <>
+              <h3 className={`text-xl font-black mb-2 ${launchResult.success ? "text-green-500" : "text-orange-500"}`}>
+                {launchResult.success ? "MISSION SUCCESS!" : "MISSION INCOMPLETE"}
+              </h3>
+              <p className="text-sm font-medium text-muted-foreground">{launchResult.message}</p>
+            </>
+          )}
+        </motion.div>
       )}
     </Card>
   );
