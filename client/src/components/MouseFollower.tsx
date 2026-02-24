@@ -32,9 +32,9 @@ export default function MouseFollower() {
     return () => window.removeEventListener("cosmetic-settings-changed", handler);
   }, []);
 
-  const inventory: string[] = (user as any)?.inventory || [];
-  const activeFollower = inventory.find(id => FOLLOWER_CONFIGS[id]);
-  const config = activeFollower && !disabled ? FOLLOWER_CONFIGS[activeFollower] : null;
+  const equippedCosmetics: Record<string, string> = (user as any)?.equippedCosmetics || {};
+  const equippedFollower = equippedCosmetics["follower"];
+  const config = equippedFollower && !disabled && FOLLOWER_CONFIGS[equippedFollower] ? FOLLOWER_CONFIGS[equippedFollower] : null;
 
   useEffect(() => {
     if (!config) return;

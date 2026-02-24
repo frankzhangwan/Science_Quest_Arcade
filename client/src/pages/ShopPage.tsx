@@ -86,6 +86,19 @@ export default function ShopPage() {
     },
   });
 
+  const equipCosmeticMutation = useMutation({
+    mutationFn: async ({ itemId, category }: { itemId: string; category: string }) => {
+      const res = await apiRequest("POST", "/api/shop/equip-cosmetic", { itemId, category });
+      return res.json();
+    },
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      const cosmetics = (user as any)?.equippedCosmetics || {};
+      const wasEquipped = cosmetics[variables.category] === variables.itemId;
+      toast({ title: wasEquipped ? "Unequipped!" : "Equipped!", description: wasEquipped ? "Item has been unequipped." : "Your cosmetic is now active." });
+    },
+  });
+
   const refundMutation = useMutation({
     mutationFn: async (itemId: string) => {
       const res = await apiRequest("POST", "/api/shop/refund", { itemId });
@@ -123,6 +136,9 @@ export default function ShopPage() {
   const userGems = (user as any)?.gems || 0;
   const userLevel = (user as any)?.level || 1;
   const userAvatarId = (user as any)?.avatarId || "scientist";
+  const equippedCosmetics: Record<string, string> = (user as any)?.equippedCosmetics || {};
+
+  const EQUIPPABLE_CATEGORIES = ["follower", "decoration", "badge_style", "theme", "title"];
 
   const showUpgrades = selectedCategory === "All" || selectedCategory === "upgrade";
 
@@ -254,6 +270,42 @@ export default function ShopPage() {
                               </Button>
                             </>
                           )
+                        ) : EQUIPPABLE_CATEGORIES.includes(item.category) ? (
+                          <>
+                            {equippedCosmetics[item.category] === item.id ? (
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                className="font-bold text-xs bg-green-600/20 border-green-600/40 text-green-600 dark:text-green-400"
+                                disabled={equipCosmeticMutation.isPending}
+                                onClick={() => equipCosmeticMutation.mutate({ itemId: item.id, category: item.category })}
+                                data-testid={`button-unequip-${item.id}`}
+                              >
+                                <Check className="w-3 h-3 mr-1" /> Equipped
+                              </Button>
+                            ) : (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="font-bold text-xs"
+                                disabled={equipCosmeticMutation.isPending}
+                                onClick={() => equipCosmeticMutation.mutate({ itemId: item.id, category: item.category })}
+                                data-testid={`button-equip-${item.id}`}
+                              >
+                                Equip
+                              </Button>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              className="font-bold text-xs"
+                              disabled={refundMutation.isPending || equippedCosmetics[item.category] === item.id}
+                              onClick={() => refundMutation.mutate(item.id)}
+                              data-testid={`button-refund-${item.id}`}
+                            >
+                              <Undo2 className="w-3 h-3" />
+                            </Button>
+                          </>
                         ) : (
                           <>
                             <Badge variant="secondary" className="font-bold gap-1 text-xs">
