@@ -22,12 +22,19 @@ interface Particle {
 export default function MouseFollower() {
   const { user } = useAuth();
   const [particles, setParticles] = useState<Particle[]>([]);
+  const [disabled, setDisabled] = useState(() => localStorage.getItem("cosmetic-followers") === "false");
   const nextId = useRef(0);
   const lastPos = useRef({ x: 0, y: 0 });
 
+  useEffect(() => {
+    const handler = () => setDisabled(localStorage.getItem("cosmetic-followers") === "false");
+    window.addEventListener("cosmetic-settings-changed", handler);
+    return () => window.removeEventListener("cosmetic-settings-changed", handler);
+  }, []);
+
   const inventory: string[] = (user as any)?.inventory || [];
   const activeFollower = inventory.find(id => FOLLOWER_CONFIGS[id]);
-  const config = activeFollower ? FOLLOWER_CONFIGS[activeFollower] : null;
+  const config = activeFollower && !disabled ? FOLLOWER_CONFIGS[activeFollower] : null;
 
   useEffect(() => {
     if (!config) return;

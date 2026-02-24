@@ -1,12 +1,26 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Sun, Moon, Volume2, VolumeX, LogOut } from "lucide-react";
+import { Sun, Moon, Volume2, VolumeX, LogOut, Sparkles, Rocket, Palette, Eye, EyeOff } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
+import { Switch } from "@/components/ui/switch";
 
 interface SettingsPageProps {
   isMuted: boolean;
   onToggleMute: () => void;
+}
+
+function useCosmeticToggle(key: string, defaultEnabled = true) {
+  const [enabled, setEnabled] = useState(() => {
+    const stored = localStorage.getItem(key);
+    return stored !== null ? stored === "true" : defaultEnabled;
+  });
+  const toggle = (val: boolean) => {
+    setEnabled(val);
+    localStorage.setItem(key, String(val));
+    window.dispatchEvent(new Event("cosmetic-settings-changed"));
+  };
+  return [enabled, toggle] as const;
 }
 
 export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProps) {
@@ -18,6 +32,11 @@ export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProp
     return false;
   });
 
+  const [followersEnabled, setFollowersEnabled] = useCosmeticToggle("cosmetic-followers", true);
+  const [decorationsEnabled, setDecorationsEnabled] = useCosmeticToggle("cosmetic-decorations", true);
+  const [badgeStylesEnabled, setBadgeStylesEnabled] = useCosmeticToggle("cosmetic-badge-styles", true);
+  const [themesEnabled, setThemesEnabled] = useCosmeticToggle("cosmetic-themes", true);
+
   useEffect(() => {
     if (darkMode) {
       document.documentElement.classList.add("dark");
@@ -27,6 +46,15 @@ export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProp
       localStorage.setItem("theme", "light");
     }
   }, [darkMode]);
+
+  const allEnabled = followersEnabled && decorationsEnabled && badgeStylesEnabled && themesEnabled;
+  const toggleAll = () => {
+    const newVal = !allEnabled;
+    setFollowersEnabled(newVal);
+    setDecorationsEnabled(newVal);
+    setBadgeStylesEnabled(newVal);
+    setThemesEnabled(newVal);
+  };
 
   return (
     <div className="max-w-lg mx-auto p-4 space-y-4">
@@ -68,6 +96,75 @@ export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProp
             >
               {isMuted ? "Unmute" : "Mute"}
             </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wide">Cosmetics</h2>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleAll}
+              className="text-xs gap-1.5 h-7"
+              data-testid="button-toggle-all-cosmetics"
+            >
+              {allEnabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+              {allEnabled ? "Disable All" : "Enable All"}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground -mt-2">
+            Turn off cosmetic effects you've bought from the shop.
+          </p>
+
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Rocket className="w-4 h-4 text-orange-500" />
+              <span className="text-sm font-semibold">Mouse Followers</span>
+            </div>
+            <Switch
+              checked={followersEnabled}
+              onCheckedChange={setFollowersEnabled}
+              data-testid="switch-toggle-followers"
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-yellow-500" />
+              <span className="text-sm font-semibold">Decorations</span>
+            </div>
+            <Switch
+              checked={decorationsEnabled}
+              onCheckedChange={setDecorationsEnabled}
+              data-testid="switch-toggle-decorations"
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Palette className="w-4 h-4 text-purple-500" />
+              <span className="text-sm font-semibold">Badge Styles</span>
+            </div>
+            <Switch
+              checked={badgeStylesEnabled}
+              onCheckedChange={setBadgeStylesEnabled}
+              data-testid="switch-toggle-badge-styles"
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Sun className="w-4 h-4 text-blue-500" />
+              <span className="text-sm font-semibold">Themes</span>
+            </div>
+            <Switch
+              checked={themesEnabled}
+              onCheckedChange={setThemesEnabled}
+              data-testid="switch-toggle-themes"
+            />
           </div>
         </CardContent>
       </Card>
