@@ -59,6 +59,7 @@ function Router() {
       <ScrollToTop />
       <MouseFollower />
       <Navbar isMuted={progress.isMuted} onToggleMute={toggleMute} />
+      <div className="pt-14 md:pt-0 min-h-screen sidebar-content" id="main-content">
       <Switch>
         <Route path="/">
           <HomePage
@@ -129,6 +130,7 @@ function Router() {
         </Route>
         <Route component={NotFound} />
       </Switch>
+      </div>
     </>
   );
 }
