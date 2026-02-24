@@ -362,7 +362,7 @@ export const GAME_MODES: GameMode[] = [
     levelProgression: "Faster tubes, trickier substances",
     reward: "pH Master Badge",
     isSecret: false,
-    gameType: "sorting",
+    gameType: "acid_base",
   },
   {
     id: "food-chain-frenzy",
@@ -378,7 +378,7 @@ export const GAME_MODES: GameMode[] = [
     levelProgression: "Longer chains, more organisms",
     reward: "Chain Champion Badge",
     isSecret: false,
-    gameType: "sorting",
+    gameType: "food_chain",
   },
   {
     id: "rocket-engineer",

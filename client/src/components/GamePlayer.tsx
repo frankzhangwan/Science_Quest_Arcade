@@ -164,6 +164,8 @@ function GameEngine({ gameType, gameId, onScore, onEnd, score, yearLevel, diffic
     case "pipe_puzzle": return <PipePuzzleGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
     case "mixing": return <MixingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
     case "sorting": return <SortingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
+    case "acid_base": return <AcidBaseGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
+    case "food_chain": return <FoodChainGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
     case "speed_quiz": return <SpeedQuizGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} yearLevel={yearLevel} difficulty={difficulty} />;
     case "clicker": return <ClickerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
     case "launcher": return <LauncherGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
@@ -747,6 +749,293 @@ function SortingGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
       <Button onClick={checkOrder} className="w-full font-bold" data-testid="button-check-order">
         Check Order
       </Button>
+    </Card>
+  );
+}
+
+function AcidBaseGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+  const substances = [
+    { name: "Lemon Juice", type: "acid", pH: 2, hint: "Sour citrus" },
+    { name: "Vinegar", type: "acid", pH: 3, hint: "Sour liquid" },
+    { name: "Stomach Acid", type: "acid", pH: 1, hint: "Digestive" },
+    { name: "Cola", type: "acid", pH: 2.5, hint: "Fizzy drink" },
+    { name: "Tomato Juice", type: "acid", pH: 4, hint: "Red veggie drink" },
+    { name: "Battery Acid", type: "acid", pH: 0.5, hint: "Very dangerous!" },
+    { name: "Acid Rain", type: "acid", pH: 4.2, hint: "Pollution" },
+    { name: "Orange Juice", type: "acid", pH: 3.5, hint: "Breakfast drink" },
+    { name: "Baking Soda", type: "base", pH: 9, hint: "Used in cooking" },
+    { name: "Soap", type: "base", pH: 10, hint: "Cleaning agent" },
+    { name: "Bleach", type: "base", pH: 13, hint: "Strong cleaner" },
+    { name: "Ammonia", type: "base", pH: 11, hint: "Sharp smell" },
+    { name: "Toothpaste", type: "base", pH: 9.5, hint: "Dental care" },
+    { name: "Drain Cleaner", type: "base", pH: 14, hint: "Very corrosive!" },
+    { name: "Antacid", type: "base", pH: 10, hint: "Tummy relief" },
+    { name: "Milk of Magnesia", type: "base", pH: 10.5, hint: "Medicine" },
+    { name: "Pure Water", type: "neutral", pH: 7, hint: "H₂O" },
+    { name: "Salt Water", type: "neutral", pH: 7, hint: "NaCl solution" },
+    { name: "Blood", type: "neutral", pH: 7.4, hint: "Body fluid" },
+    { name: "Milk", type: "neutral", pH: 6.7, hint: "From cows" },
+    { name: "Saliva", type: "neutral", pH: 7.1, hint: "In your mouth" },
+    { name: "Tears", type: "neutral", pH: 7.2, hint: "Eye drops" },
+  ];
+
+  const timeLimit = { easy: 60, medium: 45, hard: 30 };
+  const [timeLeft, setTimeLeft] = useState(timeLimit[difficulty]);
+  const [current, setCurrent] = useState<typeof substances[0] | null>(null);
+  const [streak, setStreak] = useState(0);
+  const [feedback, setFeedback] = useState<{ text: string; correct: boolean } | null>(null);
+  const [used, setUsed] = useState<Set<string>>(new Set());
+  const [showHint, setShowHint] = useState(difficulty === "easy");
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
+
+  const nextSubstance = () => {
+    const available = substances.filter(s => !used.has(s.name));
+    if (available.length === 0) { onEnd(scoreRef.current); return; }
+    const pick = available[Math.floor(Math.random() * available.length)];
+    setCurrent(pick);
+    setUsed(prev => { const n = new Set(Array.from(prev)); n.add(pick.name); return n; });
+  };
+
+  useEffect(() => { nextSubstance(); }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeLeft(t => {
+        if (t <= 1) { clearInterval(timer); onEnd(scoreRef.current); return 0; }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const sortInto = (bin: "acid" | "base" | "neutral") => {
+    if (!current) return;
+    const correct = current.type === bin;
+    if (correct) {
+      const streakBonus = streak >= 3 ? 10 : streak >= 5 ? 20 : 0;
+      onScore(15 + streakBonus);
+      setStreak(s => s + 1);
+      setFeedback({ text: `Correct! pH ${current.pH}${streakBonus > 0 ? ` +${streakBonus} streak bonus!` : ""}`, correct: true });
+    } else {
+      setStreak(0);
+      setFeedback({ text: `Wrong! ${current.name} is ${current.type} (pH ${current.pH})`, correct: false });
+    }
+    setTimeout(() => { setFeedback(null); nextSubstance(); }, 1200);
+  };
+
+  if (!current) return null;
+
+  const bins = [
+    { type: "acid" as const, label: "ACID", color: "from-red-500 to-red-600", emoji: "🔴", range: "pH 0-6" },
+    { type: "neutral" as const, label: "NEUTRAL", color: "from-green-500 to-green-600", emoji: "🟢", range: "pH 7" },
+    { type: "base" as const, label: "BASE", color: "from-blue-500 to-blue-600", emoji: "🔵", range: "pH 8-14" },
+  ];
+
+  return (
+    <Card className="p-6 max-w-lg mx-auto border-border">
+      <div className="flex justify-between items-center mb-4">
+        <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
+        <Badge variant="outline" className="font-bold">Streak: {streak}🔥</Badge>
+      </div>
+
+      <div className="text-center mb-6">
+        <motion.div
+          key={current.name}
+          initial={{ y: -30, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          className="bg-gradient-to-br from-purple-100 to-purple-200 dark:from-purple-900/40 dark:to-purple-800/40 rounded-xl p-6 mb-3"
+        >
+          <p className="text-xs text-muted-foreground font-semibold mb-1">Sort this substance:</p>
+          <h3 className="text-2xl font-black">{current.name}</h3>
+          {showHint && <p className="text-xs text-muted-foreground mt-1">💡 {current.hint}</p>}
+        </motion.div>
+
+        {!showHint && difficulty !== "easy" && (
+          <button onClick={() => setShowHint(true)} className="text-xs text-muted-foreground underline mb-2">Show hint</button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-3 gap-3 mb-4">
+        {bins.map(bin => (
+          <Button
+            key={bin.type}
+            onClick={() => sortInto(bin.type)}
+            className={`h-20 flex flex-col gap-1 bg-gradient-to-b ${bin.color} text-white font-bold border-0 hover:scale-105 transition-transform`}
+            data-testid={`button-sort-${bin.type}`}
+          >
+            <span className="text-2xl">{bin.emoji}</span>
+            <span className="text-xs font-black">{bin.label}</span>
+            <span className="text-[10px] opacity-75">{bin.range}</span>
+          </Button>
+        ))}
+      </div>
+
+      {feedback && (
+        <motion.p
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className={`text-center font-bold text-sm ${feedback.correct ? "text-green-500" : "text-red-500"}`}
+        >
+          {feedback.correct ? "✓ " : "✗ "}{feedback.text}
+        </motion.p>
+      )}
+
+      <div className="mt-4 w-full bg-muted rounded-full h-2">
+        <div className="bg-purple-500 h-2 rounded-full transition-all" style={{ width: `${(used.size / substances.length) * 100}%` }} />
+      </div>
+      <p className="text-[10px] text-muted-foreground text-center mt-1">{used.size}/{substances.length} substances</p>
+    </Card>
+  );
+}
+
+function FoodChainGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+  const chains = [
+    { organisms: ["Grass", "Grasshopper", "Frog", "Snake", "Eagle"], ecosystem: "Grassland" },
+    { organisms: ["Phytoplankton", "Zooplankton", "Small Fish", "Tuna", "Shark"], ecosystem: "Ocean" },
+    { organisms: ["Algae", "Tadpole", "Dragonfly", "Frog", "Heron"], ecosystem: "Pond" },
+    { organisms: ["Oak Tree", "Caterpillar", "Robin", "Hawk"], ecosystem: "Forest" },
+    { organisms: ["Seaweed", "Sea Urchin", "Otter", "Orca"], ecosystem: "Kelp Forest" },
+    { organisms: ["Lichen", "Caribou", "Wolf", "Bear"], ecosystem: "Arctic" },
+    { organisms: ["Corn", "Mouse", "Snake", "Owl"], ecosystem: "Farm" },
+    { organisms: ["Berries", "Rabbit", "Fox", "Mountain Lion"], ecosystem: "Mountain" },
+    { organisms: ["Nectar", "Bee", "Spider", "Bird", "Cat"], ecosystem: "Garden" },
+    { organisms: ["Dead Leaves", "Worm", "Mole", "Hawk"], ecosystem: "Woodland" },
+    { organisms: ["Cactus", "Lizard", "Roadrunner", "Coyote"], ecosystem: "Desert" },
+    { organisms: ["Bamboo", "Panda", "Snow Leopard"], ecosystem: "Mountain" },
+  ];
+
+  const timeLimit = { easy: 75, medium: 55, hard: 40 };
+  const chainLength = { easy: 3, medium: 4, hard: 5 };
+  const [timeLeft, setTimeLeft] = useState(timeLimit[difficulty]);
+  const [round, setRound] = useState(1);
+  const [currentChain, setCurrentChain] = useState<{ organisms: string[]; ecosystem: string } | null>(null);
+  const [shuffled, setShuffled] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [feedback, setFeedback] = useState<{ text: string; correct: boolean } | null>(null);
+  const [usedChains, setUsedChains] = useState<Set<number>>(new Set());
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
+
+  const loadChain = () => {
+    const maxLen = chainLength[difficulty];
+    const available = chains
+      .map((c, i) => ({ ...c, idx: i }))
+      .filter(c => !usedChains.has(c.idx) && c.organisms.length <= maxLen + 1);
+    if (available.length === 0) { onEnd(scoreRef.current); return; }
+    const pick = available[Math.floor(Math.random() * available.length)];
+    const trimmed = pick.organisms.slice(0, maxLen);
+    setCurrentChain({ organisms: trimmed, ecosystem: pick.ecosystem });
+    setShuffled([...trimmed].sort(() => Math.random() - 0.5));
+    setSelected([]);
+    setUsedChains(prev => { const n = new Set(Array.from(prev)); n.add(pick.idx); return n; });
+  };
+
+  useEffect(() => { loadChain(); }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeLeft(t => {
+        if (t <= 1) { clearInterval(timer); onEnd(scoreRef.current); return 0; }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const selectOrganism = (org: string) => {
+    if (selected.includes(org)) return;
+    const newSelected = [...selected, org];
+    setSelected(newSelected);
+
+    if (newSelected.length === currentChain!.organisms.length) {
+      const correct = newSelected.every((o, i) => o === currentChain!.organisms[i]);
+      if (correct) {
+        const pts = newSelected.length * 20;
+        onScore(pts);
+        setFeedback({ text: `Perfect chain! +${pts} pts`, correct: true });
+      } else {
+        let correctLinks = 0;
+        for (let i = 0; i < newSelected.length; i++) {
+          if (newSelected[i] === currentChain!.organisms[i]) correctLinks++;
+        }
+        const pts = correctLinks * 10;
+        if (pts > 0) onScore(pts);
+        setFeedback({ text: `${correctLinks}/${newSelected.length} correct positions (+${pts})`, correct: false });
+      }
+      setTimeout(() => {
+        setFeedback(null);
+        setRound(r => r + 1);
+        loadChain();
+      }, 1500);
+    }
+  };
+
+  const removeFromChain = (idx: number) => {
+    setSelected(prev => prev.slice(0, idx));
+  };
+
+  if (!currentChain) return null;
+
+  const trophicLabels = ["Producer", "Primary Consumer", "Secondary Consumer", "Tertiary Consumer", "Apex Predator"];
+
+  return (
+    <Card className="p-6 max-w-lg mx-auto border-border">
+      <div className="flex justify-between items-center mb-4">
+        <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
+        <Badge variant="outline" className="font-bold">Round {round}</Badge>
+      </div>
+
+      <div className="text-center mb-4">
+        <p className="text-xs text-muted-foreground font-semibold mb-1">Build the food chain for:</p>
+        <Badge className="text-sm font-bold bg-green-600 text-white">🌍 {currentChain.ecosystem}</Badge>
+        <p className="text-xs text-muted-foreground mt-2 font-medium">Click organisms in order: Producer → Apex Predator</p>
+      </div>
+
+      <div className="mb-4 space-y-2">
+        {currentChain.organisms.map((_, i) => (
+          <div key={i} className={`flex items-center gap-2 p-2 rounded-lg border-2 border-dashed ${selected[i] ? "border-green-500 bg-green-50 dark:bg-green-900/20" : "border-muted"}`}>
+            <span className="text-xs font-bold text-muted-foreground w-28 shrink-0">{trophicLabels[i] || `Level ${i + 1}`}</span>
+            {i > 0 && <span className="text-muted-foreground">←</span>}
+            {selected[i] ? (
+              <button onClick={() => removeFromChain(i)} className="flex-1 text-left font-bold text-sm text-green-700 dark:text-green-400 hover:line-through">
+                {selected[i]}
+              </button>
+            ) : (
+              <span className="flex-1 text-sm text-muted-foreground/50">?</span>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap gap-2 justify-center mb-4">
+        {shuffled.map(org => {
+          const isUsed = selected.includes(org);
+          return (
+            <Button
+              key={org}
+              size="sm"
+              variant={isUsed ? "ghost" : "secondary"}
+              disabled={isUsed}
+              onClick={() => selectOrganism(org)}
+              className={`font-bold text-xs ${isUsed ? "opacity-30" : "hover:scale-105 transition-transform"}`}
+              data-testid={`button-organism-${org.toLowerCase().replace(/\s+/g, '-')}`}
+            >
+              {org}
+            </Button>
+          );
+        })}
+      </div>
+
+      {feedback && (
+        <motion.p
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className={`text-center font-bold text-sm ${feedback.correct ? "text-green-500" : "text-yellow-500"}`}
+        >
+          {feedback.correct ? "🎉 " : "🔗 "}{feedback.text}
+        </motion.p>
+      )}
     </Card>
   );
 }
