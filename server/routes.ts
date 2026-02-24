@@ -1801,6 +1801,158 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/rebirth", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      if (user.rebirthLevel >= 100) {
+        return res.status(400).json({ message: "Maximum rebirth level reached" });
+      }
+
+      const n = user.rebirthLevel;
+      const reqLevel = Math.min(10 + n * 3, 100);
+      const reqBadges = Math.min(Math.floor(n / 2) + 2, 45);
+      const reqGames = 20 + n * 8;
+      const reqItems = Math.min(Math.floor(n / 3) + 1, 30);
+
+      const currentLevel = computeLevel(user.xp);
+      if (currentLevel < reqLevel) {
+        return res.status(400).json({ message: `Need level ${reqLevel} (current: ${currentLevel})` });
+      }
+      if ((user.badges || []).length < reqBadges) {
+        return res.status(400).json({ message: `Need ${reqBadges} badges (current: ${(user.badges || []).length})` });
+      }
+      if (user.totalGamesPlayed < reqGames) {
+        return res.status(400).json({ message: `Need ${reqGames} games played (current: ${user.totalGamesPlayed})` });
+      }
+      if ((user.inventory || []).length < reqItems) {
+        return res.status(400).json({ message: `Need ${reqItems} shop items (current: ${(user.inventory || []).length})` });
+      }
+
+      const newRebirthLevel = user.rebirthLevel + 1;
+      const newMultiplier = 100 + newRebirthLevel * 5;
+
+      const updated = await storage.updateUser(user.id, {
+        rebirthLevel: newRebirthLevel,
+        rebirthMultiplier: newMultiplier,
+        xp: 0,
+        coins: 0,
+        gems: 0,
+        level: 1,
+        inventory: [],
+        gameScores: {},
+        gamesWon: 0,
+        totalGamesPlayed: 0,
+        equippedTheme: "default",
+      });
+
+      const { password: _, ...safeUser } = updated as any;
+      res.json({ user: safeUser });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to rebirth" });
+    }
+  });
+
+  app.post("/api/potions/buy", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { potionId } = req.body;
+      if (!potionId || typeof potionId !== "string") {
+        return res.status(400).json({ message: "Potion ID required" });
+      }
+
+      const POTION_CATALOG: Record<string, { price: number; currency: string; requiredLevel: number; requiredRebirth: number }> = {
+        "potion-xp-small": { price: 200, currency: "coins", requiredLevel: 3, requiredRebirth: 0 },
+        "potion-xp-large": { price: 500, currency: "coins", requiredLevel: 8, requiredRebirth: 0 },
+        "potion-coin-small": { price: 200, currency: "coins", requiredLevel: 3, requiredRebirth: 0 },
+        "potion-coin-large": { price: 500, currency: "coins", requiredLevel: 8, requiredRebirth: 0 },
+        "potion-lucky": { price: 350, currency: "coins", requiredLevel: 5, requiredRebirth: 0 },
+        "potion-shield": { price: 3, currency: "gems", requiredLevel: 5, requiredRebirth: 0 },
+        "potion-mega": { price: 8, currency: "gems", requiredLevel: 10, requiredRebirth: 1 },
+        "potion-xp-mega": { price: 15, currency: "gems", requiredLevel: 15, requiredRebirth: 3 },
+      };
+
+      const potion = POTION_CATALOG[potionId];
+      if (!potion) return res.status(404).json({ message: "Potion not found" });
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const currentLevel = computeLevel(user.xp);
+      if (currentLevel < potion.requiredLevel) {
+        return res.status(400).json({ message: `Need level ${potion.requiredLevel}` });
+      }
+      if (user.rebirthLevel < potion.requiredRebirth) {
+        return res.status(400).json({ message: `Need rebirth level ${potion.requiredRebirth}` });
+      }
+
+      if (potion.currency === "coins") {
+        if (user.coins < potion.price) return res.status(400).json({ message: "Not enough coins" });
+        await storage.updateUser(user.id, {
+          coins: user.coins - potion.price,
+          potions: [...(user.potions || []), potionId],
+        });
+      } else {
+        if (user.gems < potion.price) return res.status(400).json({ message: "Not enough gems" });
+        await storage.updateUser(user.id, {
+          gems: user.gems - potion.price,
+          potions: [...(user.potions || []), potionId],
+        });
+      }
+
+      const updated = await storage.getUser(user.id);
+      const { password: _, ...safeUser } = updated as any;
+      res.json({ user: safeUser });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to buy potion" });
+    }
+  });
+
+  app.post("/api/potions/activate", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { potionId } = req.body;
+      if (!potionId || typeof potionId !== "string") {
+        return res.status(400).json({ message: "Potion ID required" });
+      }
+
+      const DURATION_MAP: Record<string, number> = {
+        "potion-xp-small": 10, "potion-xp-large": 15, "potion-coin-small": 10,
+        "potion-coin-large": 15, "potion-lucky": 10, "potion-shield": 1440,
+        "potion-mega": 5, "potion-xp-mega": 3,
+      };
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const potions = [...(user.potions || [])];
+      const idx = potions.indexOf(potionId);
+      if (idx === -1) return res.status(400).json({ message: "You don't have this potion" });
+
+      potions.splice(idx, 1);
+
+      const duration = DURATION_MAP[potionId] || 10;
+      const expiresAt = Date.now() + duration * 60 * 1000;
+      const activePotions = [...((user.activePotions as any[]) || [])].filter(
+        (p: any) => p.expiresAt > Date.now()
+      );
+      activePotions.push({ potionId, expiresAt });
+
+      await storage.updateUser(user.id, {
+        potions,
+        activePotions,
+      });
+
+      const updated = await storage.getUser(user.id);
+      const { password: _, ...safeUser } = updated as any;
+      res.json({ user: safeUser });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to activate potion" });
+    }
+  });
+
   return httpServer;
 }
 

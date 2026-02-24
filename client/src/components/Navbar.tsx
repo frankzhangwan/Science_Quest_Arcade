@@ -6,7 +6,7 @@ import {
   Home, Gamepad2, FlaskConical, Swords, User, BookOpen, ShieldCheck,
   Volume2, VolumeX, Menu, X, LogOut, Users, UsersRound, ShoppingBag, Trophy, Coins, Globe, Gem,
   MessageCircle, Shield, Award, Sun, Moon, Settings, ChevronLeft, ChevronRight, Newspaper,
-  Zap, Rocket, Bot, Sparkles, Wand2, Flame, Bird, Diamond, Star,
+  Zap, Rocket, Bot, Sparkles, Wand2, Flame, Bird, Diamond, Star, RefreshCw, Beaker,
   type LucideIcon
 } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -25,6 +25,8 @@ const NAV_ITEMS = [
   { path: "/badges", label: "Badges", icon: Award },
   { path: "/news", label: "News", icon: Newspaper },
   { path: "/teams", label: "Teams", icon: UsersRound },
+  { path: "/rebirth", label: "Rebirth", icon: RefreshCw },
+  { path: "/potions", label: "Potions", icon: Beaker },
   { path: "/feedback", label: "Feedback", icon: MessageCircle },
   { path: "/settings", label: "Settings", icon: Settings },
 ];
