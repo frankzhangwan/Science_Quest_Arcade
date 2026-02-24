@@ -5,14 +5,14 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import {
   Users, Star, Award, Crown, Loader2, Plus, LogOut, UserMinus,
-  ArrowLeft, Coins, Copy, Check, Link2, Trophy, Zap
+  ArrowLeft, Coins, Copy, Check, Link2, Trophy, Zap, MessageCircle, Send
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 interface Team {
   id: number;
@@ -138,6 +138,32 @@ export default function TeamsPage() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const [chatMsg, setChatMsg] = useState("");
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  const { data: chatMessages = [] } = useQuery<{ id: number; username: string; content: string; createdAt: string; userId: number }[]>({
+    queryKey: ["/api/chat/team", viewingTeam || userTeamId],
+    enabled: (viewingTeam !== null || !!userTeamId) && (user as any)?.teamId === (viewingTeam || userTeamId),
+    refetchInterval: 5000,
+  });
+
+  const sendChatMutation = useMutation({
+    mutationFn: async (content: string) => {
+      const teamId = viewingTeam || userTeamId;
+      const res = await apiRequest("POST", `/api/chat/team/${teamId}`, { content });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/chat/team", viewingTeam || userTeamId] });
+      setChatMsg("");
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages]);
+
   if (viewingTeam && teamDetail) {
     const { team, members } = teamDetail;
     const isLeader = team.leaderId === (user as any)?.id;
@@ -231,6 +257,54 @@ export default function TeamsPage() {
             </Button>
           )}
         </Card>
+
+        {isMember && (
+          <Card className="p-4">
+            <h3 className="text-sm font-bold mb-3 flex items-center gap-2">
+              <MessageCircle className="w-4 h-4 text-blue-500" /> Team Chat
+            </h3>
+            <div className="h-64 overflow-y-auto bg-muted/30 rounded-lg p-3 mb-3 space-y-2" data-testid="chat-messages-team">
+              {chatMessages.length === 0 && (
+                <p className="text-xs text-muted-foreground text-center py-8">No messages yet. Say hello to your team!</p>
+              )}
+              {chatMessages.map((msg) => (
+                <div key={msg.id} className={`flex flex-col ${msg.userId === (user as any)?.id ? "items-end" : "items-start"}`} data-testid={`chat-msg-${msg.id}`}>
+                  <div className={`max-w-[80%] rounded-xl px-3 py-2 ${msg.userId === (user as any)?.id ? "bg-blue-500 text-white" : "bg-muted"}`}>
+                    <p className={`text-[10px] font-bold mb-0.5 ${msg.userId === (user as any)?.id ? "text-blue-200" : "text-muted-foreground"}`}>{msg.username}</p>
+                    <p className="text-sm break-words">{msg.content}</p>
+                  </div>
+                  <p className="text-[9px] text-muted-foreground mt-0.5 px-1">
+                    {new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </p>
+                </div>
+              ))}
+              <div ref={chatEndRef} />
+            </div>
+            <div className="flex gap-2">
+              <Input
+                value={chatMsg}
+                onChange={(e) => setChatMsg(e.target.value)}
+                placeholder="Type a message..."
+                maxLength={500}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && chatMsg.trim()) {
+                    sendChatMutation.mutate(chatMsg.trim());
+                  }
+                }}
+                data-testid="input-chat-team"
+              />
+              <Button
+                size="sm"
+                onClick={() => chatMsg.trim() && sendChatMutation.mutate(chatMsg.trim())}
+                disabled={!chatMsg.trim() || sendChatMutation.isPending}
+                className="shrink-0"
+                data-testid="button-send-chat-team"
+              >
+                <Send className="w-4 h-4" />
+              </Button>
+            </div>
+          </Card>
+        )}
       </div>
     );
   }

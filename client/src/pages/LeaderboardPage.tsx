@@ -344,6 +344,41 @@ export default function LeaderboardPage() {
         </>
       ) : tab === "clans" ? (
         <>
+          {sortedClans.length >= 3 && (
+            <div className="flex items-end justify-center gap-4 mb-8 px-4">
+              {[1, 0, 2].map((podiumIdx) => {
+                const clan = sortedClans[podiumIdx];
+                if (!clan) return null;
+                const PodiumIcon = [Crown, Medal, Medal][podiumIdx];
+                return (
+                  <motion.div
+                    key={clan.id}
+                    initial={{ opacity: 0, y: 30 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: podiumIdx * 0.15 }}
+                    className="text-center flex-1 max-w-[160px]"
+                    data-testid={`clan-podium-${podiumIdx + 1}`}
+                  >
+                    <div className={`${podiumIdx === 0 ? "w-20 h-20" : "w-16 h-16"} rounded-full mx-auto mb-2 flex items-center justify-center text-white shadow-lg ring-2 ring-white/20`}
+                      style={{ background: clan.color }}
+                    >
+                      <Shield className={podiumIdx === 0 ? "w-9 h-9" : "w-7 h-7"} />
+                    </div>
+                    <p className="font-bold text-sm truncate">[{clan.tag}] {clan.name}</p>
+                    <div className="flex items-center justify-center gap-1 mt-1">
+                      <PodiumIcon className={`w-4 h-4 ${podiumIdx === 0 ? "text-yellow-500" : podiumIdx === 1 ? "text-gray-400" : "text-amber-600"}`} />
+                      <span className="text-xs font-bold">#{podiumIdx + 1}</span>
+                    </div>
+                    <Badge variant="secondary" className="text-[10px] font-bold mt-1">
+                      {((clan as any)[clanSortKey] || 0).toLocaleString()} {CLAN_SORT_OPTIONS.find(o => o.key === clanSortKey)?.label}
+                    </Badge>
+                    <div className={`mt-2 rounded-t-lg bg-gradient-to-b ${PODIUM_COLORS[podiumIdx]} mx-auto`} style={{ height: podiumIdx === 0 ? 100 : podiumIdx === 1 ? 70 : 50, width: "80%" }} />
+                  </motion.div>
+                );
+              })}
+            </div>
+          )}
+
           {myClanRank > 0 && (
             <Card className="p-4 mb-6 bg-gradient-to-r from-purple-500/10 to-blue-500/10 border-purple-500/20">
               <div className="flex items-center justify-between">
@@ -407,6 +442,39 @@ export default function LeaderboardPage() {
         </>
       ) : (
         <>
+          {sortedTeams.length >= 3 && (
+            <div className="flex items-end justify-center gap-4 mb-8 px-4">
+              {[1, 0, 2].map((podiumIdx) => {
+                const team = sortedTeams[podiumIdx];
+                if (!team) return null;
+                const PodiumIcon = [Crown, Medal, Medal][podiumIdx];
+                return (
+                  <motion.div
+                    key={team.id}
+                    initial={{ opacity: 0, y: 30 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: podiumIdx * 0.15 }}
+                    className="text-center flex-1 max-w-[160px]"
+                    data-testid={`team-podium-${podiumIdx + 1}`}
+                  >
+                    <div className={`${podiumIdx === 0 ? "w-20 h-20" : "w-16 h-16"} rounded-xl mx-auto mb-2 flex items-center justify-center bg-gradient-to-br from-blue-500 to-cyan-500 text-white shadow-lg ring-2 ring-white/20`}>
+                      <UsersRound className={podiumIdx === 0 ? "w-9 h-9" : "w-7 h-7"} />
+                    </div>
+                    <p className="font-bold text-sm truncate">{team.name}</p>
+                    <div className="flex items-center justify-center gap-1 mt-1">
+                      <PodiumIcon className={`w-4 h-4 ${podiumIdx === 0 ? "text-yellow-500" : podiumIdx === 1 ? "text-gray-400" : "text-amber-600"}`} />
+                      <span className="text-xs font-bold">#{podiumIdx + 1}</span>
+                    </div>
+                    <Badge variant="secondary" className="text-[10px] font-bold mt-1">
+                      {((team as any)[teamSortKey] || 0).toLocaleString()} {TEAM_SORT_OPTIONS.find(o => o.key === teamSortKey)?.label}
+                    </Badge>
+                    <div className={`mt-2 rounded-t-lg bg-gradient-to-b ${PODIUM_COLORS[podiumIdx]} mx-auto`} style={{ height: podiumIdx === 0 ? 100 : podiumIdx === 1 ? 70 : 50, width: "80%" }} />
+                  </motion.div>
+                );
+              })}
+            </div>
+          )}
+
           {myTeamRank > 0 && (
             <Card className="p-4 mb-6 bg-gradient-to-r from-blue-500/10 to-cyan-500/10 border-blue-500/20">
               <div className="flex items-center justify-between">

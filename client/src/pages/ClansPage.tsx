@@ -4,14 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Shield, Users, Star, Gem, Award, Crown, Loader2,
-  Plus, LogOut, UserMinus, ArrowLeft, Coins
+  Plus, LogOut, UserMinus, ArrowLeft, Coins, MessageCircle, Send
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 
 interface Clan {
   id: number;
@@ -125,6 +125,31 @@ export default function ClansPage() {
 
   const myClan = allClans.find(c => c.id === (user as any)?.clanId);
 
+  const [chatMsg, setChatMsg] = useState("");
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  const { data: chatMessages = [] } = useQuery<{ id: number; username: string; content: string; createdAt: string; userId: number }[]>({
+    queryKey: ["/api/chat/clan", viewingClan],
+    enabled: viewingClan !== null && (user as any)?.clanId === viewingClan,
+    refetchInterval: 5000,
+  });
+
+  const sendChatMutation = useMutation({
+    mutationFn: async (content: string) => {
+      const res = await apiRequest("POST", `/api/chat/clan/${viewingClan}`, { content });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/chat/clan", viewingClan] });
+      setChatMsg("");
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages]);
+
   if (viewingClan && clanDetail) {
     const { clan, members } = clanDetail;
     const isLeader = clan.leaderId === user?.id;
@@ -189,6 +214,54 @@ export default function ClansPage() {
             )}
           </div>
         </Card>
+
+        {isMember && (
+          <Card className="p-4 mb-6 border-border">
+            <h2 className="text-lg font-black mb-3 flex items-center gap-2">
+              <MessageCircle className="w-5 h-5 text-purple-500" /> Clan Chat
+            </h2>
+            <div className="h-64 overflow-y-auto bg-muted/30 rounded-lg p-3 mb-3 space-y-2" data-testid="chat-messages-clan">
+              {chatMessages.length === 0 && (
+                <p className="text-xs text-muted-foreground text-center py-8">No messages yet. Say hello to your clan!</p>
+              )}
+              {chatMessages.map((msg) => (
+                <div key={msg.id} className={`flex flex-col ${msg.userId === user?.id ? "items-end" : "items-start"}`} data-testid={`chat-msg-${msg.id}`}>
+                  <div className={`max-w-[80%] rounded-xl px-3 py-2 ${msg.userId === user?.id ? "bg-purple-500 text-white" : "bg-muted"}`}>
+                    <p className={`text-[10px] font-bold mb-0.5 ${msg.userId === user?.id ? "text-purple-200" : "text-muted-foreground"}`}>{msg.username}</p>
+                    <p className="text-sm break-words">{msg.content}</p>
+                  </div>
+                  <p className="text-[9px] text-muted-foreground mt-0.5 px-1">
+                    {new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </p>
+                </div>
+              ))}
+              <div ref={chatEndRef} />
+            </div>
+            <div className="flex gap-2">
+              <Input
+                value={chatMsg}
+                onChange={(e) => setChatMsg(e.target.value)}
+                placeholder="Type a message..."
+                maxLength={500}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && chatMsg.trim()) {
+                    sendChatMutation.mutate(chatMsg.trim());
+                  }
+                }}
+                data-testid="input-chat-clan"
+              />
+              <Button
+                size="sm"
+                onClick={() => chatMsg.trim() && sendChatMutation.mutate(chatMsg.trim())}
+                disabled={!chatMsg.trim() || sendChatMutation.isPending}
+                className="shrink-0"
+                data-testid="button-send-chat-clan"
+              >
+                <Send className="w-4 h-4" />
+              </Button>
+            </div>
+          </Card>
+        )}
 
         <h2 className="text-xl font-black mb-3 flex items-center gap-2">
           <Users className="w-5 h-5" /> Members ({members.length})
