@@ -6,6 +6,7 @@ import {
   Users, Star, Award, Crown, Loader2, Plus, LogOut, UserMinus,
   ArrowLeft, Coins, Copy, Check, Link2, Trophy, Zap, MessageCircle, Send, Pencil, Save,
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond,
+  Snowflake, Orbit, Shield,
   type LucideIcon
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -34,6 +35,21 @@ const AVATAR_ICON_MAP: Record<string, { icon: LucideIcon; gradient: string }> = 
   "avatar-phoenix": { icon: Bird, gradient: "from-pink-500 to-rose-600" },
   "avatar-crystal": { icon: Diamond, gradient: "from-cyan-500 to-teal-600" },
   "avatar-galaxy": { icon: Star, gradient: "from-purple-500 to-fuchsia-600" },
+  "avatar-frost": { icon: Snowflake, gradient: "from-sky-400 to-blue-600" },
+  "avatar-comet": { icon: Orbit, gradient: "from-amber-400 to-orange-600" },
+  "reward-plague-mask": { icon: Shield, gradient: "from-lime-500 to-green-700" },
+  "reward-element-crown": { icon: Crown, gradient: "from-yellow-400 to-amber-600" },
+  "reward-boss-slayer": { icon: Swords, gradient: "from-red-600 to-rose-800" },
+};
+
+const TITLE_DISPLAY: Record<string, string> = {
+  "title-explorer": "Explorer",
+  "title-champion": "Champion",
+  "title-legend": "Legend",
+  "title-professor": "Professor",
+  "title-mastermind": "Mastermind",
+  "reward-omega-title": "Omega Slayer",
+  "reward-speed-title": "Speed Demon",
 };
 
 interface Team {
@@ -336,7 +352,7 @@ export default function TeamsPage() {
                     <div className="flex items-center gap-1">
                       <span className="text-xs font-bold truncate">{m.username}</span>
                       {m.id === team.leaderId && <Badge className="bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 border-0 text-[9px] px-1 py-0 gap-0.5"><Crown className="w-2.5 h-2.5" /> Leader</Badge>}
-                      {equippedTitle && <Badge variant="outline" className="text-[9px] px-1 py-0">{equippedTitle}</Badge>}
+                      {equippedTitle && <Badge variant="outline" className="text-[9px] px-1 py-0">{TITLE_DISPLAY[equippedTitle] || equippedTitle.replace(/^(title-|reward-)/, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())}</Badge>}
                     </div>
                     <p className="text-[10px] text-muted-foreground">Lv.{m.level} · {m.xp.toLocaleString()} XP · {(m.badges || []).length} badges · {(m.coins || 0).toLocaleString()} coins</p>
                   </div>

@@ -9,6 +9,7 @@ import {
   Pencil, Save, Target, Scroll, Sparkles, UserCheck, X,
   Rocket, FlaskConical, Bot, Swords, Wand2, Flame, Bird, Diamond,
   ShieldPlus, ShieldMinus, ClipboardList, Check, Trash2, CirclePlus,
+  Snowflake, Orbit,
   type LucideIcon
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -74,6 +75,21 @@ const AVATAR_ICON_MAP: Record<string, { icon: LucideIcon; gradient: string }> = 
   "avatar-phoenix": { icon: Bird, gradient: "from-pink-500 to-rose-600" },
   "avatar-crystal": { icon: Diamond, gradient: "from-cyan-500 to-teal-600" },
   "avatar-galaxy": { icon: Star, gradient: "from-purple-500 to-fuchsia-600" },
+  "avatar-frost": { icon: Snowflake, gradient: "from-sky-400 to-blue-600" },
+  "avatar-comet": { icon: Orbit, gradient: "from-amber-400 to-orange-600" },
+  "reward-plague-mask": { icon: Shield, gradient: "from-lime-500 to-green-700" },
+  "reward-element-crown": { icon: Crown, gradient: "from-yellow-400 to-amber-600" },
+  "reward-boss-slayer": { icon: Swords, gradient: "from-red-600 to-rose-800" },
+};
+
+const TITLE_DISPLAY: Record<string, string> = {
+  "title-explorer": "Explorer",
+  "title-champion": "Champion",
+  "title-legend": "Legend",
+  "title-professor": "Professor",
+  "title-mastermind": "Mastermind",
+  "reward-omega-title": "Omega Slayer",
+  "reward-speed-title": "Speed Demon",
 };
 
 const CLAN_COLORS = [
@@ -600,7 +616,7 @@ export default function ClansPage() {
                       <Badge className="bg-blue-500/15 text-blue-600 dark:text-blue-400 border-0 text-[9px] px-1 py-0 gap-0.5 ml-1"><Shield className="w-2.5 h-2.5" /> Co-Leader</Badge>
                     )}
                     {equippedTitle && (
-                      <Badge variant="outline" className="text-[9px] px-1 py-0 ml-1">{equippedTitle}</Badge>
+                      <Badge variant="outline" className="text-[9px] px-1 py-0 ml-1">{TITLE_DISPLAY[equippedTitle] || equippedTitle.replace(/^(title-|reward-)/, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())}</Badge>
                     )}
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">

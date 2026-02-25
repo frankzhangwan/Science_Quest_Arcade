@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import {
   Trophy, Star, Medal, Crown, Loader2, Gamepad2, Flame,
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2,
-  Bird, Diamond, User, Gem, Coins, Award, Shield, Users, UsersRound
+  Bird, Diamond, User, Gem, Coins, Award, Shield, Users, UsersRound,
+  Snowflake, Orbit
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
@@ -71,6 +72,11 @@ const AVATAR_ICONS: Record<string, { icon: LucideIcon; gradient: string }> = {
   "avatar-phoenix": { icon: Bird, gradient: "from-pink-500 to-rose-600" },
   "avatar-crystal": { icon: Diamond, gradient: "from-cyan-500 to-teal-600" },
   "avatar-galaxy": { icon: Star, gradient: "from-purple-500 to-fuchsia-600" },
+  "avatar-frost": { icon: Snowflake, gradient: "from-sky-400 to-blue-600" },
+  "avatar-comet": { icon: Orbit, gradient: "from-amber-400 to-orange-600" },
+  "reward-plague-mask": { icon: Shield, gradient: "from-lime-500 to-green-700" },
+  "reward-element-crown": { icon: Crown, gradient: "from-yellow-400 to-amber-600" },
+  "reward-boss-slayer": { icon: Swords, gradient: "from-red-600 to-rose-800" },
 };
 
 function getAvatarInfo(avatarId: string | null) {
