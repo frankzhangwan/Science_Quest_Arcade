@@ -271,8 +271,22 @@ export async function registerRoutes(
       const user = await storage.getUser(req.user!.id);
       if (!user) return res.status(404).json({ message: "User not found" });
 
-      const xpEarned = Math.floor(score / 5) + (won ? 25 : 10);
-      const coinsEarned = Math.floor(score / 10) + (won ? 15 : 5);
+      let xpEarned = Math.floor(score / 5) + (won ? 25 : 10);
+      let coinsEarned = Math.floor(score / 10) + (won ? 15 : 5);
+
+      const activeUpgrades: string[] = [];
+      if (user.inventory.includes("upgrade-xp-boost")) {
+        xpEarned = Math.floor(xpEarned * 2);
+        activeUpgrades.push("upgrade-xp-boost");
+      }
+      if (user.inventory.includes("upgrade-double-coins")) {
+        coinsEarned = Math.floor(coinsEarned * 2);
+        activeUpgrades.push("upgrade-double-coins");
+      }
+      if (user.inventory.includes("upgrade-coin-magnet")) {
+        coinsEarned = Math.floor(coinsEarned * 1.25);
+        activeUpgrades.push("upgrade-coin-magnet");
+      }
 
       const existingScore = ((user.gameScores as Record<string, number>)?.[gameId]) || 0;
       const newScores = { ...(user.gameScores as Record<string, number>), [gameId]: Math.max(existingScore, score) };
@@ -406,6 +420,7 @@ export async function registerRoutes(
           dailyBonus: dailyBonusXP > 0 ? { xp: dailyBonusXP, coins: dailyBonusCoins } : null,
           badgesEarned: newlyEarned,
           itemsAwarded: gameItemsAwarded,
+          activeUpgrades,
         },
       });
     } catch (error) {
@@ -427,6 +442,13 @@ export async function registerRoutes(
       let gemsEarned = 0;
       if (mutationLevel >= 2) {
         gemsEarned = 5;
+      }
+
+      let bossXpMultiplier = 1;
+      let bossCoinsMultiplier = 1;
+      if (user.inventory.includes("upgrade-boss-rush")) {
+        bossXpMultiplier = 1.5;
+        bossCoinsMultiplier = 1.5;
       }
 
       const itemsAwarded: string[] = [];
@@ -467,7 +489,7 @@ export async function registerRoutes(
         await storage.updateUser(user.id, updates);
       }
       
-      res.json({ gemsEarned, itemsAwarded });
+      res.json({ gemsEarned, itemsAwarded, bossXpMultiplier, bossCoinsMultiplier });
     } catch (error) {
       res.status(500).json({ message: "Failed to record boss defeat" });
     }
@@ -488,8 +510,18 @@ export async function registerRoutes(
       }
 
       const newScores = { ...(user.gameScores as Record<string, any>), _experiments: completedExperiments };
-      const xpEarned = 25;
-      const coinsEarned = 10;
+      let xpEarned = 25;
+      let coinsEarned = 10;
+
+      if (user.inventory.includes("upgrade-xp-boost")) {
+        xpEarned = Math.floor(xpEarned * 2);
+      }
+      if (user.inventory.includes("upgrade-double-coins")) {
+        coinsEarned = Math.floor(coinsEarned * 2);
+      }
+      if (user.inventory.includes("upgrade-coin-magnet")) {
+        coinsEarned = Math.floor(coinsEarned * 1.25);
+      }
       const newXP = user.xp + xpEarned;
       const newLevel = computeLevel(newXP);
       const newBadges = [...(user.badges || [])];

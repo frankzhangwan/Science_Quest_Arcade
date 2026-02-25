@@ -151,12 +151,34 @@ function Router() {
   );
 }
 
+const ALL_THEME_CLASSES = [
+  "theme-forest", "theme-ocean", "theme-fire", "theme-arctic",
+  "theme-galaxy", "theme-rainbow", "theme-gold", "theme-jungle",
+  "theme-volcanic", "reward-planet-theme", "reward-circuit-theme",
+];
+
+function ThemeApplier() {
+  const { user } = useAuth();
+  const equippedTheme = (user as any)?.equippedTheme;
+
+  useEffect(() => {
+    const root = document.documentElement;
+    ALL_THEME_CLASSES.forEach((cls) => root.classList.remove(cls));
+    if (equippedTheme && equippedTheme !== "default") {
+      root.classList.add(equippedTheme);
+    }
+  }, [equippedTheme]);
+
+  return null;
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <TooltipProvider>
           <Toaster />
+          <ThemeApplier />
           <Router />
         </TooltipProvider>
       </AuthProvider>

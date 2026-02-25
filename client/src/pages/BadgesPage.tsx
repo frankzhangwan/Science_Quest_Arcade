@@ -20,6 +20,60 @@ const ICON_MAP: Record<string, any> = {
 
 type FilterType = "all" | "earned" | "locked";
 
+function getBadgeStyleCSS(style: string, badgeColor: string): React.CSSProperties {
+  switch (style) {
+    case "badge-glow":
+      return { boxShadow: `0 0 12px 3px ${badgeColor}55, 0 0 4px 1px ${badgeColor}33` };
+    case "badge-sparkle":
+      return {
+        boxShadow: `0 0 8px 2px ${badgeColor}44`,
+        animation: "badge-shimmer 2s ease-in-out infinite",
+      };
+    case "badge-flame":
+      return {
+        backgroundImage: `linear-gradient(135deg, ${badgeColor}26, rgba(239,68,68,0.15), rgba(249,115,22,0.2))`,
+        boxShadow: "0 0 8px 2px rgba(249,115,22,0.25)",
+      };
+    case "badge-neon":
+      return {
+        boxShadow: `0 0 6px 1px ${badgeColor}66, inset 0 0 6px 1px ${badgeColor}22`,
+        border: `1.5px solid ${badgeColor}88`,
+      };
+    case "badge-rainbow":
+      return {
+        border: "2px solid transparent",
+        backgroundClip: "padding-box",
+        boxShadow: "0 0 0 2px rgba(239,68,68,0.4), 0 0 0 3px rgba(234,179,8,0.4), 0 0 0 4px rgba(34,197,94,0.3), 0 0 0 5px rgba(59,130,246,0.3)",
+      };
+    case "badge-crystal":
+      return {
+        backgroundImage: "linear-gradient(135deg, rgba(147,197,253,0.2), rgba(219,234,254,0.1), rgba(147,197,253,0.15))",
+        boxShadow: "inset 0 1px 2px rgba(255,255,255,0.3), 0 0 6px rgba(147,197,253,0.3)",
+        border: "1px solid rgba(147,197,253,0.3)",
+      };
+    case "badge-legendary":
+      return {
+        border: "2px solid rgba(234,179,8,0.6)",
+        boxShadow: "0 0 10px 2px rgba(234,179,8,0.3)",
+        animation: "badge-shimmer 3s ease-in-out infinite",
+      };
+    case "badge-hologram":
+      return {
+        backgroundImage: "linear-gradient(135deg, rgba(168,85,247,0.15), rgba(59,130,246,0.15), rgba(34,197,94,0.15), rgba(234,179,8,0.15))",
+        boxShadow: "0 0 8px 2px rgba(168,85,247,0.2)",
+        animation: "badge-shimmer 2.5s ease-in-out infinite",
+      };
+    case "reward-volcano-badge":
+      return {
+        border: "2px solid transparent",
+        boxShadow: "0 0 0 2px rgba(239,68,68,0.5), 0 0 8px 2px rgba(249,115,22,0.4)",
+        backgroundImage: "linear-gradient(180deg, rgba(239,68,68,0.15), rgba(249,115,22,0.2))",
+      };
+    default:
+      return {};
+  }
+}
+
 const CATEGORIES = [
   { id: "all", label: "All" },
   { id: "game", label: "Game Badges" },
@@ -66,6 +120,7 @@ export default function BadgesPage() {
   const [category, setCategory] = useState("all");
 
   const userBadges = (user as any)?.badges || [];
+  const equippedBadgeStyle = (user as any)?.equippedCosmetics?.badge_style || "";
   const earnedCount = BADGES.filter(b => userBadges.includes(b.id)).length;
 
   const filteredBadges = BADGES.filter(badge => {
@@ -152,7 +207,11 @@ export default function BadgesPage() {
                 <div className="flex items-center gap-3">
                   <div
                     className="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 relative"
-                    style={{ backgroundColor: `${badge.color.replace(")", ", 0.15)").replace("hsl", "hsla")}`, color: badge.color }}
+                    style={{
+                      backgroundColor: `${badge.color.replace(")", ", 0.15)").replace("hsl", "hsla")}`,
+                      color: badge.color,
+                      ...(earned && equippedBadgeStyle ? getBadgeStyleCSS(equippedBadgeStyle, badge.color) : {}),
+                    }}
                   >
                     <IconComp className="w-7 h-7" />
                     {earned && (

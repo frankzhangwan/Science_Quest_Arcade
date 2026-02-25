@@ -10,6 +10,10 @@ const FOLLOWER_CONFIGS: Record<string, { emoji: string; count: number; fadeTime:
   "follower-lightning": { emoji: "⚡", count: 8, fadeTime: 400, size: 20 },
   "upgrade-star-trail": { emoji: "⭐", count: 8, fadeTime: 500, size: 16 },
   "upgrade-rainbow-trail": { emoji: "🌈", count: 6, fadeTime: 700, size: 22 },
+  "follower-planet": { emoji: "🪐", count: 6, fadeTime: 700, size: 20 },
+  "follower-electron": { emoji: "⚡", count: 7, fadeTime: 500, size: 16 },
+  "reward-meltdown-flask": { emoji: "🧪", count: 5, fadeTime: 650, size: 18 },
+  "reward-void-shadow": { emoji: "👻", count: 6, fadeTime: 800, size: 20 },
 };
 
 interface Particle {

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type { GameMode } from "@shared/schema";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAuth } from "@/hooks/use-auth";
 
 interface GamePlayerProps {
   game: GameMode;
@@ -19,6 +20,8 @@ interface GamePlayerProps {
 }
 
 export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7, autoStart = false }: GamePlayerProps) {
+  const { user } = useAuth();
+  const hasExtraTime = user?.inventory?.includes("upgrade-extra-time") ?? false;
   const [phase, setPhase] = useState<"intro" | "playing" | "result">(autoStart ? "playing" : "intro");
   const [score, setScore] = useState(0);
   const [timeLeft, setTimeLeft] = useState(30);
@@ -142,6 +145,7 @@ export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7, au
         score={score}
         yearLevel={yearLevel}
         difficulty={difficulty}
+        extraTime={hasExtraTime ? 10 : 0}
       />
     </div>
   );
@@ -155,36 +159,37 @@ interface GameEngineProps {
   score: number;
   yearLevel: number;
   difficulty: 'easy' | 'medium' | 'hard';
+  extraTime: number;
 }
 
-function GameEngine({ gameType, gameId, onScore, onEnd, score, yearLevel, difficulty }: GameEngineProps) {
+function GameEngine({ gameType, gameId, onScore, onEnd, score, yearLevel, difficulty, extraTime }: GameEngineProps) {
   switch (gameType) {
-    case "runner": return <RunnerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "matching": return <MatchingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "pipe_puzzle": return <PipePuzzleGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "mixing": return <MixingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "sorting": return <SortingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "acid_base": return <AcidBaseGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "food_chain": return <FoodChainGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "drag_puzzle": return <TectonicGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "connect_dots": return <ConnectDotsGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "cell_surgeon": return <CellSurgeonGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "rocket_engineer": return <RocketEngineerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "speed_quiz": return <SpeedQuizGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} yearLevel={yearLevel} difficulty={difficulty} />;
-    case "clicker": return <ClickerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "launcher": return <LauncherGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "slider_match": return <SliderMatchGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "defense": return <DefenseGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "volcano": return <VolcanoGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "planet_painter": return <PlanetPainterGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "space_builder": return <SpaceBuilderGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "maze": return <MazeGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "memory": return <MemoryGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "reaction_tap": return <ReactionTapGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "word_scramble": return <WordScrambleGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "catch_falling": return <CatchFallingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    case "gravity_maze": return <GravityMazeGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
-    default: return <RunnerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} />;
+    case "runner": return <RunnerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "matching": return <MatchingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "pipe_puzzle": return <PipePuzzleGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "mixing": return <MixingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "sorting": return <SortingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "acid_base": return <AcidBaseGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "food_chain": return <FoodChainGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "drag_puzzle": return <TectonicGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "connect_dots": return <ConnectDotsGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "cell_surgeon": return <CellSurgeonGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "rocket_engineer": return <RocketEngineerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "speed_quiz": return <SpeedQuizGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} yearLevel={yearLevel} difficulty={difficulty} extraTime={extraTime} />;
+    case "clicker": return <ClickerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "launcher": return <LauncherGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "slider_match": return <SliderMatchGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "defense": return <DefenseGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "volcano": return <VolcanoGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "planet_painter": return <PlanetPainterGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "space_builder": return <SpaceBuilderGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "maze": return <MazeGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "memory": return <MemoryGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "reaction_tap": return <ReactionTapGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "word_scramble": return <WordScrambleGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "catch_falling": return <CatchFallingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "gravity_maze": return <GravityMazeGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    default: return <RunnerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
   }
 }
 
@@ -193,9 +198,10 @@ interface MiniGameProps {
   onEnd: (score?: number) => void;
   score: number;
   difficulty: 'easy' | 'medium' | 'hard';
+  extraTime: number;
 }
 
-function RunnerGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function RunnerGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const diffSettings = {
     easy: { speed: 2, obstacleInterval: 120 },
     medium: { speed: 3, obstacleInterval: 90 },
@@ -360,7 +366,7 @@ function RunnerGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function MatchingGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function MatchingGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const pairs = [
     { base: "A", match: "T", color: "#ef4444" },
     { base: "T", match: "A", color: "#3b82f6" },
@@ -371,7 +377,7 @@ function MatchingGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   const matchingTime = { easy: 45, medium: 30, hard: 20 };
   const [current, setCurrent] = useState(() => pairs[Math.floor(Math.random() * 4)]);
   const [combo, setCombo] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(matchingTime[difficulty]);
+  const [timeLeft, setTimeLeft] = useState(matchingTime[difficulty] + extraTime);
   const [localScore, setLocalScore] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
   const scoreRef = useRef(score);
@@ -457,7 +463,7 @@ function MatchingGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function PipePuzzleGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function PipePuzzleGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const SIZE = 4;
   const PIPE_TYPES = ["━", "┃", "┏", "┓", "┗", "┛"];
 
@@ -470,7 +476,7 @@ function PipePuzzleGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   });
   const [solved, setSolved] = useState(false);
   const [level, setLevel] = useState(1);
-  const [timeLeft, setTimeLeft] = useState(pipeTime[difficulty]);
+  const [timeLeft, setTimeLeft] = useState(pipeTime[difficulty] + extraTime);
   const scoreRef = useRef(score);
   scoreRef.current = score;
 
@@ -553,7 +559,7 @@ function PipePuzzleGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function MixingGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function MixingGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const chemicals = [
     { name: "Red Acid", color: "#ef4444", value: 0 },
     { name: "Blue Base", color: "#3b82f6", value: 1 },
@@ -570,7 +576,7 @@ function MixingGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   const mixTime = { easy: 55, medium: 40, hard: 25 };
   const [target, setTarget] = useState(() => targetCombos[Math.floor(Math.random() * 4)]);
   const [beaker, setBeaker] = useState<number[]>([]);
-  const [timeLeft, setTimeLeft] = useState(mixTime[difficulty]);
+  const [timeLeft, setTimeLeft] = useState(mixTime[difficulty] + extraTime);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [round, setRound] = useState(1);
   const scoreRef = useRef(score);
@@ -654,7 +660,7 @@ function MixingGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function SortingGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function SortingGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const allEvents = [
     { text: "Archimedes discovers buoyancy", year: -250 },
     { text: "Galileo uses telescope", year: 1609 },
@@ -670,7 +676,7 @@ function SortingGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
 
   const sortTime = { easy: 60, medium: 45, hard: 30 };
   const [events, setEvents] = useState<typeof allEvents>([]);
-  const [timeLeft, setTimeLeft] = useState(sortTime[difficulty]);
+  const [timeLeft, setTimeLeft] = useState(sortTime[difficulty] + extraTime);
   const [round, setRound] = useState(1);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
@@ -757,7 +763,7 @@ function SortingGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function AcidBaseGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function AcidBaseGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const substances = [
     { name: "Lemon Juice", type: "acid", pH: 2, hint: "Sour citrus" },
     { name: "Vinegar", type: "acid", pH: 3, hint: "Sour liquid" },
@@ -784,7 +790,7 @@ function AcidBaseGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   ];
 
   const timeLimit = { easy: 60, medium: 45, hard: 30 };
-  const [timeLeft, setTimeLeft] = useState(timeLimit[difficulty]);
+  const [timeLeft, setTimeLeft] = useState(timeLimit[difficulty] + extraTime);
   const [current, setCurrent] = useState<typeof substances[0] | null>(null);
   const [streak, setStreak] = useState(0);
   const [feedback, setFeedback] = useState<{ text: string; correct: boolean } | null>(null);
@@ -893,7 +899,7 @@ function AcidBaseGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function FoodChainGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function FoodChainGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const chains = [
     { organisms: ["Grass", "Grasshopper", "Frog", "Snake", "Eagle"], ecosystem: "Grassland" },
     { organisms: ["Phytoplankton", "Zooplankton", "Small Fish", "Tuna", "Shark"], ecosystem: "Ocean" },
@@ -911,7 +917,7 @@ function FoodChainGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
 
   const timeLimit = { easy: 75, medium: 55, hard: 40 };
   const chainLength = { easy: 3, medium: 4, hard: 5 };
-  const [timeLeft, setTimeLeft] = useState(timeLimit[difficulty]);
+  const [timeLeft, setTimeLeft] = useState(timeLimit[difficulty] + extraTime);
   const [round, setRound] = useState(1);
   const [currentChain, setCurrentChain] = useState<{ organisms: string[]; ecosystem: string } | null>(null);
   const [shuffled, setShuffled] = useState<string[]>([]);
@@ -1044,7 +1050,7 @@ function FoodChainGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function TectonicGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function TectonicGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const plates = [
     { name: "Pacific Plate", type: "oceanic", fact: "Largest tectonic plate on Earth" },
     { name: "North American Plate", type: "continental", fact: "Contains most of North America and western Atlantic" },
@@ -1076,7 +1082,7 @@ function TectonicGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   ];
 
   const timeLimit = { easy: 60, medium: 45, hard: 35 };
-  const [timeLeft, setTimeLeft] = useState(timeLimit[difficulty]);
+  const [timeLeft, setTimeLeft] = useState(timeLimit[difficulty] + extraTime);
   const [round, setRound] = useState(0);
   const [phase, setPhase] = useState<"classify" | "boundary" | "question">("classify");
   const [currentPlate, setCurrentPlate] = useState(plates[0]);
@@ -1199,7 +1205,7 @@ function TectonicGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function ConnectDotsGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function ConnectDotsGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const constellations = [
     { name: "Big Dipper", stars: [{x: 20, y: 30}, {x: 35, y: 25}, {x: 50, y: 28}, {x: 60, y: 35}, {x: 65, y: 50}, {x: 55, y: 55}, {x: 45, y: 52}], fact: "Part of Ursa Major (Great Bear)" },
     { name: "Orion", stars: [{x: 40, y: 15}, {x: 30, y: 30}, {x: 50, y: 30}, {x: 35, y: 45}, {x: 40, y: 50}, {x: 45, y: 45}, {x: 40, y: 70}], fact: "Named after a hunter from Greek mythology" },
@@ -1215,7 +1221,7 @@ function ConnectDotsGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   const decoyCount = { easy: 1, medium: 3, hard: 5 };
   const timeLimit = { easy: 40, medium: 30, hard: 22 };
   const wrongPenalty = { easy: 2, medium: 3, hard: 5 };
-  const [timeLeft, setTimeLeft] = useState(timeLimit[difficulty]);
+  const [timeLeft, setTimeLeft] = useState(timeLimit[difficulty] + extraTime);
   const [round, setRound] = useState(0);
   const [current, setCurrent] = useState<typeof constellations[0] | null>(null);
   const [allStars, setAllStars] = useState<{x: number; y: number; isReal: boolean; realIdx: number}[]>([]);
@@ -1414,7 +1420,7 @@ function ConnectDotsGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function CellSurgeonGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function CellSurgeonGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const organelles = [
     { name: "Nucleus", emoji: "🟣", role: "Control center - contains DNA", fix: "Repair the nuclear membrane" },
     { name: "Mitochondria", emoji: "🔋", role: "Powerhouse - makes energy (ATP)", fix: "Restore ATP production" },
@@ -1442,7 +1448,7 @@ function CellSurgeonGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
 
   const timeLimit = { easy: 70, medium: 50, hard: 35 };
   const optionCount = { easy: 3, medium: 4, hard: 5 };
-  const [timeLeft, setTimeLeft] = useState(timeLimit[difficulty]);
+  const [timeLeft, setTimeLeft] = useState(timeLimit[difficulty] + extraTime);
   const [currentCase, setCurrentCase] = useState<typeof symptoms[0] | null>(null);
   const [options, setOptions] = useState<typeof organelles>([]);
   const [round, setRound] = useState(0);
@@ -1553,7 +1559,7 @@ function CellSurgeonGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function RocketEngineerGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function RocketEngineerGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const engines = [
     { name: "Ion Thruster", thrust: 15, weight: 5, cost: 80, desc: "Low thrust, very light" },
     { name: "Chemical Rocket", thrust: 55, weight: 30, cost: 150, desc: "Balanced option" },
@@ -1599,7 +1605,7 @@ function RocketEngineerGame({ onScore, onEnd, score, difficulty }: MiniGameProps
   const [selectedShield, setSelectedShield] = useState<number>(0);
   const [launched, setLaunched] = useState(false);
   const [launchResult, setLaunchResult] = useState<{ altitude: number; success: boolean; message: string; hazard: string | null } | null>(null);
-  const [timeLeft, setTimeLeft] = useState(cfg.timerSec);
+  const [timeLeft, setTimeLeft] = useState(cfg.timerSec + extraTime);
   const scoreRef = useRef(score);
   scoreRef.current = score;
 
@@ -1808,7 +1814,7 @@ function RocketEngineerGame({ onScore, onEnd, score, difficulty }: MiniGameProps
   );
 }
 
-function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7, difficulty }: MiniGameProps & { gameId: string; yearLevel?: number }) {
+function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7, difficulty, extraTime }: MiniGameProps & { gameId: string; yearLevel?: number }) {
   const questionsByYear: Record<number, { q: string; a: string; opts: string[] }[]> = {
     5: [
       { q: "What planet do we live on?", a: "Earth", opts: ["Mars", "Earth", "Venus", "Jupiter"] },
@@ -1887,7 +1893,7 @@ function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7, difficult
       .map(q => ({ ...q, opts: [...q.opts].sort(() => Math.random() - 0.5) }))
   );
   const [current, setCurrent] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(qs.time);
+  const [timeLeft, setTimeLeft] = useState(qs.time + extraTime);
   const [combo, setCombo] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
   const scoreRef = useRef(score);
@@ -1959,11 +1965,11 @@ function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7, difficult
   );
 }
 
-function ClickerGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function ClickerGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const clickerTime = { easy: 60, medium: 45, hard: 30 };
   const [organisms, setOrganisms] = useState<{ id: number; type: string; x: number; y: number; emoji: string }[]>([]);
   const [balance, setBalance] = useState(50);
-  const [timeLeft, setTimeLeft] = useState(clickerTime[difficulty]);
+  const [timeLeft, setTimeLeft] = useState(clickerTime[difficulty] + extraTime);
   const nextId = useRef(0);
   const scoreRef = useRef(score);
   scoreRef.current = score;
@@ -2052,7 +2058,7 @@ function ClickerGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function LauncherGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function LauncherGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const launcherShots = { easy: 8, medium: 5, hard: 3 };
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [angle, setAngle] = useState(45);
@@ -2251,7 +2257,7 @@ function LauncherGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function SliderMatchGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function SliderMatchGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const weatherTypes = [
     { name: "Sunny", temp: 85, humidity: 20, pressure: 75, emoji: "☀️" },
     { name: "Rainy", temp: 55, humidity: 90, pressure: 30, emoji: "🌧️" },
@@ -2266,7 +2272,7 @@ function SliderMatchGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   const [temp, setTemp] = useState(50);
   const [humidity, setHumidity] = useState(50);
   const [pressure, setPressure] = useState(50);
-  const [timeLeft, setTimeLeft] = useState(sliderTime[difficulty]);
+  const [timeLeft, setTimeLeft] = useState(sliderTime[difficulty] + extraTime);
   const [round, setRound] = useState(1);
   const [feedback, setFeedback] = useState<string | null>(null);
   const scoreRef = useRef(score);
@@ -2349,11 +2355,11 @@ function SliderMatchGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function DefenseGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function DefenseGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const defenseTime = { easy: 45, medium: 30, hard: 20 };
   const [germs, setGerms] = useState<{ id: number; x: number; y: number; speed: number; type: string }[]>([]);
   const [health, setHealth] = useState(100);
-  const [timeLeft, setTimeLeft] = useState(defenseTime[difficulty]);
+  const [timeLeft, setTimeLeft] = useState(defenseTime[difficulty] + extraTime);
   const [wave, setWave] = useState(1);
   const nextId = useRef(0);
   const scoreRef = useRef(score);
@@ -2458,7 +2464,7 @@ function DefenseGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function SpaceBuilderGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function SpaceBuilderGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const PARTS = [
     { id: "cockpit", emoji: "🛸", name: "Cockpit", stat: "control", color: "#eab308", desc: "Command center" },
     { id: "engine", emoji: "🔥", name: "Engine", stat: "speed", color: "#ef4444", desc: "Propulsion system" },
@@ -2488,7 +2494,7 @@ function SpaceBuilderGame({ onScore, onEnd, score, difficulty }: MiniGameProps) 
   const [grid, setGrid] = useState<Record<string, string>>({});
   const [selectedPart, setSelectedPart] = useState<string | null>(null);
   const [level, setLevel] = useState(1);
-  const [timeLeft, setTimeLeft] = useState(builderTime[difficulty]);
+  const [timeLeft, setTimeLeft] = useState(builderTime[difficulty] + extraTime);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [showScore, setShowScore] = useState(false);
   const [shipScore, setShipScore] = useState(0);
@@ -2675,7 +2681,7 @@ function SpaceBuilderGame({ onScore, onEnd, score, difficulty }: MiniGameProps) 
   );
 }
 
-function MazeGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function MazeGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const mazeTime = { easy: 60, medium: 45, hard: 30 };
   const SIZE = 7;
   const [playerPos, setPlayerPos] = useState({ x: 0, y: 0 });
@@ -2686,7 +2692,7 @@ function MazeGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
     w[SIZE - 1][SIZE - 1] = false;
     return w;
   });
-  const [timeLeft, setTimeLeft] = useState(mazeTime[difficulty]);
+  const [timeLeft, setTimeLeft] = useState(mazeTime[difficulty] + extraTime);
   const [level, setLevel] = useState(1);
   const [shifting, setShifting] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
@@ -2871,13 +2877,13 @@ function MazeGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function MemoryGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function MemoryGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const memoryTime = { easy: 80, medium: 60, hard: 40 };
   const fossils = ["🦕", "🦖", "🐚", "🦴", "🌿", "🪨", "🐟", "🦑"];
 
   const [cards, setCards] = useState<{ id: number; emoji: string; flipped: boolean; matched: boolean }[]>([]);
   const [selected, setSelected] = useState<number[]>([]);
-  const [timeLeft, setTimeLeft] = useState(memoryTime[difficulty]);
+  const [timeLeft, setTimeLeft] = useState(memoryTime[difficulty] + extraTime);
   const [pairs, setPairs] = useState(0);
   const scoreRef = useRef(score);
   scoreRef.current = score;
@@ -2978,7 +2984,7 @@ function MemoryGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function VolcanoGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function VolcanoGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const volcanoTime = { easy: 50, medium: 35, hard: 22 };
   const targetZoneSize = { easy: 20, medium: 12, hard: 7 };
   const [pressure, setPressure] = useState(0);
@@ -2986,7 +2992,7 @@ function VolcanoGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   const [erupting, setErupting] = useState(false);
   const [round, setRound] = useState(1);
   const [targetZone, setTargetZone] = useState({ min: 60, max: 60 + targetZoneSize[difficulty] });
-  const [timeLeft, setTimeLeft] = useState(volcanoTime[difficulty]);
+  const [timeLeft, setTimeLeft] = useState(volcanoTime[difficulty] + extraTime);
   const [gameOver, setGameOver] = useState(false);
   const [showResult, setShowResult] = useState(false);
 
@@ -3196,11 +3202,11 @@ function VolcanoGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function PlanetPainterGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function PlanetPainterGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const painterTime = { easy: 45, medium: 30, hard: 18 };
   const maxClicks = { easy: 15, medium: 12, hard: 9 };
   const [elements, setElements] = useState({ water: 0, land: 0, atmosphere: 0, life: 0 });
-  const [timeLeft, setTimeLeft] = useState(painterTime[difficulty]);
+  const [timeLeft, setTimeLeft] = useState(painterTime[difficulty] + extraTime);
   const [gameOver, setGameOver] = useState(false);
   const [round, setRound] = useState(1);
   const [planetName, setPlanetName] = useState("New World");
@@ -3411,7 +3417,7 @@ function PlanetPainterGame({ onScore, onEnd, score, difficulty }: MiniGameProps)
   );
 }
 
-function ReactionTapGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function ReactionTapGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const ds = { easy: { time: 45, pts: 15, label: 'name' }, medium: { time: 35, pts: 20, label: 'symbol' }, hard: { time: 25, pts: 25, label: 'number' } }[difficulty];
   const ELEMENTS = [
     { num: 1, sym: "H", name: "Hydrogen", color: "#ef4444" },
@@ -3425,7 +3431,7 @@ function ReactionTapGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
     { num: 9, sym: "F", name: "Fluorine", color: "#14b8a6" },
     { num: 10, sym: "Ne", name: "Neon", color: "#ec4899" },
   ];
-  const [timeLeft, setTimeLeft] = useState(ds.time);
+  const [timeLeft, setTimeLeft] = useState(ds.time + extraTime);
   const [bubbles, setBubbles] = useState<{ id: number; el: typeof ELEMENTS[0]; x: number; y: number }[]>([]);
   const [nextNum, setNextNum] = useState(1);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -3495,7 +3501,7 @@ function ReactionTapGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   );
 }
 
-function WordScrambleGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function WordScrambleGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const ds = { easy: { time: 60, pts: 20, maxLen: 5 }, medium: { time: 45, pts: 30, maxLen: 7 }, hard: { time: 30, pts: 40, maxLen: 8 } }[difficulty];
   const ALL_WORDS: { word: string; cat: string }[] = [
     { word: "atom", cat: "Chemistry" }, { word: "cell", cat: "Biology" }, { word: "gene", cat: "Biology" },
@@ -3517,7 +3523,7 @@ function WordScrambleGame({ onScore, onEnd, score, difficulty }: MiniGameProps) 
   const shuffle = (s: string) => s.split('').sort(() => Math.random() - 0.5).join('');
   const pickWord = () => { const w = wordPool[Math.floor(Math.random() * wordPool.length)]; return { ...w, scrambled: shuffle(w.word) }; };
 
-  const [timeLeft, setTimeLeft] = useState(ds.time);
+  const [timeLeft, setTimeLeft] = useState(ds.time + extraTime);
   const [current, setCurrent] = useState(() => pickWord());
   const [selected, setSelected] = useState<number[]>([]);
   const [round, setRound] = useState(1);
@@ -3589,14 +3595,14 @@ function WordScrambleGame({ onScore, onEnd, score, difficulty }: MiniGameProps) 
   );
 }
 
-function CatchFallingGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function CatchFallingGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const ds = { easy: { time: 50, speed: 1.5, beaker: 80, correct: 10, wrong: -5 }, medium: { time: 40, speed: 2.5, beaker: 60, correct: 15, wrong: -10 }, hard: { time: 30, speed: 3.5, beaker: 45, correct: 20, wrong: -15 } }[difficulty];
   const CATEGORIES = [
     { label: "Catch metals!", items: ["Fe", "Cu", "Au", "Ag", "Zn", "Pb"], bad: ["O2", "N2", "He", "CO2"] },
     { label: "Catch gases!", items: ["O2", "N2", "He", "CO2", "H2", "Ar"], bad: ["Fe", "Cu", "Au", "NaCl"] },
     { label: "Catch acids!", items: ["HCl", "H2SO4", "HNO3", "H3PO4"], bad: ["NaOH", "KOH", "Ca", "Mg"] },
   ];
-  const [timeLeft, setTimeLeft] = useState(ds.time);
+  const [timeLeft, setTimeLeft] = useState(ds.time + extraTime);
   const [catIdx, setCatIdx] = useState(0);
   const [beakerX, setBeakerX] = useState(50);
   const [items, setItems] = useState<{ id: number; label: string; good: boolean; x: number; y: number }[]>([]);
@@ -3689,7 +3695,7 @@ function CatchFallingGame({ onScore, onEnd, score, difficulty }: MiniGameProps) 
   );
 }
 
-function GravityMazeGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
+function GravityMazeGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const ds = {
     easy: { time: 70, levels: 5, gridSize: 6, starCount: 3, wallCount: 4 },
     medium: { time: 55, levels: 7, gridSize: 7, starCount: 4, wallCount: 6 },
@@ -3706,7 +3712,7 @@ function GravityMazeGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
   const [level, setLevel] = useState(0);
   const [flips, setFlips] = useState(0);
   const [collected, setCollected] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(ds.time);
+  const [timeLeft, setTimeLeft] = useState(ds.time + extraTime);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [moving, setMoving] = useState(false);
   const scoreRef = useRef(score);

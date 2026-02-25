@@ -51,6 +51,20 @@ const AVATAR_ICON_MAP: Record<string, { icon: LucideIcon; gradient: string }> = 
   "reward-boss-slayer": { icon: Swords, gradient: "from-red-600 to-rose-800" },
 };
 
+const TITLE_DISPLAY: Record<string, string> = {
+  "title-explorer": "Explorer",
+  "title-champion": "Champion",
+  "title-legend": "Legend",
+  "title-professor": "Professor",
+  "title-mastermind": "Mastermind",
+  "reward-omega-title": "Omega Slayer",
+  "reward-speed-title": "Speed Demon",
+};
+
+function formatTitleId(id: string): string {
+  return id.replace(/^(title-|reward-)/, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+}
+
 interface NavbarProps {
   isMuted: boolean;
   onToggleMute: () => void;
@@ -225,6 +239,16 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
                         <p className="text-[11px] font-bold truncate" data-testid="text-sidebar-username">{username}</p>
                         <span className="text-[9px] font-bold text-muted-foreground">Lv.{userLevel}</span>
                       </div>
+                      {(() => {
+                        const equippedTitle = (user as any)?.equippedCosmetics?.title;
+                        if (!equippedTitle || equippedTitle === "default") return null;
+                        const displayName = TITLE_DISPLAY[equippedTitle] || formatTitleId(equippedTitle);
+                        return (
+                          <Badge variant="secondary" className="mt-0.5 text-[8px] font-bold px-1.5 py-0" data-testid="text-sidebar-title">
+                            {displayName}
+                          </Badge>
+                        );
+                      })()}
                       <Progress value={xpPercent} className="h-1 mt-0.5" />
                       <div className="flex items-center gap-1.5 mt-1">
                         <span className="flex items-center gap-0.5 text-[9px] font-bold text-muted-foreground">

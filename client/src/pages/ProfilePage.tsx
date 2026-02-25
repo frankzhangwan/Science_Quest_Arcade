@@ -18,6 +18,20 @@ import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 
+const TITLE_DISPLAY: Record<string, string> = {
+  "title-explorer": "Explorer",
+  "title-champion": "Champion",
+  "title-legend": "Legend",
+  "title-professor": "Professor",
+  "title-mastermind": "Mastermind",
+  "reward-omega-title": "Omega Slayer",
+  "reward-speed-title": "Speed Demon",
+};
+
+function formatTitleId(id: string): string {
+  return id.replace(/^(title-|reward-)/, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+}
+
 const AVATAR_ICONS: Record<string, any> = {
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond, Star,
 };
@@ -26,6 +40,60 @@ const BADGE_ICONS: Record<string, any> = {
   Star, Rocket, Dna, Zap, FlaskConical, Clock, Atom, TreePine, Puzzle,
   CloudLightning, Shield, Microscope, Swords, Flame, Trophy, GraduationCap, Calendar,
 };
+
+function getBadgeStyleCSS(style: string, badgeColor: string): React.CSSProperties {
+  switch (style) {
+    case "badge-glow":
+      return { boxShadow: `0 0 12px 3px ${badgeColor}55, 0 0 4px 1px ${badgeColor}33` };
+    case "badge-sparkle":
+      return {
+        boxShadow: `0 0 8px 2px ${badgeColor}44`,
+        animation: "badge-shimmer 2s ease-in-out infinite",
+      };
+    case "badge-flame":
+      return {
+        backgroundImage: `linear-gradient(135deg, ${badgeColor}26, rgba(239,68,68,0.15), rgba(249,115,22,0.2))`,
+        boxShadow: "0 0 8px 2px rgba(249,115,22,0.25)",
+      };
+    case "badge-neon":
+      return {
+        boxShadow: `0 0 6px 1px ${badgeColor}66, inset 0 0 6px 1px ${badgeColor}22`,
+        border: `1.5px solid ${badgeColor}88`,
+      };
+    case "badge-rainbow":
+      return {
+        border: "2px solid transparent",
+        backgroundClip: "padding-box",
+        boxShadow: "0 0 0 2px rgba(239,68,68,0.4), 0 0 0 3px rgba(234,179,8,0.4), 0 0 0 4px rgba(34,197,94,0.3), 0 0 0 5px rgba(59,130,246,0.3)",
+      };
+    case "badge-crystal":
+      return {
+        backgroundImage: "linear-gradient(135deg, rgba(147,197,253,0.2), rgba(219,234,254,0.1), rgba(147,197,253,0.15))",
+        boxShadow: "inset 0 1px 2px rgba(255,255,255,0.3), 0 0 6px rgba(147,197,253,0.3)",
+        border: "1px solid rgba(147,197,253,0.3)",
+      };
+    case "badge-legendary":
+      return {
+        border: "2px solid rgba(234,179,8,0.6)",
+        boxShadow: "0 0 10px 2px rgba(234,179,8,0.3)",
+        animation: "badge-shimmer 3s ease-in-out infinite",
+      };
+    case "badge-hologram":
+      return {
+        backgroundImage: "linear-gradient(135deg, rgba(168,85,247,0.15), rgba(59,130,246,0.15), rgba(34,197,94,0.15), rgba(234,179,8,0.15))",
+        boxShadow: "0 0 8px 2px rgba(168,85,247,0.2)",
+        animation: "badge-shimmer 2.5s ease-in-out infinite",
+      };
+    case "reward-volcano-badge":
+      return {
+        border: "2px solid transparent",
+        boxShadow: "0 0 0 2px rgba(239,68,68,0.5), 0 0 8px 2px rgba(249,115,22,0.4)",
+        backgroundImage: "linear-gradient(180deg, rgba(239,68,68,0.15), rgba(249,115,22,0.2))",
+      };
+    default:
+      return {};
+  }
+}
 
 interface ProfilePageProps {
   nickname: string;
@@ -50,6 +118,7 @@ export default function ProfilePage({
 }: ProfilePageProps) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const equippedBadgeStyle = (user as any)?.equippedCosmetics?.badge_style || "";
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -98,15 +167,26 @@ export default function ProfilePage({
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
-        <Card className="p-6 border-border lg:col-span-1">
+        <Card className={`p-6 lg:col-span-1 ${inventory.includes("upgrade-golden-profile") ? "border-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.15)]" : "border-border"}`} data-testid="card-profile">
           <div className="text-center">
-            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center mx-auto mb-4">
+            <div className={`w-24 h-24 rounded-full bg-gradient-to-br ${inventory.includes("upgrade-golden-profile") ? "from-yellow-400 to-amber-500" : "from-purple-500 to-blue-500"} flex items-center justify-center mx-auto mb-4 ${inventory.includes("upgrade-golden-profile") ? "ring-4 ring-yellow-400 shadow-[0_0_15px_rgba(250,204,21,0.4)]" : ""}`} data-testid="profile-avatar-container">
               <AvatarIcon className="w-12 h-12 text-white" />
             </div>
 
-            <div className="flex items-center gap-2 justify-center mb-2">
+            <div className="flex items-center gap-2 justify-center mb-1">
               <h2 className="text-xl font-black" data-testid="text-username">{nickname}</h2>
             </div>
+
+            {(() => {
+              const equippedTitle = (user as any)?.equippedCosmetics?.title;
+              if (!equippedTitle || equippedTitle === "default") return null;
+              const displayName = TITLE_DISPLAY[equippedTitle] || formatTitleId(equippedTitle);
+              return (
+                <p className="text-xs font-bold text-purple-500 dark:text-purple-400 mb-1" data-testid="text-profile-title">
+                  {displayName}
+                </p>
+              );
+            })()}
 
             <Badge variant="default" className="mb-2 font-bold">
               Level {level}
@@ -276,7 +356,11 @@ export default function ProfilePage({
                       className={`w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0 ${
                         earned ? "" : "grayscale"
                       }`}
-                      style={earned ? { backgroundColor: `${badge.color}20`, color: badge.color } : { backgroundColor: "var(--muted)" }}
+                      style={earned ? {
+                        backgroundColor: `${badge.color}20`,
+                        color: badge.color,
+                        ...(equippedBadgeStyle ? getBadgeStyleCSS(equippedBadgeStyle, badge.color) : {}),
+                      } : { backgroundColor: "var(--muted)" }}
                     >
                       <IconComp className="w-5 h-5" />
                     </div>

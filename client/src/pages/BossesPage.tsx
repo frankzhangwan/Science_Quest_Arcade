@@ -539,7 +539,7 @@ function getBossForm(boss: BossBattle, defeatCount: number): { name: string; tit
   return { name: mut.name, title: mut.title, description: mut.description, icon: mut.icon, gradient: mut.gradient, phases: mut.phases, difficulty: mut.difficulty, reward: mut.reward, badgeId: mut.badgeId, mutationLevel: mutIdx + 1 };
 }
 
-function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay = false }: { boss: BossBattle; bossForm: ReturnType<typeof getBossForm>; onComplete: (won: boolean) => void; onBack: () => void; yearLevel?: number; isReplay?: boolean }) {
+function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay = false, hasBossInsight = false }: { boss: BossBattle; bossForm: ReturnType<typeof getBossForm>; onComplete: (won: boolean) => void; onBack: () => void; yearLevel?: number; isReplay?: boolean; hasBossInsight?: boolean }) {
   const questionsRef = useRef<BossQ[] | null>(null);
   if (!questionsRef.current) {
     const allQuestions = getBossQuestions(boss.id, yearLevel, bossForm.mutationLevel);
@@ -557,6 +557,8 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
   const [gameOver, setGameOver] = useState(false);
   const [won, setWon] = useState(false);
   const [lockedQuestion, setLockedQuestion] = useState<BossQ | null>(null);
+  const [insightUsed, setInsightUsed] = useState(false);
+  const [eliminatedOptions, setEliminatedOptions] = useState<number[]>([]);
 
   const wrongDamage = bossForm.mutationLevel === 0 ? 25 : bossForm.mutationLevel === 1 ? 30 : 35;
 
@@ -579,6 +581,8 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
       setSelected(null);
       setShowExplanation(false);
       setLockedQuestion(null);
+      setInsightUsed(false);
+      setEliminatedOptions([]);
 
       if (nextBossHP <= 0) {
         setWon(true);
@@ -708,14 +712,36 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
           exit={{ opacity: 0, x: -30 }}
         >
           <Card className="p-6 mb-4 border-border">
-            <Badge variant="secondary" className="mb-2 text-xs font-bold">
-              <Target className="w-3 h-3 mr-1" /> Attack {currentQ + 1}/{questions.length}
-            </Badge>
+            <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
+              <Badge variant="secondary" className="text-xs font-bold">
+                <Target className="w-3 h-3 mr-1" /> Attack {currentQ + 1}/{questions.length}
+              </Badge>
+              {hasBossInsight && !insightUsed && selected === null && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-xs font-bold gap-1"
+                  onClick={() => {
+                    const currentQuestion = questions[currentQ];
+                    const wrongIndices = currentQuestion.options
+                      .map((_, i) => i)
+                      .filter(i => i !== currentQuestion.correct);
+                    const shuffled = wrongIndices.sort(() => Math.random() - 0.5);
+                    setEliminatedOptions(shuffled.slice(0, 2));
+                    setInsightUsed(true);
+                  }}
+                  data-testid="button-boss-insight"
+                >
+                  <Sparkles className="w-3 h-3" /> 50/50 Hint
+                </Button>
+              )}
+            </div>
             <h2 className="text-lg font-bold">{q.question}</h2>
           </Card>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {q.options.map((opt, i) => {
+              const isEliminated = eliminatedOptions.includes(i);
               let extraClass = "";
               if (selected !== null) {
                 if (i === q.correct) extraClass = "border-emerald-500 bg-emerald-500/10";
@@ -725,8 +751,8 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
               return (
                 <Card
                   key={i}
-                  className={`p-4 cursor-pointer border-2 border-border ${extraClass} ${selected === null ? "hover-elevate" : ""}`}
-                  onClick={() => handleAnswer(i)}
+                  className={`p-4 cursor-pointer border-2 border-border ${extraClass} ${selected === null ? "hover-elevate" : ""} ${isEliminated ? "opacity-30 pointer-events-none" : ""}`}
+                  onClick={() => !isEliminated && handleAnswer(i)}
                   data-testid={`button-boss-answer-${i}`}
                 >
                   <div className="flex items-center gap-3">
@@ -738,7 +764,7 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
                        selected === i && i !== q.correct ? <XCircle className="w-5 h-5" /> :
                        String.fromCharCode(65 + i)}
                     </div>
-                    <span className="font-semibold text-sm">{opt}</span>
+                    <span className="font-semibold text-sm">{isEliminated ? "---" : opt}</span>
                   </div>
                 </Card>
               );
@@ -765,6 +791,8 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
   const { toast } = useToast();
   const { user } = useAuth();
   const rebirthLevel = user?.rebirthLevel || 0;
+  const hasBossInsight = user?.inventory?.includes("upgrade-boss-insight") ?? false;
+  const hasBossRush = user?.inventory?.includes("upgrade-boss-rush") ?? false;
   const [fightingBoss, setFightingBoss] = useState<BossBattle | null>(null);
   const [fightingForm, setFightingForm] = useState<ReturnType<typeof getBossForm> | null>(null);
   const [isReplay, setIsReplay] = useState(false);
@@ -791,16 +819,18 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
         bossForm={fightingForm}
         yearLevel={yearLevel}
         isReplay={isReplay}
+        hasBossInsight={hasBossInsight}
         onBack={() => { setFightingBoss(null); setFightingForm(null); setIsReplay(false); }}
         onComplete={(won) => {
           if (won && !isReplay) {
             const isSecretBoss = fightingBoss.isSecret;
-            const xpReward = isSecretBoss
+            const bossRushMult = hasBossRush ? 1.5 : 1;
+            const xpReward = Math.floor((isSecretBoss
               ? (fightingForm.mutationLevel === 0 ? 2000 : 3000)
-              : (fightingForm.mutationLevel === 0 ? 500 : fightingForm.mutationLevel === 1 ? 750 : 1500);
-            const coinReward = isSecretBoss
+              : (fightingForm.mutationLevel === 0 ? 500 : fightingForm.mutationLevel === 1 ? 750 : 1500)) * bossRushMult);
+            const coinReward = Math.floor((isSecretBoss
               ? (fightingForm.mutationLevel === 0 ? 500 : 1000)
-              : (fightingForm.mutationLevel === 0 ? 100 : fightingForm.mutationLevel === 1 ? 200 : 500);
+              : (fightingForm.mutationLevel === 0 ? 100 : fightingForm.mutationLevel === 1 ? 200 : 500)) * bossRushMult);
             onAddXP(xpReward);
             onAddCoins(coinReward);
             onEarnBadge(fightingForm.badgeId);
