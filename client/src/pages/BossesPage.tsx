@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   Swords, CloudLightning, Zap, Bug, Shield, Star, ArrowLeft,
   Heart, Trophy, Play, Sparkles, Target, CheckCircle, XCircle, Timer,
-  FlaskConical, Orbit, Lock, Crown
+  FlaskConical, Orbit, Lock, Crown, Moon, Cpu, Mountain, Settings
 } from "lucide-react";
 import { BOSS_BATTLES } from "@/lib/gameData";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -15,7 +15,7 @@ import type { BossBattle, BossMutation } from "@shared/schema";
 import { motion, AnimatePresence } from "framer-motion";
 
 const ICON_MAP: Record<string, any> = {
-  CloudLightning, Zap, Bug, FlaskConical, Orbit, Shield, Crown, Timer, Star,
+  CloudLightning, Zap, Bug, FlaskConical, Orbit, Shield, Crown, Timer, Star, Moon, Cpu, Mountain, Settings,
 };
 
 interface BossPageProps {

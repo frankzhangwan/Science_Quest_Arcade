@@ -8,7 +8,7 @@ import {
   Plus, LogOut, UserMinus, ArrowLeft, Coins, MessageCircle, Send,
   Pencil, Save, Target, Scroll, Sparkles, UserCheck, X,
   Rocket, FlaskConical, Bot, Swords, Wand2, Flame, Bird, Diamond,
-  ShieldPlus, ShieldMinus,
+  ShieldPlus, ShieldMinus, ClipboardList, Check, Trash2, CirclePlus,
   type LucideIcon
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -17,6 +17,12 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 import { useState, useRef, useEffect } from "react";
+
+interface JoinTestQuestion {
+  question: string;
+  options: string[];
+  correctIndex: number;
+}
 
 interface Clan {
   id: number;
@@ -33,6 +39,7 @@ interface Clan {
   plans: string;
   attributes: string;
   recruiting: boolean;
+  joinTest: JoinTestQuestion[];
   memberCount: number;
   totalXP: number;
   totalCoins: number;
@@ -96,7 +103,9 @@ export default function ClansPage() {
   const [editingCover, setEditingCover] = useState(false);
   const [editFields, setEditFields] = useState({
     description: "", motto: "", goals: "", plans: "", attributes: "", recruiting: true, icon: "Shield", color: CLAN_COLORS[0],
+    joinTest: [] as JoinTestQuestion[],
   });
+  const [testQuiz, setTestQuiz] = useState<{ clanId: number; questions: { question: string; options: string[] }[]; answers: number[] } | null>(null);
 
   const { data: allClans = [], isLoading } = useQuery<Clan[]>({
     queryKey: ["/api/clans"],
@@ -125,18 +134,28 @@ export default function ClansPage() {
   });
 
   const joinMutation = useMutation({
-    mutationFn: async (clanId: number) => {
-      const res = await apiRequest("POST", `/api/clans/${clanId}/join`);
+    mutationFn: async ({ clanId, answers }: { clanId: number; answers?: number[] }) => {
+      const res = await apiRequest("POST", `/api/clans/${clanId}/join`, answers ? { answers } : {});
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/clans"] });
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       if (viewingClan) queryClient.invalidateQueries({ queryKey: ["/api/clans", viewingClan] });
+      setTestQuiz(null);
       toast({ title: "Joined!", description: "Welcome to the clan!" });
     },
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
+
+  const tryJoinClan = (clan: Clan) => {
+    const test = Array.isArray(clan.joinTest) ? clan.joinTest : [];
+    if (test.length > 0) {
+      setTestQuiz({ clanId: clan.id, questions: test.map(q => ({ question: q.question, options: q.options })), answers: new Array(test.length).fill(-1) });
+    } else {
+      joinMutation.mutate({ clanId: clan.id });
+    }
+  };
 
   const leaveMutation = useMutation({
     mutationFn: async (clanId: number) => {
@@ -242,6 +261,7 @@ export default function ClansPage() {
       recruiting: clan.recruiting !== false,
       icon: clan.icon || "Shield",
       color: clan.color || CLAN_COLORS[0],
+      joinTest: Array.isArray(clan.joinTest) ? clan.joinTest : [],
     });
     setEditingCover(true);
   };
@@ -362,6 +382,58 @@ export default function ClansPage() {
               </Button>
             </div>
 
+            <div className="border-t border-border pt-4 mt-2">
+              <label className="text-xs font-bold mb-2 block flex items-center gap-1.5">
+                <ClipboardList className="w-3.5 h-3.5 text-indigo-500" /> Entry Test (optional, up to 5 questions)
+              </label>
+              <p className="text-[11px] text-muted-foreground mb-3">Add science questions that joiners must answer correctly to join your clan. Leave empty for open joining.</p>
+              {editFields.joinTest.map((q, qi) => (
+                <Card key={qi} className="p-3 mb-3 bg-muted/30 border-border space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-muted-foreground">Question {qi + 1}</span>
+                    <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-red-500 hover:text-red-600" onClick={() => setEditFields(f => ({ ...f, joinTest: f.joinTest.filter((_, i) => i !== qi) }))} data-testid={`button-remove-q-${qi}`}>
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                  <Input
+                    value={q.question}
+                    onChange={e => setEditFields(f => ({ ...f, joinTest: f.joinTest.map((qq, i) => i === qi ? { ...qq, question: e.target.value } : qq) }))}
+                    maxLength={200}
+                    placeholder="e.g. What planet is closest to the Sun?"
+                    className="text-sm"
+                    data-testid={`input-test-q-${qi}`}
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    {[0, 1, 2, 3].map(oi => (
+                      <div key={oi} className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => setEditFields(f => ({ ...f, joinTest: f.joinTest.map((qq, i) => i === qi ? { ...qq, correctIndex: oi } : qq) }))}
+                          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${q.correctIndex === oi ? "bg-green-500 border-green-500 text-white" : "border-muted-foreground/40"}`}
+                          data-testid={`button-correct-${qi}-${oi}`}
+                        >
+                          {q.correctIndex === oi && <Check className="w-3 h-3" />}
+                        </button>
+                        <Input
+                          value={q.options[oi] || ""}
+                          onChange={e => { const val = e.target.value; setEditFields(f => ({ ...f, joinTest: f.joinTest.map((qq, i) => i === qi ? { ...qq, options: qq.options.map((o, j) => j === oi ? val : o) } : qq) })); }}
+                          maxLength={100}
+                          placeholder={`Option ${oi + 1}`}
+                          className="text-xs h-8"
+                          data-testid={`input-opt-${qi}-${oi}`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-[10px] text-muted-foreground">Click the green circle to mark the correct answer</p>
+                </Card>
+              ))}
+              {editFields.joinTest.length < 5 && (
+                <Button size="sm" variant="outline" className="gap-1 text-xs font-bold" onClick={() => setEditFields(f => ({ ...f, joinTest: [...f.joinTest, { question: "", options: ["", "", "", ""], correctIndex: 0 }] }))} data-testid="button-add-test-question">
+                  <CirclePlus className="w-3.5 h-3.5" /> Add Question
+                </Button>
+              )}
+            </div>
+
             <div className="flex gap-2 pt-2">
               <Button className="gap-1 font-bold" onClick={() => updateClanMutation.mutate({ clanId: clan.id, data: editFields })} disabled={updateClanMutation.isPending} data-testid="button-save-cover">
                 {updateClanMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save Cover Page
@@ -440,8 +512,8 @@ export default function ClansPage() {
 
           <div className="flex gap-2">
             {!isMember && !(user as any)?.clanId && clan.recruiting !== false && (
-              <Button onClick={() => joinMutation.mutate(clan.id)} disabled={joinMutation.isPending} className="gap-2 font-bold" data-testid="button-join-clan">
-                <Plus className="w-4 h-4" /> Join Clan
+              <Button onClick={() => tryJoinClan(clan)} disabled={joinMutation.isPending} className="gap-2 font-bold" data-testid="button-join-clan">
+                <Plus className="w-4 h-4" /> {Array.isArray(clan.joinTest) && clan.joinTest.length > 0 ? "Take Entry Test" : "Join Clan"}
               </Button>
             )}
             {!isMember && !(user as any)?.clanId && clan.recruiting === false && (
@@ -646,6 +718,52 @@ export default function ClansPage() {
     );
   }
 
+  if (testQuiz) {
+    const allAnswered = testQuiz.answers.every(a => a >= 0);
+    return (
+      <div className="min-h-screen max-w-2xl mx-auto px-4 py-8">
+        <Button variant="ghost" size="sm" onClick={() => setTestQuiz(null)} className="gap-2 mb-4" data-testid="button-back-test">
+          <ArrowLeft className="w-4 h-4" /> Cancel
+        </Button>
+        <Card className="p-6 border-2 border-indigo-500/30 bg-gradient-to-br from-indigo-500/5 to-purple-500/5">
+          <div className="text-center mb-6">
+            <ClipboardList className="w-10 h-10 text-indigo-500 mx-auto mb-2" />
+            <h2 className="text-2xl font-black">Clan Entry Test</h2>
+            <p className="text-sm text-muted-foreground mt-1">Answer all questions correctly to join!</p>
+          </div>
+          <div className="space-y-5">
+            {testQuiz.questions.map((q, qi) => (
+              <div key={qi} className="bg-muted/30 rounded-xl p-4">
+                <p className="font-bold text-sm mb-3">{qi + 1}. {q.question}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {q.options.map((opt, oi) => (
+                    <button
+                      key={oi}
+                      onClick={() => setTestQuiz(prev => prev ? { ...prev, answers: prev.answers.map((a, i) => i === qi ? oi : a) } : null)}
+                      className={`p-3 rounded-lg text-sm font-semibold text-left transition-all ${testQuiz.answers[qi] === oi ? "bg-indigo-500 text-white ring-2 ring-indigo-400" : "bg-muted hover:bg-muted/80"}`}
+                      data-testid={`button-answer-${qi}-${oi}`}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+          <Button
+            className="w-full mt-6 gap-2 font-black text-base"
+            disabled={!allAnswered || joinMutation.isPending}
+            onClick={() => joinMutation.mutate({ clanId: testQuiz.clanId, answers: testQuiz.answers })}
+            data-testid="button-submit-test"
+          >
+            {joinMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-5 h-5" />}
+            Submit Answers
+          </Button>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen max-w-4xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-2">
@@ -711,6 +829,11 @@ export default function ClansPage() {
                     {clan.recruiting !== false && (
                       <Badge className="bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20 text-[9px] px-1.5 py-0">Open</Badge>
                     )}
+                    {Array.isArray(clan.joinTest) && clan.joinTest.length > 0 && (
+                      <Badge className="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20 text-[9px] px-1.5 py-0 gap-0.5">
+                        <ClipboardList className="w-2.5 h-2.5" /> Test
+                      </Badge>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="flex items-center gap-0.5"><Users className="w-3 h-3" /> {clan.memberCount}</span>
@@ -720,8 +843,8 @@ export default function ClansPage() {
                   </div>
                 </div>
                 {user && !(user as any).clanId && clan.recruiting !== false && (
-                  <Button size="sm" onClick={(e) => { e.stopPropagation(); joinMutation.mutate(clan.id); }} disabled={joinMutation.isPending} className="font-bold gap-1" data-testid={`button-join-${clan.id}`}>
-                    <Plus className="w-3 h-3" /> Join
+                  <Button size="sm" onClick={(e) => { e.stopPropagation(); tryJoinClan(clan); }} disabled={joinMutation.isPending} className="font-bold gap-1" data-testid={`button-join-${clan.id}`}>
+                    <Plus className="w-3 h-3" /> {Array.isArray(clan.joinTest) && clan.joinTest.length > 0 ? "Test" : "Join"}
                   </Button>
                 )}
               </Card>

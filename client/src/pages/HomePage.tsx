@@ -89,7 +89,7 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
 
             <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-8 font-medium">
               Where science feels like an arcade game! Play 17 epic game modes
-              plus 7 secret ones, battle 12 bosses (including secret bosses!), run experiments, and earn 90+ badges.
+              plus 7 secret ones, battle 15 bosses (including secret bosses!), run 16 experiments, and earn 90+ badges.
             </p>
 
             <div className="flex flex-wrap justify-center gap-3">
@@ -116,8 +116,8 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
           >
             {[
               { icon: Gamepad2, label: "Game Modes", value: "24+", color: "text-purple-500 dark:text-purple-400" },
-              { icon: Swords, label: "Boss Battles", value: "12", color: "text-red-500 dark:text-red-400" },
-              { icon: FlaskConical, label: "Experiments", value: "13", color: "text-blue-500 dark:text-blue-400" },
+              { icon: Swords, label: "Boss Battles", value: "15", color: "text-red-500 dark:text-red-400" },
+              { icon: FlaskConical, label: "Experiments", value: "16", color: "text-blue-500 dark:text-blue-400" },
               { icon: Trophy, label: "Badges", value: "90+", color: "text-yellow-500 dark:text-yellow-400" },
             ].map((stat) => (
               <Card key={stat.label} className="p-4 text-center border-border">
@@ -296,7 +296,7 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
           <Sparkles className="w-10 h-10 text-purple-500 mx-auto mb-3" />
           <h2 className="text-2xl font-black mb-2">Ready to become a Science Legend?</h2>
           <p className="text-muted-foreground font-medium max-w-lg mx-auto mb-6">
-            Blast through 17 game modes plus 7 secret unlockable ones, defeat 12 epic bosses,
+            Blast through 17 game modes plus 7 secret unlockable ones, defeat 15 epic bosses,
             run crazy experiments, and collect 90+ badges. Your science adventure starts NOW!
           </p>
           <Link href="/arcade">

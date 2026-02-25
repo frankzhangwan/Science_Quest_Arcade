@@ -6,7 +6,7 @@ import { Slider } from "@/components/ui/slider";
 import {
   FlaskConical, ArrowLeft, Lightbulb, Beaker, RotateCcw, Sparkles,
   Timer, Sprout, Palette, Layers, AudioWaveform, Mountain, CheckCircle,
-  Compass, Diamond, Zap, Lock
+  Compass, Diamond, Zap, Lock, Atom, Snowflake, Orbit, Rocket, CloudRain
 } from "lucide-react";
 import { LAB_EXPERIMENTS } from "@/lib/gameData";
 import type { LabExperiment } from "@shared/schema";
@@ -17,6 +17,7 @@ import { useAuth } from "@/hooks/use-auth";
 
 const ICON_MAP: Record<string, any> = {
   Timer, Sprout, Palette, Layers, AudioWaveform, Mountain, Compass, Diamond, Zap,
+  Atom, Snowflake, Sparkles, Orbit, Rocket, CloudRain,
 };
 
 interface LabPageProps {

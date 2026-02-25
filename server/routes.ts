@@ -829,7 +829,7 @@ export async function registerRoutes(
       const coLeaders = Array.isArray(clan.coLeaders) ? (clan.coLeaders as number[]) : [];
       if (clan.leaderId !== user.id && !coLeaders.includes(user.id)) return res.status(403).json({ message: "Only clan leaders can edit this" });
 
-      const { description, motto, goals, plans, attributes, recruiting, icon, color } = req.body;
+      const { description, motto, goals, plans, attributes, recruiting, icon, color, joinTest } = req.body;
       const updates: any = {};
       if (description !== undefined) updates.description = String(description).slice(0, 500);
       if (motto !== undefined) updates.motto = String(motto).slice(0, 100);
@@ -839,6 +839,14 @@ export async function registerRoutes(
       if (recruiting !== undefined) updates.recruiting = Boolean(recruiting);
       if (icon !== undefined) updates.icon = String(icon);
       if (color !== undefined) updates.color = String(color);
+      if (joinTest !== undefined) {
+        const sanitized = Array.isArray(joinTest) ? joinTest.slice(0, 5).map((q: any) => ({
+          question: String(q.question || "").slice(0, 200),
+          options: Array.isArray(q.options) ? q.options.slice(0, 4).map((o: any) => String(o).slice(0, 100)) : [],
+          correctIndex: Math.max(0, Math.min(3, Number(q.correctIndex) || 0)),
+        })).filter((q: any) => q.question && q.options.length >= 2) : [];
+        updates.joinTest = sanitized;
+      }
 
       await storage.updateClan(clanId, updates);
       const updated = await storage.getClan(clanId);
@@ -858,6 +866,21 @@ export async function registerRoutes(
 
       const clan = await storage.getClan(clanId);
       if (!clan) return res.status(404).json({ message: "Clan not found" });
+
+      const joinTest = Array.isArray(clan.joinTest) ? (clan.joinTest as any[]) : [];
+      if (joinTest.length > 0) {
+        const { answers } = req.body || {};
+        if (!answers || !Array.isArray(answers)) {
+          return res.status(400).json({ message: "This clan requires passing an entry test!", hasTest: true, testQuestions: joinTest.map((q: any) => ({ question: q.question, options: q.options })) });
+        }
+        let correct = 0;
+        for (let i = 0; i < joinTest.length; i++) {
+          if (answers[i] === joinTest[i].correctIndex) correct++;
+        }
+        if (correct < joinTest.length) {
+          return res.status(400).json({ message: `You got ${correct}/${joinTest.length} correct. You need a perfect score to join!`, testFailed: true });
+        }
+      }
 
       await storage.updateUser(user.id, { clanId } as any);
       await storage.updateClan(clanId, {

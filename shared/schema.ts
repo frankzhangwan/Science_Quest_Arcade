@@ -57,6 +57,7 @@ export const clans = pgTable("clans", {
   plans: text("plans").notNull().default(""),
   attributes: text("attributes").notNull().default(""),
   recruiting: boolean("recruiting").notNull().default(true),
+  joinTest: jsonb("join_test").notNull().default([]),
   memberCount: integer("member_count").notNull().default(1),
   totalXP: integer("total_xp").notNull().default(0),
   totalCoins: integer("total_coins").notNull().default(0),
