@@ -285,9 +285,9 @@ function UsersTab() {
       gems: parseInt(editData.gems) || 0,
       rebirthLevel: parseInt(editData.rebirthLevel) || 0,
     };
-    if (editData.badges.trim()) {
-      data.badges = editData.badges.split(",").map((b: string) => b.trim()).filter(Boolean);
-    }
+    data.badges = editData.badges.trim()
+      ? editData.badges.split(",").map((b: string) => b.trim()).filter(Boolean)
+      : [];
     updateUser.mutate({ id: userId, data });
   };
 
