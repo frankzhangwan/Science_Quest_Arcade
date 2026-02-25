@@ -519,7 +519,7 @@ export default function ClansPage() {
                   <AvatarIcon className="w-5 h-5 text-white" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-bold text-sm truncate flex items-center gap-1">
+                  <div className="font-bold text-sm truncate flex items-center gap-1">
                     {m.username}
                     {isMemberOwner && (
                       <Badge className="bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 border-0 text-[9px] px-1 py-0 gap-0.5 ml-1"><Crown className="w-2.5 h-2.5" /> Owner</Badge>
@@ -530,7 +530,7 @@ export default function ClansPage() {
                     {equippedTitle && (
                       <Badge variant="outline" className="text-[9px] px-1 py-0 ml-1">{equippedTitle}</Badge>
                     )}
-                  </p>
+                  </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span>Lv.{m.level}</span>
                     <span className="flex items-center gap-0.5"><Star className="w-3 h-3" /> {m.xp.toLocaleString()}</span>

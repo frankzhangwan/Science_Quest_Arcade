@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Users, Star, Award, Crown, Loader2, Plus, LogOut, UserMinus,
-  ArrowLeft, Coins, Copy, Check, Link2, Trophy, Zap, MessageCircle, Send, Pencil, Save
+  ArrowLeft, Coins, Copy, Check, Link2, Trophy, Zap, MessageCircle, Send, Pencil, Save,
+  Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond,
+  type LucideIcon
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
@@ -20,6 +22,19 @@ const TEAM_COLORS = [
   "hsl(120, 65%, 45%)", "hsl(170, 75%, 45%)", "hsl(190, 85%, 50%)",
   "hsl(280, 70%, 50%)", "hsl(200, 85%, 55%)", "hsl(350, 80%, 50%)",
 ];
+
+const AVATAR_ICON_MAP: Record<string, { icon: LucideIcon; gradient: string }> = {
+  "astronaut": { icon: Rocket, gradient: "from-blue-500 to-cyan-500" },
+  "scientist": { icon: FlaskConical, gradient: "from-green-500 to-emerald-500" },
+  "avatar-robot": { icon: Bot, gradient: "from-gray-500 to-slate-600" },
+  "avatar-alien": { icon: Sparkles, gradient: "from-violet-500 to-purple-600" },
+  "avatar-ninja": { icon: Swords, gradient: "from-red-500 to-rose-600" },
+  "avatar-wizard": { icon: Wand2, gradient: "from-amber-500 to-yellow-600" },
+  "avatar-dragon": { icon: Flame, gradient: "from-orange-500 to-red-600" },
+  "avatar-phoenix": { icon: Bird, gradient: "from-pink-500 to-rose-600" },
+  "avatar-crystal": { icon: Diamond, gradient: "from-cyan-500 to-teal-600" },
+  "avatar-galaxy": { icon: Star, gradient: "from-purple-500 to-fuchsia-600" },
+};
 
 interface Team {
   id: number;
@@ -205,8 +220,9 @@ export default function TeamsPage() {
         </Button>
 
         <Card className="p-5 overflow-hidden">
-          <div className="rounded-xl p-4 mb-4 -mx-1" style={{ background: `linear-gradient(135deg, ${team.color}, ${team.color}88)` }}>
-            <div className="flex items-center gap-3">
+          <div className="rounded-xl p-4 mb-4 -mx-1 relative overflow-hidden" style={{ background: `linear-gradient(135deg, ${team.color}, ${team.color}cc)` }}>
+            <div className="absolute inset-0 bg-black/30" />
+            <div className="flex items-center gap-3 relative z-10">
               <div className="w-14 h-14 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center text-3xl shadow-lg">
                 {team.icon || "⚡"}
               </div>
@@ -307,25 +323,31 @@ export default function TeamsPage() {
 
           <h3 className="text-sm font-bold mb-2">Members ({members.length}/5)</h3>
           <div className="space-y-2">
-            {members.map((m) => (
-              <div key={m.id} className="flex items-center gap-2 bg-muted/30 rounded-lg p-2" data-testid={`member-${m.id}`}>
-                <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-white font-bold text-xs" style={{ backgroundColor: team.color }}>
-                  {m.username.charAt(0).toUpperCase()}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1">
-                    <p className="text-xs font-bold truncate">{m.username}</p>
-                    {m.id === team.leaderId && <Crown className="w-3 h-3 text-yellow-500 shrink-0" />}
+            {members.map((m) => {
+              const avatarInfo = AVATAR_ICON_MAP[m.avatarId] || AVATAR_ICON_MAP["astronaut"];
+              const AvatarIcon = avatarInfo.icon;
+              const equippedTitle = (m.equippedCosmetics || {} as any)["title"];
+              return (
+                <div key={m.id} className="flex items-center gap-2 bg-muted/30 rounded-lg p-2" data-testid={`member-${m.id}`}>
+                  <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${avatarInfo.gradient} flex items-center justify-center shrink-0`}>
+                    <AvatarIcon className="w-4.5 h-4.5 text-white" />
                   </div>
-                  <p className="text-[10px] text-muted-foreground">Lv.{m.level} · {m.xp.toLocaleString()} XP · {(m.badges || []).length} badges</p>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1">
+                      <span className="text-xs font-bold truncate">{m.username}</span>
+                      {m.id === team.leaderId && <Badge className="bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 border-0 text-[9px] px-1 py-0 gap-0.5"><Crown className="w-2.5 h-2.5" /> Leader</Badge>}
+                      {equippedTitle && <Badge variant="outline" className="text-[9px] px-1 py-0">{equippedTitle}</Badge>}
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">Lv.{m.level} · {m.xp.toLocaleString()} XP · {(m.badges || []).length} badges · {(m.coins || 0).toLocaleString()} coins</p>
+                  </div>
+                  {isLeader && m.id !== team.leaderId && (
+                    <Button size="sm" variant="ghost" className="h-7 px-2 text-red-500 text-xs" onClick={() => kickMutation.mutate({ teamId: team.id, userId: m.id })} data-testid={`button-kick-${m.id}`}>
+                      <UserMinus className="w-3 h-3" />
+                    </Button>
+                  )}
                 </div>
-                {isLeader && m.id !== team.leaderId && (
-                  <Button size="sm" variant="ghost" className="h-7 px-2 text-red-500 text-xs" onClick={() => kickMutation.mutate({ teamId: team.id, userId: m.id })} data-testid={`button-kick-${m.id}`}>
-                    <UserMinus className="w-3 h-3" />
-                  </Button>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {isMember && (
@@ -491,9 +513,10 @@ export default function TeamsPage() {
                   ))}
                 </div>
               </div>
-              <div className="rounded-xl p-3 flex items-center gap-3" style={{ background: `linear-gradient(135deg, ${newColor}, ${newColor}88)` }}>
-                <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center text-xl">{newIcon}</div>
-                <div className="text-white">
+              <div className="rounded-xl p-3 flex items-center gap-3 relative overflow-hidden" style={{ background: `linear-gradient(135deg, ${newColor}, ${newColor}cc)` }}>
+                <div className="absolute inset-0 bg-black/30" />
+                <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center text-xl relative z-10">{newIcon}</div>
+                <div className="text-white relative z-10">
                   <p className="font-bold text-sm">{newName || "Team Name"}</p>
                   <p className="text-[10px] opacity-80">Preview</p>
                 </div>
