@@ -32,6 +32,7 @@ import TournamentsPage from "@/pages/TournamentsPage";
 import { useLocalProgress } from "@/lib/useLocalProgress";
 import { useAuth } from "@/hooks/use-auth";
 import MouseFollower from "@/components/MouseFollower";
+import ScreenDecorations from "@/components/ScreenDecorations";
 
 function ScrollToTop() {
   const [location] = useLocation();
@@ -64,6 +65,7 @@ function Router() {
     <>
       <ScrollToTop />
       <MouseFollower />
+      <ScreenDecorations />
       <Navbar isMuted={progress.isMuted} onToggleMute={toggleMute} />
       <div className="pt-14 md:pt-0 min-h-screen sidebar-content" id="main-content">
       <Switch>
