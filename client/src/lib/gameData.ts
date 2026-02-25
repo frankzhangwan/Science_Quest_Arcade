@@ -653,6 +653,7 @@ export const BOSS_BATTLES: BossBattle[] = [
     gradient: "from-gray-900 to-indigo-950",
     reward: "Dark Warden Badge + 750 XP",
     badgeId: "dark-warden",
+    isSecret: true,
     requiredRebirth: 1,
     mutations: [
       { name: "The Singularity", title: "Mutated Cosmic Boss", description: "Dark Matter collapsed into a singularity! Stop it before it consumes everything!", icon: "Moon", gradient: "from-indigo-950 to-black", phases: 5, difficulty: "Extreme", reward: "Singularity Stopper Badge + 1000 XP", badgeId: "singularity-stopper-2" },
@@ -673,6 +674,7 @@ export const BOSS_BATTLES: BossBattle[] = [
     gradient: "from-emerald-700 to-teal-900",
     reward: "Nano Tamer Badge + 750 XP",
     badgeId: "nano-tamer",
+    isSecret: true,
     requiredRebirth: 2,
     mutations: [
       { name: "The Grey Goo", title: "Mutated Nanotech Boss", description: "The nanobots evolved and started self-replicating! Stop the grey goo scenario!", icon: "Bug", gradient: "from-teal-900 to-gray-800", phases: 5, difficulty: "Extreme", reward: "Goo Buster Badge + 1000 XP", badgeId: "goo-buster" },
@@ -693,6 +695,7 @@ export const BOSS_BATTLES: BossBattle[] = [
     gradient: "from-purple-700 to-violet-900",
     reward: "Quantum Crusher Badge + 1000 XP",
     badgeId: "quantum-crusher",
+    isSecret: true,
     requiredRebirth: 3,
     mutations: [
       { name: "The Qubit Storm", title: "Mutated Quantum Boss", description: "The quantum computer entered superposition across all realities! Collapse its wave function!", icon: "Cpu", gradient: "from-violet-900 to-fuchsia-950", phases: 6, difficulty: "Legendary", reward: "Reality Anchor Badge + 1500 XP", badgeId: "reality-anchor" },
