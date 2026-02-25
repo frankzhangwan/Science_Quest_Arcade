@@ -1554,115 +1554,190 @@ function CellSurgeonGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
 }
 
 function RocketEngineerGame({ onScore, onEnd, score, difficulty }: MiniGameProps) {
-  const components = {
-    engines: [
-      { name: "Ion Thruster", thrust: 20, weight: 5, fuel: 10, cost: 100 },
-      { name: "Chemical Rocket", thrust: 60, weight: 30, fuel: 50, cost: 200 },
-      { name: "Nuclear Engine", thrust: 80, weight: 50, fuel: 30, cost: 400 },
-      { name: "Plasma Drive", thrust: 90, weight: 40, fuel: 25, cost: 500 },
-    ],
-    fuels: [
-      { name: "Hydrogen", amount: 80, weight: 20, efficiency: 90 },
-      { name: "Kerosene", amount: 60, weight: 30, efficiency: 70 },
-      { name: "Solid Booster", amount: 100, weight: 50, efficiency: 50 },
-      { name: "Xenon Gas", amount: 40, weight: 5, efficiency: 95 },
-    ],
-    payloads: [
-      { name: "Satellite", weight: 20, points: 100, target: 200 },
-      { name: "Space Probe", weight: 30, points: 150, target: 400 },
-      { name: "Crew Module", weight: 50, points: 250, target: 300 },
-      { name: "Space Station Part", weight: 80, points: 400, target: 500 },
-    ],
+  const engines = [
+    { name: "Ion Thruster", thrust: 15, weight: 5, cost: 80, desc: "Low thrust, very light" },
+    { name: "Chemical Rocket", thrust: 55, weight: 30, cost: 150, desc: "Balanced option" },
+    { name: "Nuclear Engine", thrust: 75, weight: 50, cost: 350, desc: "Strong but heavy" },
+    { name: "Plasma Drive", thrust: 65, weight: 25, cost: 400, desc: "Efficient, costly" },
+    { name: "Antimatter Core", thrust: 95, weight: 60, cost: 550, desc: "Max power, max cost" },
+  ];
+
+  const fuels = [
+    { name: "Hydrogen", amount: 70, weight: 20, efficiency: 85, cost: 100 },
+    { name: "Kerosene", amount: 55, weight: 35, efficiency: 60, cost: 60 },
+    { name: "Solid Booster", amount: 90, weight: 55, efficiency: 40, cost: 80 },
+    { name: "Xenon Gas", amount: 30, weight: 8, efficiency: 95, cost: 200 },
+    { name: "Liquid Methane", amount: 65, weight: 25, efficiency: 75, cost: 140 },
+  ];
+
+  const shields = [
+    { name: "None", protection: 0, weight: 0, cost: 0, desc: "No protection" },
+    { name: "Basic Shield", protection: 30, weight: 15, cost: 100, desc: "Blocks light debris" },
+    { name: "Thermal Shield", protection: 60, weight: 30, cost: 200, desc: "Handles re-entry" },
+    { name: "Plasma Shield", protection: 90, weight: 45, cost: 350, desc: "Maximum protection" },
+  ];
+
+  const diffConfig = {
+    easy: { missions: 3, budget: 900, targetMult: 1.0, hazardChance: 0.15, timerSec: 45 },
+    medium: { missions: 4, budget: 750, targetMult: 1.3, hazardChance: 0.3, timerSec: 35 },
+    hard: { missions: 5, budget: 600, targetMult: 1.6, hazardChance: 0.5, timerSec: 25 },
   };
 
-  const missionCount = { easy: 3, medium: 4, hard: 5 };
-  const [mission, setMission] = useState(1);
+  const missionTargets = [
+    { name: "Satellite Deploy", target: 250, points: 80, minShield: 0 },
+    { name: "Space Station Resupply", target: 350, points: 120, minShield: 20 },
+    { name: "Lunar Orbit", target: 500, points: 180, minShield: 40 },
+    { name: "Mars Transfer", target: 650, points: 250, minShield: 50 },
+    { name: "Deep Space Probe", target: 800, points: 350, minShield: 70 },
+  ];
+
+  const cfg = diffConfig[difficulty];
+  const [mission, setMission] = useState(0);
+  const [budget, setBudget] = useState(cfg.budget);
   const [selectedEngine, setSelectedEngine] = useState<number | null>(null);
   const [selectedFuel, setSelectedFuel] = useState<number | null>(null);
-  const [selectedPayload, setSelectedPayload] = useState<number | null>(null);
+  const [selectedShield, setSelectedShield] = useState<number>(0);
   const [launched, setLaunched] = useState(false);
-  const [launchResult, setLaunchResult] = useState<{ altitude: number; success: boolean; message: string } | null>(null);
+  const [launchResult, setLaunchResult] = useState<{ altitude: number; success: boolean; message: string; hazard: string | null } | null>(null);
+  const [timeLeft, setTimeLeft] = useState(cfg.timerSec);
   const scoreRef = useRef(score);
   scoreRef.current = score;
 
+  useEffect(() => {
+    if (launched || mission >= cfg.missions) return;
+    if (timeLeft <= 0) {
+      onEnd(scoreRef.current);
+      return;
+    }
+    const t = setTimeout(() => setTimeLeft(s => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [timeLeft, launched, mission]);
+
+  const curMission = missionTargets[mission % missionTargets.length];
+  const scaledTarget = Math.round(curMission.target * cfg.targetMult);
+
+  const totalCost = (selectedEngine !== null ? engines[selectedEngine].cost : 0) +
+    (selectedFuel !== null ? fuels[selectedFuel].cost : 0) +
+    shields[selectedShield].cost;
+  const overBudget = totalCost > budget;
+
+  const engine = selectedEngine !== null ? engines[selectedEngine] : null;
+  const fuel = selectedFuel !== null ? fuels[selectedFuel] : null;
+  const shield = shields[selectedShield];
+  const totalWeight = (engine?.weight || 0) + (fuel?.weight || 0) + (shield?.weight || 0);
+
   const calculateLaunch = () => {
-    if (selectedEngine === null || selectedFuel === null || selectedPayload === null) return;
-    const engine = components.engines[selectedEngine];
-    const fuel = components.fuels[selectedFuel];
-    const payload = components.payloads[selectedPayload];
+    if (selectedEngine === null || selectedFuel === null || overBudget) return;
+    const e = engines[selectedEngine];
+    const f = fuels[selectedFuel];
+    const s = shields[selectedShield];
 
-    const totalWeight = engine.weight + fuel.weight + payload.weight;
-    const thrustRatio = engine.thrust / totalWeight;
-    const fuelEfficiency = (fuel.amount * fuel.efficiency) / 100;
-    const altitude = Math.round(thrustRatio * fuelEfficiency * 10);
-    const target = payload.target;
-    const success = altitude >= target;
+    const tWeight = e.weight + f.weight + s.weight;
+    const thrustRatio = e.thrust / tWeight;
+    const fuelEff = (f.amount * f.efficiency) / 100;
+    const dragPenalty = 0.85 + Math.random() * 0.15;
+    const rawAlt = thrustRatio * fuelEff * 8 * dragPenalty;
 
-    const pts = success ? payload.points + Math.round((altitude - target) * 0.5) : Math.round(altitude * 0.3);
+    const hazards = ["Micrometeorite shower!", "Solar flare interference!", "Debris field collision!", "Fuel line leak!"];
+    const hitHazard = Math.random() < cfg.hazardChance;
+    let hazardText: string | null = null;
+    let altAfterHazard = rawAlt;
+    if (hitHazard) {
+      hazardText = hazards[Math.floor(Math.random() * hazards.length)];
+      const protection = s.protection / 100;
+      const damage = (1 - protection) * (0.3 + Math.random() * 0.3);
+      altAfterHazard = rawAlt * (1 - damage);
+    }
+
+    const altitude = Math.round(altAfterHazard);
+    const success = altitude >= scaledTarget && s.protection >= curMission.minShield;
+    const failedShield = altitude >= scaledTarget && s.protection < curMission.minShield;
+
+    let pts = 0;
+    if (success) {
+      const efficiency = Math.max(0, 1 - (totalCost / cfg.budget));
+      pts = curMission.points + Math.round((altitude - scaledTarget) * 0.3) + Math.round(efficiency * 50);
+      const timeBonus = Math.round(timeLeft * 2);
+      pts += timeBonus;
+    } else {
+      pts = Math.round(altitude * 0.15);
+    }
     onScore(pts);
 
+    const newBudget = budget - totalCost;
+    setBudget(newBudget);
+
+    let msg = "";
+    if (success) {
+      msg = `${curMission.name} complete! Reached ${altitude}km (target: ${scaledTarget}km) (+${pts} pts)`;
+    } else if (failedShield) {
+      msg = `Reached ${altitude}km but shield too weak! Need ${curMission.minShield}% protection. (+${pts} pts)`;
+    } else {
+      msg = `Only ${altitude}km of ${scaledTarget}km needed. (+${pts} pts)`;
+    }
+
     setLaunched(true);
-    setLaunchResult({
-      altitude,
-      success,
-      message: success
-        ? `${payload.name} delivered to ${altitude}km! (+${pts} pts)`
-        : `Only reached ${altitude}km of ${target}km needed (+${pts} pts)`
-    });
+    setLaunchResult({ altitude, success, message: msg, hazard: hazardText });
 
     setTimeout(() => {
-      if (mission >= missionCount[difficulty]) {
+      if (mission + 1 >= cfg.missions || newBudget <= 0) {
         onEnd(scoreRef.current + pts);
       } else {
         setMission(m => m + 1);
         setSelectedEngine(null);
         setSelectedFuel(null);
-        setSelectedPayload(null);
+        setSelectedShield(0);
         setLaunched(false);
         setLaunchResult(null);
+        setTimeLeft(cfg.timerSec);
       }
-    }, 2500);
+    }, 3000);
   };
-
-  const engine = selectedEngine !== null ? components.engines[selectedEngine] : null;
-  const fuel = selectedFuel !== null ? components.fuels[selectedFuel] : null;
-  const payload = selectedPayload !== null ? components.payloads[selectedPayload] : null;
-  const totalWeight = (engine?.weight || 0) + (fuel?.weight || 0) + (payload?.weight || 0);
 
   return (
     <Card className="p-6 max-w-lg mx-auto border-border">
-      <div className="flex justify-between items-center mb-4">
-        <Badge variant="secondary" className="font-bold">🚀 Mission {mission}/{missionCount[difficulty]}</Badge>
-        {payload && <Badge variant="outline" className="font-bold text-[10px]">Target: {payload.target}km</Badge>}
+      <div className="flex justify-between items-center mb-3 flex-wrap gap-2">
+        <Badge variant="secondary" className="font-bold" data-testid="text-mission-num">🚀 Mission {mission + 1}/{cfg.missions}</Badge>
+        <Badge variant="outline" className="font-bold text-[10px]" data-testid="text-mission-target">Target: {scaledTarget}km</Badge>
+        <Badge variant={budget < 200 ? "destructive" : "secondary"} className="font-bold text-[10px]" data-testid="text-budget">💰 ${budget}</Badge>
+        <Badge variant={timeLeft <= 10 ? "destructive" : "secondary"} className={`font-bold text-[10px] ${timeLeft <= 10 ? "animate-pulse" : ""}`} data-testid="text-timer">⏱ {timeLeft}s</Badge>
+      </div>
+
+      <div className="text-[10px] text-muted-foreground mb-3 p-2 bg-muted/50 rounded-lg">
+        <p className="font-bold">{curMission.name}</p>
+        <p>Min shield: {curMission.minShield}% | Budget left for all remaining missions!</p>
       </div>
 
       {!launched ? (
         <>
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div>
-              <p className="text-xs font-bold text-muted-foreground mb-2 uppercase">Select Engine:</p>
-              <div className="grid grid-cols-2 gap-2">
-                {components.engines.map((e, i) => (
-                  <Button key={e.name} size="sm" variant={selectedEngine === i ? "default" : "outline"}
-                    onClick={() => setSelectedEngine(i)} className="h-auto py-2 text-xs font-bold" data-testid={`button-engine-${i}`}>
-                    <div className="text-center">
-                      <p>{e.name}</p>
-                      <p className="text-[10px] opacity-75">Thrust: {e.thrust} | Wt: {e.weight}</p>
-                    </div>
-                  </Button>
-                ))}
+              <p className="text-xs font-bold text-muted-foreground mb-1.5 uppercase">Engine:</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {engines.map((e, i) => {
+                  const tooExpensive = (e.cost + (selectedFuel !== null ? fuels[selectedFuel].cost : 0) + shields[selectedShield].cost) > budget && selectedEngine !== i;
+                  return (
+                    <Button key={e.name} size="sm" variant={selectedEngine === i ? "default" : "outline"}
+                      onClick={() => setSelectedEngine(i)} className={`h-auto py-1.5 text-[11px] font-bold ${tooExpensive ? "opacity-40" : ""}`} data-testid={`button-engine-${i}`}>
+                      <div className="text-center">
+                        <p>{e.name}</p>
+                        <p className="text-[9px] opacity-75">T:{e.thrust} W:{e.weight} ${e.cost}</p>
+                      </div>
+                    </Button>
+                  );
+                })}
               </div>
             </div>
 
             <div>
-              <p className="text-xs font-bold text-muted-foreground mb-2 uppercase">Select Fuel:</p>
-              <div className="grid grid-cols-2 gap-2">
-                {components.fuels.map((f, i) => (
+              <p className="text-xs font-bold text-muted-foreground mb-1.5 uppercase">Fuel:</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {fuels.map((f, i) => (
                   <Button key={f.name} size="sm" variant={selectedFuel === i ? "default" : "outline"}
-                    onClick={() => setSelectedFuel(i)} className="h-auto py-2 text-xs font-bold" data-testid={`button-fuel-${i}`}>
+                    onClick={() => setSelectedFuel(i)} className="h-auto py-1.5 text-[11px] font-bold" data-testid={`button-fuel-${i}`}>
                     <div className="text-center">
                       <p>{f.name}</p>
-                      <p className="text-[10px] opacity-75">Amt: {f.amount} | Eff: {f.efficiency}%</p>
+                      <p className="text-[9px] opacity-75">A:{f.amount} E:{f.efficiency}% ${f.cost}</p>
                     </div>
                   </Button>
                 ))}
@@ -1670,14 +1745,14 @@ function RocketEngineerGame({ onScore, onEnd, score, difficulty }: MiniGameProps
             </div>
 
             <div>
-              <p className="text-xs font-bold text-muted-foreground mb-2 uppercase">Select Payload:</p>
-              <div className="grid grid-cols-2 gap-2">
-                {components.payloads.map((p, i) => (
-                  <Button key={p.name} size="sm" variant={selectedPayload === i ? "default" : "outline"}
-                    onClick={() => setSelectedPayload(i)} className="h-auto py-2 text-xs font-bold" data-testid={`button-payload-${i}`}>
+              <p className="text-xs font-bold text-muted-foreground mb-1.5 uppercase">Shield:</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {shields.map((s, i) => (
+                  <Button key={s.name} size="sm" variant={selectedShield === i ? "default" : "outline"}
+                    onClick={() => setSelectedShield(i)} className="h-auto py-1.5 text-[11px] font-bold" data-testid={`button-shield-${i}`}>
                     <div className="text-center">
-                      <p>{p.name}</p>
-                      <p className="text-[10px] opacity-75">Wt: {p.weight} | Target: {p.target}km</p>
+                      <p>{s.name}</p>
+                      <p className="text-[9px] opacity-75">Prot:{s.protection}% W:{s.weight} ${s.cost}</p>
                     </div>
                   </Button>
                 ))}
@@ -1685,36 +1760,46 @@ function RocketEngineerGame({ onScore, onEnd, score, difficulty }: MiniGameProps
             </div>
           </div>
 
-          <div className="mt-4 p-3 rounded-lg bg-muted text-xs font-medium">
-            <p>Total Weight: {totalWeight} units</p>
-            {engine && <p>Thrust/Weight Ratio: {(engine.thrust / (totalWeight || 1)).toFixed(2)}</p>}
+          <div className="mt-3 p-2.5 rounded-lg bg-muted text-xs font-medium space-y-0.5">
+            <div className="flex justify-between">
+              <span>Total Weight:</span><span className="font-bold">{totalWeight} units</span>
+            </div>
+            {engine && <div className="flex justify-between">
+              <span>Thrust/Weight:</span><span className={`font-bold ${engine.thrust / (totalWeight || 1) < 1 ? "text-red-500" : "text-green-500"}`}>{(engine.thrust / (totalWeight || 1)).toFixed(2)}</span>
+            </div>}
+            <div className="flex justify-between">
+              <span>Mission Cost:</span><span className={`font-bold ${overBudget ? "text-red-500" : ""}`}>${totalCost}{overBudget ? " (OVER BUDGET!)" : ""}</span>
+            </div>
           </div>
 
           <Button
             onClick={calculateLaunch}
-            disabled={selectedEngine === null || selectedFuel === null || selectedPayload === null}
-            className="w-full mt-4 font-bold gap-2"
+            disabled={selectedEngine === null || selectedFuel === null || overBudget}
+            className="w-full mt-3 font-bold gap-2"
             data-testid="button-launch"
           >
             🚀 LAUNCH!
           </Button>
         </>
       ) : (
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center py-8">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center py-6">
           <motion.div
             initial={{ y: 0 }}
             animate={{ y: launchResult?.success ? -30 : 0 }}
             transition={{ duration: 1.5 }}
-            className="text-6xl mb-4"
+            className="text-5xl mb-3"
           >
             🚀
           </motion.div>
           {launchResult && (
             <>
-              <h3 className={`text-xl font-black mb-2 ${launchResult.success ? "text-green-500" : "text-orange-500"}`}>
-                {launchResult.success ? "MISSION SUCCESS!" : "MISSION INCOMPLETE"}
+              {launchResult.hazard && (
+                <Badge variant="destructive" className="mb-2 text-xs font-bold gap-1">⚠️ {launchResult.hazard}</Badge>
+              )}
+              <h3 className={`text-lg font-black mb-1.5 ${launchResult.success ? "text-green-500" : "text-orange-500"}`}>
+                {launchResult.success ? "MISSION SUCCESS!" : "MISSION FAILED"}
               </h3>
-              <p className="text-sm font-medium text-muted-foreground">{launchResult.message}</p>
+              <p className="text-xs font-medium text-muted-foreground">{launchResult.message}</p>
             </>
           )}
         </motion.div>
