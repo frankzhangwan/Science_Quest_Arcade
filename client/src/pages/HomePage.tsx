@@ -199,8 +199,8 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
                   </div>
                   <Link href={challengeLink}>
                     {dailyChallenge?.completed ? (
-                      <Button variant="secondary" className="gap-2 font-bold w-full" data-testid="button-daily-challenge-completed" disabled>
-                        <CheckCircle className="w-4 h-4 text-green-500" /> Completed Today!
+                      <Button variant="secondary" className="gap-2 font-bold w-full" data-testid="button-daily-challenge-completed">
+                        <CheckCircle className="w-4 h-4 text-green-500" /> Completed! Play Again
                       </Button>
                     ) : (
                       <Button className="gap-2 font-bold w-full" data-testid="button-daily-challenge">

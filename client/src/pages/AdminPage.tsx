@@ -195,6 +195,8 @@ function PacksTab() {
 
 function UsersTab() {
   const { toast } = useToast();
+  const { user: currentUser } = useAuth();
+  const amUltraAdmin = (currentUser as any)?.username === "Funky_happy2";
   const { data: usersList = [], isLoading } = useQuery<AdminUser[]>({
     queryKey: ["/api/admin/users"],
   });

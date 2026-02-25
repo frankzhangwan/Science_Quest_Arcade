@@ -86,12 +86,19 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
       const res = await apiRequest("POST", "/api/game/result", { gameId, score, won, difficulty });
       const data = await res.json();
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/daily-challenge"] });
       let desc = `You earned ${data.rewards.xp} XP and ${data.rewards.coins} coins!`;
+      if (data.rewards.dailyBonus) {
+        desc += ` Daily Challenge bonus: +${data.rewards.dailyBonus.xp} XP, +${data.rewards.dailyBonus.coins} coins!`;
+      }
       if (data.rewards.badgesEarned && data.rewards.badgesEarned.length > 0) {
         desc += ` New badge${data.rewards.badgesEarned.length > 1 ? "s" : ""} earned!`;
       }
+      if (data.rewards.itemsAwarded && data.rewards.itemsAwarded.length > 0) {
+        desc += ` New reward item${data.rewards.itemsAwarded.length > 1 ? "s" : ""} unlocked!`;
+      }
       toast({
-        title: won ? "Great game!" : "Nice try!",
+        title: data.rewards.dailyBonus ? "Daily Challenge Complete!" : won ? "Great game!" : "Nice try!",
         description: desc,
       });
     } catch {
