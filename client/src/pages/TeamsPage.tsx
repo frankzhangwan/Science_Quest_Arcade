@@ -430,7 +430,7 @@ export default function TeamsPage() {
       <div className="flex gap-1">
         {(["my-team", "leaderboard", "join"] as const).map((t) => (
           <Button key={t} variant={tab === t ? "default" : "ghost"} size="sm" className="text-xs font-bold capitalize" onClick={() => setTab(t)} data-testid={`button-tab-${t}`}>
-            {t === "my-team" ? "My Team" : t === "leaderboard" ? "Leaderboard" : "Join Team"}
+            {t === "my-team" ? "My Team" : t === "leaderboard" ? "Browse" : "Join Team"}
           </Button>
         ))}
       </div>
@@ -557,7 +557,7 @@ export default function TeamsPage() {
 
       {tab === "leaderboard" && (
         <div className="space-y-2">
-          <h3 className="text-sm font-bold flex items-center gap-1"><Trophy className="w-4 h-4 text-yellow-500" /> Team Leaderboard</h3>
+          <h3 className="text-sm font-bold flex items-center gap-1"><Users className="w-4 h-4 text-purple-500" /> All Teams</h3>
           {isLoading ? (
             <div className="flex justify-center p-8"><Loader2 className="w-6 h-6 animate-spin" /></div>
           ) : allTeams.length === 0 ? (
@@ -578,10 +578,6 @@ export default function TeamsPage() {
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-bold truncate">{team.name}</p>
                       <p className="text-[10px] text-muted-foreground">{team.memberCount}/5 · Led by {team.leaderName}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xs font-bold text-purple-500">{team.totalXP.toLocaleString()} XP</p>
-                      <p className="text-[10px] text-muted-foreground">{team.totalBadges} badges</p>
                     </div>
                   </div>
                 </Card>
