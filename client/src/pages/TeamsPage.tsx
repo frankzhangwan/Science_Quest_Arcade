@@ -571,9 +571,8 @@ export default function TeamsPage() {
                   data-testid={`card-team-${team.id}`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm shrink-0 ${
-                      i === 0 ? "ring-2 ring-yellow-400" : i === 1 ? "ring-2 ring-gray-400" : i === 2 ? "ring-2 ring-amber-600" : ""
-                    }`} style={{ backgroundColor: team.color }}>
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm shrink-0"
+                      style={{ backgroundColor: team.color }}>
                       <span className="text-lg">{team.icon || "⚡"}</span>
                     </div>
                     <div className="flex-1 min-w-0">

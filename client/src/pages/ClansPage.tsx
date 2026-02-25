@@ -700,9 +700,6 @@ export default function ClansPage() {
                 onClick={() => setViewingClan(clan.id)}
                 data-testid={`clan-card-${clan.id}`}
               >
-                <span className={`font-black text-lg w-8 text-center ${i < 3 ? "text-yellow-500" : "text-muted-foreground"}`}>
-                  {i + 1}
-                </span>
                 <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 shadow"
                   style={{ background: clan.color }}
                 >

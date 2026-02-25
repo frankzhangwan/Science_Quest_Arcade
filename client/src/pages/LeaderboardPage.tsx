@@ -47,11 +47,18 @@ interface TeamData {
   inviteCode: string;
   leaderId: number;
   leaderName: string;
+  icon: string;
+  color: string;
   memberCount: number;
   totalXP: number;
   totalCoins: number;
   totalBadges: number;
 }
+
+const CLAN_ICON_EMOJIS: Record<string, string> = {
+  Shield: "🛡️", Sword: "⚔️", Crown: "👑", Star: "⭐", Fire: "🔥",
+  Lightning: "⚡", Dragon: "🐉", Skull: "💀", Diamond: "💎", Rocket: "🚀",
+};
 
 const AVATAR_ICONS: Record<string, { icon: LucideIcon; gradient: string }> = {
   "astronaut": { icon: Rocket, gradient: "from-blue-500 to-indigo-600" },
@@ -359,10 +366,10 @@ export default function LeaderboardPage() {
                     className="text-center flex-1 max-w-[160px]"
                     data-testid={`clan-podium-${podiumIdx + 1}`}
                   >
-                    <div className={`${podiumIdx === 0 ? "w-20 h-20" : "w-16 h-16"} rounded-full mx-auto mb-2 flex items-center justify-center text-white shadow-lg ring-2 ring-white/20`}
+                    <div className={`${podiumIdx === 0 ? "w-20 h-20" : "w-16 h-16"} rounded-xl mx-auto mb-2 flex items-center justify-center shadow-lg ring-2 ring-white/20`}
                       style={{ background: clan.color }}
                     >
-                      <Shield className={podiumIdx === 0 ? "w-9 h-9" : "w-7 h-7"} />
+                      <span className={podiumIdx === 0 ? "text-3xl" : "text-2xl"}>{CLAN_ICON_EMOJIS[clan.icon] || "🛡️"}</span>
                     </div>
                     <p className="font-bold text-sm truncate">[{clan.tag}] {clan.name}</p>
                     <div className="flex items-center justify-center gap-1 mt-1">
@@ -404,10 +411,10 @@ export default function LeaderboardPage() {
                   <span className={`font-black text-lg w-8 text-center ${i < 3 ? "text-yellow-500" : "text-muted-foreground"}`}>
                     {i + 1}
                   </span>
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center text-white shrink-0 ring-1 ring-white/10"
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 ring-1 ring-white/10"
                     style={{ background: clan.color }}
                   >
-                    <Shield className="w-5 h-5" />
+                    {CLAN_ICON_EMOJIS[clan.icon] || "🛡️"}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-sm truncate">[{clan.tag}] {clan.name}</p>
@@ -457,8 +464,10 @@ export default function LeaderboardPage() {
                     className="text-center flex-1 max-w-[160px]"
                     data-testid={`team-podium-${podiumIdx + 1}`}
                   >
-                    <div className={`${podiumIdx === 0 ? "w-20 h-20" : "w-16 h-16"} rounded-xl mx-auto mb-2 flex items-center justify-center bg-gradient-to-br from-blue-500 to-cyan-500 text-white shadow-lg ring-2 ring-white/20`}>
-                      <UsersRound className={podiumIdx === 0 ? "w-9 h-9" : "w-7 h-7"} />
+                    <div className={`${podiumIdx === 0 ? "w-20 h-20" : "w-16 h-16"} rounded-xl mx-auto mb-2 flex items-center justify-center shadow-lg ring-2 ring-white/20`}
+                      style={{ background: team.color }}
+                    >
+                      <span className={podiumIdx === 0 ? "text-3xl" : "text-2xl"}>{team.icon || "⚡"}</span>
                     </div>
                     <p className="font-bold text-sm truncate">{team.name}</p>
                     <div className="flex items-center justify-center gap-1 mt-1">
@@ -500,8 +509,10 @@ export default function LeaderboardPage() {
                   <span className={`font-black text-lg w-8 text-center ${i < 3 ? "text-yellow-500" : "text-muted-foreground"}`}>
                     {i + 1}
                   </span>
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center text-white shrink-0 ring-1 ring-white/10">
-                    <UsersRound className="w-5 h-5" />
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 ring-1 ring-white/10"
+                    style={{ background: team.color }}
+                  >
+                    {team.icon || "⚡"}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-sm truncate">{team.name}</p>
