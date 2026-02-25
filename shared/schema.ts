@@ -89,6 +89,9 @@ export const shopItems = pgTable("shop_items", {
   icon: text("icon").notNull(),
   rarity: text("rarity").notNull().default("common"),
   requiredLevel: integer("required_level").notNull().default(1),
+  requiredRebirth: integer("required_rebirth").notNull().default(0),
+  requiredXp: integer("required_xp").notNull().default(0),
+  rewardSource: text("reward_source"),
 });
 
 export const insertShopItemSchema = createInsertSchema(shopItems);

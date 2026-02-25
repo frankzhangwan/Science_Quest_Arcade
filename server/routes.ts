@@ -64,69 +64,93 @@ export async function registerRoutes(
 
     try {
       const existing = await storage.getShopItems();
-      if (existing.length === 0) {
+      {
         const { db } = await import("./storage");
         const { shopItems } = await import("@shared/schema");
         const items = [
-          { id: "avatar-robot", name: "Robot", description: "A cool science robot avatar", category: "avatar", price: 100, icon: "Bot", rarity: "common", requiredLevel: 1 },
-          { id: "avatar-alien", name: "Alien Explorer", description: "An alien scientist avatar", category: "avatar", price: 200, icon: "Sparkles", rarity: "uncommon", requiredLevel: 3 },
-          { id: "avatar-ninja", name: "Ninja Scientist", description: "A stealthy science ninja", category: "avatar", price: 300, icon: "Swords", rarity: "uncommon", requiredLevel: 5 },
-          { id: "avatar-wizard", name: "Science Wizard", description: "A magical science wizard", category: "avatar", price: 500, icon: "Wand2", rarity: "rare", requiredLevel: 7 },
-          { id: "avatar-dragon", name: "Lab Dragon", description: "A fire-breathing lab dragon", category: "avatar", price: 800, icon: "Flame", rarity: "rare", requiredLevel: 9 },
-          { id: "avatar-phoenix", name: "Phoenix", description: "Rise from the ashes", category: "avatar", price: 1200, icon: "Bird", rarity: "epic", requiredLevel: 11 },
-          { id: "avatar-crystal", name: "Crystal Guardian", description: "Crystalline science guardian", category: "avatar", price: 1500, icon: "Diamond", rarity: "epic", requiredLevel: 13 },
-          { id: "avatar-galaxy", name: "Galaxy Explorer", description: "Explorer of the cosmos", category: "avatar", price: 2000, icon: "Star", rarity: "legendary", requiredLevel: 15 },
-          { id: "badge-glow", name: "Glowing Badges", description: "Your badges glow with a soft light effect", category: "badge_style", price: 150, icon: "Star", rarity: "common", requiredLevel: 1 },
-          { id: "badge-sparkle", name: "Sparkle Badges", description: "Badges have a sparkle animation", category: "badge_style", price: 350, icon: "Sparkles", rarity: "uncommon", requiredLevel: 3 },
-          { id: "badge-flame", name: "Flame Badges", description: "Badges burn with animated flames", category: "badge_style", price: 600, icon: "Flame", rarity: "rare", requiredLevel: 7 },
-          { id: "badge-rainbow", name: "Rainbow Badges", description: "Badges cycle through rainbow colors", category: "badge_style", price: 1000, icon: "Palette", rarity: "epic", requiredLevel: 10 },
-          { id: "badge-crystal", name: "Crystal Badges", description: "Badges have a crystalline shimmer effect", category: "badge_style", price: 1500, icon: "Diamond", rarity: "epic", requiredLevel: 13 },
-          { id: "badge-legendary", name: "Legendary Frame", description: "Golden animated frame around all your badges", category: "badge_style", price: 2500, icon: "Crown", rarity: "legendary", requiredLevel: 16 },
-          { id: "deco-stars", name: "Floating Stars", description: "Sparkly stars float around your screen while playing", category: "decoration", price: 200, icon: "Sparkles", rarity: "common", requiredLevel: 1 },
-          { id: "deco-bubbles", name: "Science Bubbles", description: "Colorful bubbles drift across your game screen", category: "decoration", price: 300, icon: "Circle", rarity: "uncommon", requiredLevel: 3 },
-          { id: "deco-lightning", name: "Electric Sparks", description: "Crackling electric sparks zap around the edges", category: "decoration", price: 500, icon: "Zap", rarity: "rare", requiredLevel: 5 },
-          { id: "deco-fireworks", name: "Fireworks Show", description: "Mini fireworks pop when you score points", category: "decoration", price: 800, icon: "Flame", rarity: "rare", requiredLevel: 8 },
-          { id: "deco-aurora", name: "Aurora Borealis", description: "Beautiful northern lights shimmer behind your game", category: "decoration", price: 1200, icon: "Rainbow", rarity: "epic", requiredLevel: 12 },
-          { id: "deco-galaxy", name: "Galaxy Swirl", description: "A swirling galaxy spins in the background", category: "decoration", price: 2000, icon: "Star", rarity: "legendary", requiredLevel: 15 },
-          { id: "follower-atom", name: "Atom Follower", description: "A tiny atom orbits your mouse cursor", category: "follower", price: 250, icon: "Atom", rarity: "common", requiredLevel: 1 },
-          { id: "follower-rocket", name: "Rocket Trail", description: "A mini rocket follows your mouse with a flame trail", category: "follower", price: 400, icon: "Rocket", rarity: "uncommon", requiredLevel: 4 },
-          { id: "follower-sparkle", name: "Sparkle Trail", description: "Your cursor leaves a trail of sparkles", category: "follower", price: 600, icon: "Sparkles", rarity: "rare", requiredLevel: 6 },
-          { id: "follower-comet", name: "Comet Tail", description: "A glowing comet chases your cursor across the screen", category: "follower", price: 900, icon: "Star", rarity: "rare", requiredLevel: 9 },
-          { id: "follower-dna", name: "DNA Helix", description: "A spinning DNA strand follows your mouse", category: "follower", price: 1300, icon: "Dna", rarity: "epic", requiredLevel: 11 },
-          { id: "follower-lightning", name: "Lightning Bolt", description: "Bolts of lightning connect to your cursor", category: "follower", price: 1800, icon: "Zap", rarity: "legendary", requiredLevel: 14 },
-          { id: "powerup-2x-xp", name: "2x XP Boost", description: "Double XP for your next 3 games", category: "powerup", price: 150, icon: "Zap", rarity: "common", requiredLevel: 1 },
-          { id: "powerup-2x-coins", name: "2x Coin Boost", description: "Double coins for your next 3 games", category: "powerup", price: 150, icon: "Coins", rarity: "common", requiredLevel: 1 },
-          { id: "powerup-shield", name: "Extra Life Shield", description: "Get an extra life in games", category: "powerup", price: 200, icon: "Shield", rarity: "uncommon", requiredLevel: 1 },
-          { id: "theme-forest", name: "Forest Theme", description: "Natural green forest colors", category: "theme", price: 300, icon: "TreePine", rarity: "uncommon", requiredLevel: 1 },
-          { id: "theme-ocean", name: "Ocean Theme", description: "Cool blue ocean color scheme", category: "theme", price: 300, icon: "Waves", rarity: "uncommon", requiredLevel: 1 },
-          { id: "theme-fire", name: "Fire Theme", description: "Hot red and orange fire colors", category: "theme", price: 500, icon: "Flame", rarity: "rare", requiredLevel: 5 },
-          { id: "theme-galaxy", name: "Galaxy Theme", description: "Deep space purple and blue", category: "theme", price: 800, icon: "Star", rarity: "rare", requiredLevel: 8 },
-          { id: "theme-rainbow", name: "Rainbow Theme", description: "All the colors of the rainbow", category: "theme", price: 1000, icon: "Sparkles", rarity: "epic", requiredLevel: 10 },
-          { id: "theme-gold", name: "Golden Theme", description: "Luxurious gold and amber", category: "theme", price: 1500, icon: "Crown", rarity: "legendary", requiredLevel: 14 },
-          { id: "title-explorer", name: "Explorer Title", description: "Show off your explorer status", category: "title", price: 250, icon: "Compass", rarity: "uncommon", requiredLevel: 1 },
-          { id: "title-champion", name: "Champion Title", description: "The champion has arrived", category: "title", price: 500, icon: "Trophy", rarity: "rare", requiredLevel: 6 },
-          { id: "title-legend", name: "Legend Title", description: "A true science legend", category: "title", price: 1000, icon: "Crown", rarity: "epic", requiredLevel: 10 },
-          { id: "title-professor", name: "Professor Title", description: "Respected science professor", category: "title", price: 1500, icon: "GraduationCap", rarity: "epic", requiredLevel: 12 },
-          { id: "title-mastermind", name: "Mastermind Title", description: "The ultimate science mastermind", category: "title", price: 2500, icon: "Brain", rarity: "legendary", requiredLevel: 16 },
-          { id: "avatar-comet", name: "Comet Rider", description: "Ride across the cosmos on a blazing comet", category: "avatar", price: 2500, icon: "Orbit", rarity: "legendary", requiredLevel: 17 },
-          { id: "avatar-frost", name: "Frost Scientist", description: "A cool cryogenics expert", category: "avatar", price: 1800, icon: "Snowflake", rarity: "epic", requiredLevel: 14 },
-          { id: "deco-molecules", name: "Floating Molecules", description: "Animated molecule structures float around your screen", category: "decoration", price: 400, icon: "Atom", rarity: "uncommon", requiredLevel: 4 },
-          { id: "deco-dna-rain", name: "DNA Rain", description: "DNA strands rain down the screen while you play", category: "decoration", price: 700, icon: "Dna", rarity: "rare", requiredLevel: 7 },
-          { id: "deco-nebula", name: "Nebula Glow", description: "A glowing nebula clouds your background with cosmic beauty", category: "decoration", price: 1500, icon: "Star", rarity: "epic", requiredLevel: 13 },
-          { id: "follower-planet", name: "Mini Planet", description: "A tiny planet orbits your cursor with its own little moon", category: "follower", price: 500, icon: "Globe", rarity: "uncommon", requiredLevel: 5 },
-          { id: "follower-electron", name: "Electron Cloud", description: "An electron cloud buzzes around your cursor", category: "follower", price: 800, icon: "Atom", rarity: "rare", requiredLevel: 8 },
-          { id: "theme-arctic", name: "Arctic Theme", description: "Icy blue and white frozen tundra colors", category: "theme", price: 400, icon: "Snowflake", rarity: "uncommon", requiredLevel: 3 },
-          { id: "theme-jungle", name: "Jungle Theme", description: "Lush tropical greens and earthy browns", category: "theme", price: 600, icon: "TreePine", rarity: "rare", requiredLevel: 6 },
-          { id: "theme-volcanic", name: "Volcanic Theme", description: "Fiery red lava and dark obsidian", category: "theme", price: 900, icon: "Flame", rarity: "rare", requiredLevel: 9 },
-          { id: "badge-neon", name: "Neon Badges", description: "Badges glow with bright neon outlines", category: "badge_style", price: 800, icon: "Zap", rarity: "rare", requiredLevel: 8 },
-          { id: "badge-hologram", name: "Hologram Badges", description: "Badges display as floating holograms", category: "badge_style", price: 2000, icon: "Eye", rarity: "legendary", requiredLevel: 15 },
-          { id: "powerup-magnet", name: "Score Magnet", description: "Automatically collect nearby bonuses in games", category: "powerup", price: 300, icon: "Magnet", rarity: "uncommon", requiredLevel: 3 },
-          { id: "powerup-freeze", name: "Time Freeze", description: "Pause the timer for 5 seconds in any game", category: "powerup", price: 400, icon: "Timer", rarity: "rare", requiredLevel: 5 },
+          { id: "avatar-robot", name: "Robot", description: "A cool science robot avatar", category: "avatar", price: 100, icon: "Bot", rarity: "common", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "avatar-alien", name: "Alien Explorer", description: "An alien scientist avatar", category: "avatar", price: 200, icon: "Sparkles", rarity: "uncommon", requiredLevel: 3, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "avatar-ninja", name: "Ninja Scientist", description: "A stealthy science ninja", category: "avatar", price: 300, icon: "Swords", rarity: "uncommon", requiredLevel: 5, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "avatar-wizard", name: "Science Wizard", description: "A magical science wizard", category: "avatar", price: 500, icon: "Wand2", rarity: "rare", requiredLevel: 7, requiredRebirth: 0, requiredXp: 500, rewardSource: null },
+          { id: "avatar-dragon", name: "Lab Dragon", description: "A fire-breathing lab dragon", category: "avatar", price: 800, icon: "Flame", rarity: "rare", requiredLevel: 9, requiredRebirth: 0, requiredXp: 1000, rewardSource: null },
+          { id: "avatar-phoenix", name: "Phoenix", description: "Rise from the ashes", category: "avatar", price: 1200, icon: "Bird", rarity: "epic", requiredLevel: 11, requiredRebirth: 1, requiredXp: 0, rewardSource: null },
+          { id: "avatar-crystal", name: "Crystal Guardian", description: "Crystalline science guardian", category: "avatar", price: 1500, icon: "Diamond", rarity: "epic", requiredLevel: 13, requiredRebirth: 2, requiredXp: 0, rewardSource: null },
+          { id: "avatar-galaxy", name: "Galaxy Explorer", description: "Explorer of the cosmos", category: "avatar", price: 2000, icon: "Star", rarity: "legendary", requiredLevel: 15, requiredRebirth: 3, requiredXp: 5000, rewardSource: null },
+          { id: "badge-glow", name: "Glowing Badges", description: "Your badges glow with a soft light effect", category: "badge_style", price: 150, icon: "Star", rarity: "common", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "badge-sparkle", name: "Sparkle Badges", description: "Badges have a sparkle animation", category: "badge_style", price: 350, icon: "Sparkles", rarity: "uncommon", requiredLevel: 3, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "badge-flame", name: "Flame Badges", description: "Badges burn with animated flames", category: "badge_style", price: 600, icon: "Flame", rarity: "rare", requiredLevel: 7, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "badge-rainbow", name: "Rainbow Badges", description: "Badges cycle through rainbow colors", category: "badge_style", price: 1000, icon: "Palette", rarity: "epic", requiredLevel: 10, requiredRebirth: 1, requiredXp: 0, rewardSource: null },
+          { id: "badge-crystal", name: "Crystal Badges", description: "Badges have a crystalline shimmer effect", category: "badge_style", price: 1500, icon: "Diamond", rarity: "epic", requiredLevel: 13, requiredRebirth: 2, requiredXp: 0, rewardSource: null },
+          { id: "badge-legendary", name: "Legendary Frame", description: "Golden animated frame around all your badges", category: "badge_style", price: 2500, icon: "Crown", rarity: "legendary", requiredLevel: 16, requiredRebirth: 3, requiredXp: 10000, rewardSource: null },
+          { id: "deco-stars", name: "Floating Stars", description: "Sparkly stars float around your screen while playing", category: "decoration", price: 200, icon: "Sparkles", rarity: "common", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "deco-bubbles", name: "Science Bubbles", description: "Colorful bubbles drift across your game screen", category: "decoration", price: 300, icon: "Circle", rarity: "uncommon", requiredLevel: 3, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "deco-lightning", name: "Electric Sparks", description: "Crackling electric sparks zap around the edges", category: "decoration", price: 500, icon: "Zap", rarity: "rare", requiredLevel: 5, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "deco-fireworks", name: "Fireworks Show", description: "Mini fireworks pop when you score points", category: "decoration", price: 800, icon: "Flame", rarity: "rare", requiredLevel: 8, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "deco-aurora", name: "Aurora Borealis", description: "Beautiful northern lights shimmer behind your game", category: "decoration", price: 1200, icon: "Rainbow", rarity: "epic", requiredLevel: 12, requiredRebirth: 1, requiredXp: 2000, rewardSource: null },
+          { id: "deco-galaxy", name: "Galaxy Swirl", description: "A swirling galaxy spins in the background", category: "decoration", price: 2000, icon: "Star", rarity: "legendary", requiredLevel: 15, requiredRebirth: 2, requiredXp: 5000, rewardSource: null },
+          { id: "follower-atom", name: "Atom Follower", description: "A tiny atom orbits your mouse cursor", category: "follower", price: 250, icon: "Atom", rarity: "common", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "follower-rocket", name: "Rocket Trail", description: "A mini rocket follows your mouse with a flame trail", category: "follower", price: 400, icon: "Rocket", rarity: "uncommon", requiredLevel: 4, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "follower-sparkle", name: "Sparkle Trail", description: "Your cursor leaves a trail of sparkles", category: "follower", price: 600, icon: "Sparkles", rarity: "rare", requiredLevel: 6, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "follower-comet", name: "Comet Tail", description: "A glowing comet chases your cursor across the screen", category: "follower", price: 900, icon: "Star", rarity: "rare", requiredLevel: 9, requiredRebirth: 0, requiredXp: 1500, rewardSource: null },
+          { id: "follower-dna", name: "DNA Helix", description: "A spinning DNA strand follows your mouse", category: "follower", price: 1300, icon: "Dna", rarity: "epic", requiredLevel: 11, requiredRebirth: 1, requiredXp: 0, rewardSource: null },
+          { id: "follower-lightning", name: "Lightning Bolt", description: "Bolts of lightning connect to your cursor", category: "follower", price: 1800, icon: "Zap", rarity: "legendary", requiredLevel: 14, requiredRebirth: 2, requiredXp: 3000, rewardSource: null },
+          { id: "powerup-2x-xp", name: "2x XP Boost", description: "Double XP for your next 3 games", category: "powerup", price: 150, icon: "Zap", rarity: "common", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "powerup-2x-coins", name: "2x Coin Boost", description: "Double coins for your next 3 games", category: "powerup", price: 150, icon: "Coins", rarity: "common", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "powerup-shield", name: "Extra Life Shield", description: "Get an extra life in games", category: "powerup", price: 200, icon: "Shield", rarity: "uncommon", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "theme-forest", name: "Forest Theme", description: "Natural green forest colors", category: "theme", price: 300, icon: "TreePine", rarity: "uncommon", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "theme-ocean", name: "Ocean Theme", description: "Cool blue ocean color scheme", category: "theme", price: 300, icon: "Waves", rarity: "uncommon", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "theme-fire", name: "Fire Theme", description: "Hot red and orange fire colors", category: "theme", price: 500, icon: "Flame", rarity: "rare", requiredLevel: 5, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "theme-galaxy", name: "Galaxy Theme", description: "Deep space purple and blue", category: "theme", price: 800, icon: "Star", rarity: "rare", requiredLevel: 8, requiredRebirth: 0, requiredXp: 1000, rewardSource: null },
+          { id: "theme-rainbow", name: "Rainbow Theme", description: "All the colors of the rainbow", category: "theme", price: 1000, icon: "Sparkles", rarity: "epic", requiredLevel: 10, requiredRebirth: 1, requiredXp: 0, rewardSource: null },
+          { id: "theme-gold", name: "Golden Theme", description: "Luxurious gold and amber", category: "theme", price: 1500, icon: "Crown", rarity: "legendary", requiredLevel: 14, requiredRebirth: 2, requiredXp: 5000, rewardSource: null },
+          { id: "title-explorer", name: "Explorer Title", description: "Show off your explorer status", category: "title", price: 250, icon: "Compass", rarity: "uncommon", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "title-champion", name: "Champion Title", description: "The champion has arrived", category: "title", price: 500, icon: "Trophy", rarity: "rare", requiredLevel: 6, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "title-legend", name: "Legend Title", description: "A true science legend", category: "title", price: 1000, icon: "Crown", rarity: "epic", requiredLevel: 10, requiredRebirth: 1, requiredXp: 0, rewardSource: null },
+          { id: "title-professor", name: "Professor Title", description: "Respected science professor", category: "title", price: 1500, icon: "GraduationCap", rarity: "epic", requiredLevel: 12, requiredRebirth: 2, requiredXp: 0, rewardSource: null },
+          { id: "title-mastermind", name: "Mastermind Title", description: "The ultimate science mastermind", category: "title", price: 2500, icon: "Brain", rarity: "legendary", requiredLevel: 16, requiredRebirth: 3, requiredXp: 8000, rewardSource: null },
+          { id: "avatar-comet", name: "Comet Rider", description: "Ride across the cosmos on a blazing comet", category: "avatar", price: 2500, icon: "Orbit", rarity: "legendary", requiredLevel: 17, requiredRebirth: 3, requiredXp: 10000, rewardSource: null },
+          { id: "avatar-frost", name: "Frost Scientist", description: "A cool cryogenics expert", category: "avatar", price: 1800, icon: "Snowflake", rarity: "epic", requiredLevel: 14, requiredRebirth: 2, requiredXp: 0, rewardSource: null },
+          { id: "deco-molecules", name: "Floating Molecules", description: "Animated molecule structures float around your screen", category: "decoration", price: 400, icon: "Atom", rarity: "uncommon", requiredLevel: 4, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "deco-dna-rain", name: "DNA Rain", description: "DNA strands rain down the screen while you play", category: "decoration", price: 700, icon: "Dna", rarity: "rare", requiredLevel: 7, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "deco-nebula", name: "Nebula Glow", description: "A glowing nebula clouds your background with cosmic beauty", category: "decoration", price: 1500, icon: "Star", rarity: "epic", requiredLevel: 13, requiredRebirth: 2, requiredXp: 0, rewardSource: null },
+          { id: "follower-planet", name: "Mini Planet", description: "A tiny planet orbits your cursor with its own little moon", category: "follower", price: 500, icon: "Globe", rarity: "uncommon", requiredLevel: 5, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "follower-electron", name: "Electron Cloud", description: "An electron cloud buzzes around your cursor", category: "follower", price: 800, icon: "Atom", rarity: "rare", requiredLevel: 8, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "theme-arctic", name: "Arctic Theme", description: "Icy blue and white frozen tundra colors", category: "theme", price: 400, icon: "Snowflake", rarity: "uncommon", requiredLevel: 3, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "theme-jungle", name: "Jungle Theme", description: "Lush tropical greens and earthy browns", category: "theme", price: 600, icon: "TreePine", rarity: "rare", requiredLevel: 6, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "theme-volcanic", name: "Volcanic Theme", description: "Fiery red lava and dark obsidian", category: "theme", price: 900, icon: "Flame", rarity: "rare", requiredLevel: 9, requiredRebirth: 0, requiredXp: 1500, rewardSource: null },
+          { id: "badge-neon", name: "Neon Badges", description: "Badges glow with bright neon outlines", category: "badge_style", price: 800, icon: "Zap", rarity: "rare", requiredLevel: 8, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "badge-hologram", name: "Hologram Badges", description: "Badges display as floating holograms", category: "badge_style", price: 2000, icon: "Eye", rarity: "legendary", requiredLevel: 15, requiredRebirth: 3, requiredXp: 8000, rewardSource: null },
+          { id: "powerup-magnet", name: "Score Magnet", description: "Automatically collect nearby bonuses in games", category: "powerup", price: 300, icon: "Magnet", rarity: "uncommon", requiredLevel: 3, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "powerup-freeze", name: "Time Freeze", description: "Pause the timer for 5 seconds in any game", category: "powerup", price: 400, icon: "Timer", rarity: "rare", requiredLevel: 5, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "reward-storm-crown", name: "Storm Crown", description: "A crackling crown of lightning awarded to those who tamed The Chaos Storm", category: "decoration", price: 0, icon: "Crown", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:chaos-storm" },
+          { id: "reward-circuit-aura", name: "Circuit Aura", description: "An electric aura earned by shutting down Dr. Blackout", category: "decoration", price: 0, icon: "Zap", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:dr-blackout" },
+          { id: "reward-gene-cloak", name: "Gene Cloak", description: "A shifting DNA cloak for defeating The Mutation Master", category: "decoration", price: 0, icon: "Dna", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:mutation-master" },
+          { id: "reward-meltdown-flask", name: "Meltdown Flask", description: "A bubbling flask follower from conquering Professor Meltdown", category: "follower", price: 0, icon: "FlaskConical", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:professor-meltdown" },
+          { id: "reward-gravity-wings", name: "Gravity Wings", description: "Anti-gravity wings earned by defeating the Gravity King", category: "decoration", price: 0, icon: "Star", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:gravity-king" },
+          { id: "reward-plague-mask", name: "Plague Mask", description: "A mysterious plague doctor mask from defeating Plague Lord", category: "avatar", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:plague-lord" },
+          { id: "reward-void-shadow", name: "Void Shadow", description: "A dark shadow follower from the secret Void boss", category: "follower", price: 0, icon: "Star", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:the-void" },
+          { id: "reward-paradox-clock", name: "Paradox Clock", description: "A time-warping clock from defeating Professor Paradox", category: "decoration", price: 0, icon: "Timer", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:professor-paradox" },
+          { id: "reward-element-crown", name: "Element Crown", description: "The crown of all elements from defeating King Element", category: "avatar", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:king-element" },
+          { id: "reward-omega-title", name: "Omega Slayer Title", description: "Awarded for defeating any Omega-level boss mutation", category: "title", price: 0, icon: "Swords", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:any-omega" },
+          { id: "reward-volcano-badge", name: "Volcanic Badge Style", description: "Fiery volcanic badge frames earned from Volcano Lab mastery", category: "badge_style", price: 0, icon: "Flame", rarity: "rare", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "game:volcano-lab:hard" },
+          { id: "reward-planet-theme", name: "Planet Painter Theme", description: "A cosmic paint-splattered theme from mastering Planet Painter on Hard", category: "theme", price: 0, icon: "Palette", rarity: "rare", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "game:planet-painter:hard" },
+          { id: "reward-gravity-follower", name: "Gravity Orb", description: "A floating gravity orb follower from conquering Gravity Dash on Hard", category: "follower", price: 0, icon: "Atom", rarity: "rare", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "game:gravity-dash:hard" },
+          { id: "reward-speed-title", name: "Speed Demon Title", description: "Awarded for scoring 300+ in Speed Quiz on Hard difficulty", category: "title", price: 0, icon: "Zap", rarity: "rare", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "game:speed-quiz:hard" },
+          { id: "reward-circuit-theme", name: "Neon Circuit Theme", description: "A glowing circuit board theme from mastering Circuit Crafter on Hard", category: "theme", price: 0, icon: "Zap", rarity: "rare", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "game:circuit-crafter:hard" },
+          { id: "reward-all-bosses", name: "Boss Slayer Avatar", description: "The ultimate avatar awarded for defeating all 6 regular bosses", category: "avatar", price: 0, icon: "Swords", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:all-regular" },
         ];
         for (const item of items) {
           await db.insert(shopItems).values(item).onConflictDoNothing();
         }
-        console.log(`Seeded ${items.length} shop items`);
+        const { eq } = await import("drizzle-orm");
+        for (const item of items) {
+          await db.update(shopItems).set({
+            requiredRebirth: item.requiredRebirth,
+            requiredXp: item.requiredXp,
+            rewardSource: item.rewardSource,
+          }).where(eq(shopItems.id, item.id));
+        }
+        console.log(`Seeded/updated ${items.length} shop items`);
       }
     } catch (e) {
       console.error("Failed to seed shop items:", e);
@@ -343,6 +367,19 @@ export async function registerRoutes(
         if (newTotalCoins >= threshold && !newBadges.includes(badge)) newBadges.push(badge);
       }
 
+      const gameItemsAwarded: string[] = [];
+      if (diff === "hard" && score >= badgeThreshold) {
+        const allShopItems = await storage.getShopItems();
+        const gameRewards = allShopItems.filter(i => i.rewardSource === `game:${gameId}:hard`);
+        for (const ri of gameRewards) {
+          if (!user.inventory.includes(ri.id) && !gameItemsAwarded.includes(ri.id)) {
+            gameItemsAwarded.push(ri.id);
+          }
+        }
+      }
+
+      const newInventory = gameItemsAwarded.length > 0 ? [...user.inventory, ...gameItemsAwarded] : undefined;
+
       const updated = await storage.updateUser(user.id, {
         xp: newXP,
         coins: newTotalCoins,
@@ -356,6 +393,7 @@ export async function registerRoutes(
         longestStreak: longest,
         dailyChallengesCompleted,
         lastDailyChallengeDate,
+        ...(newInventory ? { inventory: newInventory } : {}),
       });
 
       const { password: _, ...safeUser } = updated as any;
@@ -367,6 +405,7 @@ export async function registerRoutes(
           coins: coinsEarned,
           dailyBonus: dailyBonusXP > 0 ? { xp: dailyBonusXP, coins: dailyBonusCoins } : null,
           badgesEarned: newlyEarned,
+          itemsAwarded: gameItemsAwarded,
         },
       });
     } catch (error) {
@@ -386,18 +425,49 @@ export async function registerRoutes(
       if (!user) return res.status(404).json({ message: "User not found" });
       
       let gemsEarned = 0;
-      // Omega (highest mutation level = 2 for regular, 1 for secret) earns gems
       if (mutationLevel >= 2) {
-        gemsEarned = 5; // 5 gems for omega boss defeats
+        gemsEarned = 5;
       }
-      
+
+      const itemsAwarded: string[] = [];
+      const allShopItems = await storage.getShopItems();
+      const bossRewardItems = allShopItems.filter(i => i.rewardSource === `boss:${bossId}`);
+      for (const ri of bossRewardItems) {
+        if (!user.inventory.includes(ri.id)) {
+          itemsAwarded.push(ri.id);
+        }
+      }
+
+      if (mutationLevel >= 2) {
+        const omegaReward = allShopItems.find(i => i.rewardSource === "boss:any-omega");
+        if (omegaReward && !user.inventory.includes(omegaReward.id) && !itemsAwarded.includes(omegaReward.id)) {
+          itemsAwarded.push(omegaReward.id);
+        }
+      }
+
+      const REGULAR_BOSSES = ["chaos-storm", "dr-blackout", "mutation-master", "professor-meltdown", "gravity-king", "plague-lord"];
+      const bossesDefeated = user.bossesDefeated as Record<string, number> || {};
+      const updatedBosses = { ...bossesDefeated, [bossId]: Math.max(bossesDefeated[bossId] || 0, mutationLevel) };
+      const allRegularDefeated = REGULAR_BOSSES.every(b => (updatedBosses[b] || 0) >= 0 && b in updatedBosses);
+      if (allRegularDefeated) {
+        const allBossReward = allShopItems.find(i => i.rewardSource === "boss:all-regular");
+        if (allBossReward && !user.inventory.includes(allBossReward.id) && !itemsAwarded.includes(allBossReward.id)) {
+          itemsAwarded.push(allBossReward.id);
+        }
+      }
+
+      const updates: any = {};
       if (gemsEarned > 0) {
-        await storage.updateUser(user.id, {
-          gems: (user.gems || 0) + gemsEarned,
-        } as any);
+        updates.gems = (user.gems || 0) + gemsEarned;
+      }
+      if (itemsAwarded.length > 0) {
+        updates.inventory = [...user.inventory, ...itemsAwarded];
+      }
+      if (Object.keys(updates).length > 0) {
+        await storage.updateUser(user.id, updates);
       }
       
-      res.json({ gemsEarned });
+      res.json({ gemsEarned, itemsAwarded });
     } catch (error) {
       res.status(500).json({ message: "Failed to record boss defeat" });
     }
@@ -506,8 +576,20 @@ export async function registerRoutes(
       const item = items.find((i) => i.id === itemId);
       if (!item) return res.status(404).json({ message: "Item not found" });
 
+      if (item.rewardSource) {
+        return res.status(400).json({ message: "This item can only be earned as a reward" });
+      }
+
       if (item.requiredLevel && user.level < item.requiredLevel) {
         return res.status(400).json({ message: `You need to be Level ${item.requiredLevel} to buy this item` });
+      }
+
+      if (item.requiredRebirth && item.requiredRebirth > 0 && (user.rebirthLevel || 0) < item.requiredRebirth) {
+        return res.status(400).json({ message: `You need Rebirth ${item.requiredRebirth} to buy this item` });
+      }
+
+      if (item.requiredXp && item.requiredXp > 0 && (user.xp || 0) < item.requiredXp) {
+        return res.status(400).json({ message: `You need ${item.requiredXp} XP to buy this item` });
       }
 
       if (user.coins < item.price) {
@@ -573,6 +655,10 @@ export async function registerRoutes(
 
       if (itemId.startsWith("upgrade-")) {
         return res.status(400).json({ message: "Gem upgrades cannot be refunded" });
+      }
+
+      if (itemId.startsWith("reward-")) {
+        return res.status(400).json({ message: "Reward items cannot be refunded" });
       }
 
       const user = await storage.getUser(req.user!.id);

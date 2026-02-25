@@ -6,7 +6,9 @@ import {
   ShoppingBag, Coins, Star, Sparkles, Crown, Check, Loader2,
   Palette, Zap, Shield, Trophy, Wand2, Flame, Bird, Bot,
   Swords, TreePine, Diamond, Compass, Lock, Atom, Rocket,
-  Circle, Dna, Rainbow, Gem, Undo2
+  Circle, Dna, Rainbow, Gem, Undo2, Gift, RotateCcw, Timer,
+  GraduationCap, Brain, Magnet, Snowflake, Orbit, Globe, Eye,
+  FlaskConical, Waves
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -18,7 +20,8 @@ import { useToast } from "@/hooks/use-toast";
 const ICON_MAP: Record<string, any> = {
   Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond, Star, Crown,
   TreePine, Palette, Zap, Shield, Coins, Trophy, Compass, Atom,
-  Rocket, Circle, Dna, Rainbow,
+  Rocket, Circle, Dna, Rainbow, Timer, GraduationCap, Brain,
+  Magnet, Snowflake, Orbit, Globe, Eye, FlaskConical, Waves, Gift,
 };
 
 const RARITY_COLORS: Record<string, string> = {
@@ -29,14 +32,33 @@ const RARITY_COLORS: Record<string, string> = {
   legendary: "text-yellow-500 bg-yellow-500/10 border-yellow-500/20",
 };
 
-const CATEGORIES = ["All", "avatar", "decoration", "follower", "badge_style", "theme", "powerup", "title", "upgrade"];
+const CATEGORIES = ["All", "avatar", "decoration", "follower", "badge_style", "theme", "powerup", "title", "reward", "upgrade"];
 const CATEGORY_LABELS: Record<string, string> = {
   All: "All", avatar: "Avatars", decoration: "Decorations", follower: "Mouse Followers",
-  badge_style: "Badge Styles", theme: "Themes", powerup: "Power-ups", title: "Titles", upgrade: "Upgrades (Gems)",
+  badge_style: "Badge Styles", theme: "Themes", powerup: "Power-ups", title: "Titles", reward: "Rewards", upgrade: "Upgrades (Gems)",
 };
 const CATEGORY_ICONS: Record<string, any> = {
   All: ShoppingBag, avatar: Bot, decoration: Sparkles, follower: Rocket,
-  badge_style: Star, theme: Palette, powerup: Zap, title: Crown, upgrade: Gem,
+  badge_style: Star, theme: Palette, powerup: Zap, title: Crown, reward: Gift, upgrade: Gem,
+};
+
+const REWARD_SOURCE_LABELS: Record<string, string> = {
+  "boss:chaos-storm": "Defeat The Chaos Storm",
+  "boss:dr-blackout": "Defeat Dr. Blackout",
+  "boss:mutation-master": "Defeat The Mutation Master",
+  "boss:professor-meltdown": "Defeat Professor Meltdown",
+  "boss:gravity-king": "Defeat Gravity King",
+  "boss:plague-lord": "Defeat Plague Lord",
+  "boss:the-void": "Defeat The Void (Secret Boss)",
+  "boss:professor-paradox": "Defeat Professor Paradox (Secret Boss)",
+  "boss:king-element": "Defeat King Element (Secret Boss)",
+  "boss:any-omega": "Defeat any Omega-level Boss",
+  "boss:all-regular": "Defeat all 6 Regular Bosses",
+  "game:volcano-lab:hard": "Beat Volcano Lab on Hard",
+  "game:planet-painter:hard": "Beat Planet Painter on Hard",
+  "game:gravity-dash:hard": "Beat Gravity Dash on Hard",
+  "game:speed-quiz:hard": "Beat Speed Quiz on Hard (300+ score)",
+  "game:circuit-crafter:hard": "Beat Circuit Crafter on Hard",
 };
 
 const GEM_UPGRADES: { id: string; name: string; description: string; icon: string; price: number; rarity: string; requiredLevel?: number }[] = [
@@ -114,8 +136,17 @@ export default function ShopPage() {
   });
 
   const filteredItems = items
-    .filter((item) => selectedCategory === "All" || item.category === selectedCategory)
-    .sort((a, b) => a.price - b.price);
+    .filter((item) => {
+      if (selectedCategory === "reward") return !!(item as any).rewardSource;
+      if (selectedCategory === "All") return true;
+      return item.category === selectedCategory;
+    })
+    .sort((a, b) => {
+      const aReward = (a as any).rewardSource ? 1 : 0;
+      const bReward = (b as any).rewardSource ? 1 : 0;
+      if (aReward !== bReward) return aReward - bReward;
+      return a.price - b.price;
+    });
 
   const buyUpgradeMutation = useMutation({
     mutationFn: async ({ upgradeId }: { upgradeId: string }) => {
@@ -135,6 +166,8 @@ export default function ShopPage() {
   const userCoins = (user as any)?.coins || 0;
   const userGems = (user as any)?.gems || 0;
   const userLevel = (user as any)?.level || 1;
+  const userXp = (user as any)?.xp || 0;
+  const userRebirth = (user as any)?.rebirthLevel || 0;
   const userAvatarId = (user as any)?.avatarId || "scientist";
   const equippedCosmetics: Record<string, string> = (user as any)?.equippedCosmetics || {};
 
@@ -163,6 +196,11 @@ export default function ShopPage() {
           <Badge variant="outline" className="text-sm font-bold px-3 py-2 gap-1.5">
             <Star className="w-4 h-4 text-purple-500" /> Lv.{userLevel}
           </Badge>
+          {userRebirth > 0 && (
+            <Badge variant="outline" className="text-sm font-bold px-3 py-2 gap-1.5 bg-pink-500/10 border-pink-500/30">
+              <RotateCcw className="w-4 h-4 text-pink-500" /> Rebirth {userRebirth}
+            </Badge>
+          )}
         </div>
       </div>
 
@@ -195,6 +233,10 @@ export default function ShopPage() {
             const owned = userInventory.includes(item.id);
             const canAfford = userCoins >= item.price;
             const levelLocked = userLevel < item.requiredLevel;
+            const rebirthLocked = ((item as any).requiredRebirth || 0) > 0 && userRebirth < (item as any).requiredRebirth;
+            const xpLocked = ((item as any).requiredXp || 0) > 0 && userXp < (item as any).requiredXp;
+            const isReward = !!(item as any).rewardSource;
+            const anyLocked = (levelLocked || rebirthLocked || xpLocked || isReward) && !owned;
             const IconComp = ICON_MAP[item.icon] || Star;
 
             return (
@@ -204,19 +246,25 @@ export default function ShopPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: i * 0.04 }}
               >
-                <Card className={`p-5 border-border ${owned ? "opacity-75" : ""} ${levelLocked && !owned ? "opacity-50" : ""}`} data-testid={`card-item-${item.id}`}>
+                <Card className={`p-5 border-border ${owned ? "opacity-75" : ""} ${anyLocked ? "opacity-50" : ""} ${isReward && !owned ? "border-amber-500/30 bg-gradient-to-br from-amber-500/5 to-orange-500/5" : ""} ${isReward && owned ? "border-green-500/30 bg-gradient-to-br from-green-500/5 to-emerald-500/5" : ""}`} data-testid={`card-item-${item.id}`}>
                   <div className="flex items-center justify-between mb-3">
                     <Badge className={`text-[10px] font-bold border ${RARITY_COLORS[item.rarity]}`}>
                       {item.rarity.toUpperCase()}
                     </Badge>
-                    <Badge variant="outline" className="text-xs font-semibold capitalize">
-                      {CATEGORY_LABELS[item.category] || item.category}
-                    </Badge>
+                    {isReward ? (
+                      <Badge variant="outline" className="text-xs font-semibold text-amber-500 border-amber-500/30 gap-1">
+                        <Gift className="w-3 h-3" /> Reward
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-xs font-semibold capitalize">
+                        {CATEGORY_LABELS[item.category] || item.category}
+                      </Badge>
+                    )}
                   </div>
 
-                  <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center mx-auto mb-3 relative">
-                    <IconComp className="w-8 h-8 text-purple-500" />
-                    {levelLocked && !owned && (
+                  <div className={`w-16 h-16 rounded-xl flex items-center justify-center mx-auto mb-3 relative ${isReward ? "bg-gradient-to-br from-amber-500/20 to-orange-500/20" : "bg-gradient-to-br from-purple-500/20 to-blue-500/20"}`}>
+                    <IconComp className={`w-8 h-8 ${isReward ? "text-amber-500" : "text-purple-500"}`} />
+                    {anyLocked && (
                       <div className="absolute inset-0 rounded-xl bg-background/60 flex items-center justify-center">
                         <Lock className="w-5 h-5 text-muted-foreground" />
                       </div>
@@ -226,18 +274,49 @@ export default function ShopPage() {
                   <h3 className="font-bold text-center">{item.name}</h3>
                   <p className="text-xs text-muted-foreground text-center mt-1 mb-3">{item.description}</p>
 
-                  {levelLocked && !owned && (
-                    <div className="text-center mb-2">
+                  <div className="flex flex-wrap justify-center gap-1 mb-2">
+                    {levelLocked && !owned && (
                       <Badge variant="secondary" className="text-[10px] font-bold gap-1">
-                        <Lock className="w-3 h-3" /> Requires Level {item.requiredLevel}
+                        <Lock className="w-3 h-3" /> Level {item.requiredLevel}
                       </Badge>
-                    </div>
-                  )}
+                    )}
+                    {rebirthLocked && !owned && (
+                      <Badge variant="secondary" className="text-[10px] font-bold gap-1 bg-pink-500/10 text-pink-500 border-pink-500/20">
+                        <RotateCcw className="w-3 h-3" /> Rebirth {(item as any).requiredRebirth}
+                      </Badge>
+                    )}
+                    {xpLocked && !owned && (
+                      <Badge variant="secondary" className="text-[10px] font-bold gap-1 bg-blue-500/10 text-blue-500 border-blue-500/20">
+                        <Zap className="w-3 h-3" /> {((item as any).requiredXp || 0).toLocaleString()} XP
+                      </Badge>
+                    )}
+                    {isReward && !owned && (
+                      <Badge variant="secondary" className="text-[10px] font-bold gap-1 bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20">
+                        <Gift className="w-3 h-3" /> {REWARD_SOURCE_LABELS[(item as any).rewardSource] || (item as any).rewardSource}
+                      </Badge>
+                    )}
+                    {!levelLocked && !rebirthLocked && !xpLocked && !isReward && !owned && (item as any).requiredRebirth > 0 && (
+                      <Badge variant="secondary" className="text-[10px] font-bold gap-1 bg-green-500/10 text-green-500">
+                        <Check className="w-3 h-3" /> Rebirth {(item as any).requiredRebirth}
+                      </Badge>
+                    )}
+                    {!levelLocked && !rebirthLocked && !xpLocked && !isReward && !owned && (item as any).requiredXp > 0 && (
+                      <Badge variant="secondary" className="text-[10px] font-bold gap-1 bg-green-500/10 text-green-500">
+                        <Check className="w-3 h-3" /> {((item as any).requiredXp).toLocaleString()} XP
+                      </Badge>
+                    )}
+                  </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-1 font-bold text-yellow-600 dark:text-yellow-400">
-                      <Coins className="w-4 h-4" /> {item.price}
-                    </span>
+                    {isReward ? (
+                      <span className="flex items-center gap-1 font-bold text-amber-500">
+                        <Gift className="w-4 h-4" /> Free
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1 font-bold text-yellow-600 dark:text-yellow-400">
+                        <Coins className="w-4 h-4" /> {item.price}
+                      </span>
+                    )}
 
                     {owned ? (
                       <div className="flex items-center gap-1.5">
@@ -258,16 +337,18 @@ export default function ShopPage() {
                               >
                                 Equip
                               </Button>
-                              <Button
-                                size="sm"
-                                variant="destructive"
-                                className="font-bold text-xs"
-                                disabled={refundMutation.isPending}
-                                onClick={() => refundMutation.mutate(item.id)}
-                                data-testid={`button-refund-${item.id}`}
-                              >
-                                <Undo2 className="w-3 h-3" />
-                              </Button>
+                              {!isReward && (
+                                <Button
+                                  size="sm"
+                                  variant="destructive"
+                                  className="font-bold text-xs"
+                                  disabled={refundMutation.isPending}
+                                  onClick={() => refundMutation.mutate(item.id)}
+                                  data-testid={`button-refund-${item.id}`}
+                                >
+                                  <Undo2 className="w-3 h-3" />
+                                </Button>
+                              )}
                             </>
                           )
                         ) : EQUIPPABLE_CATEGORIES.includes(item.category) ? (
@@ -295,44 +376,52 @@ export default function ShopPage() {
                                 Equip
                               </Button>
                             )}
-                            <Button
-                              size="sm"
-                              variant="destructive"
-                              className="font-bold text-xs"
-                              disabled={refundMutation.isPending || equippedCosmetics[item.category] === item.id}
-                              onClick={() => refundMutation.mutate(item.id)}
-                              data-testid={`button-refund-${item.id}`}
-                            >
-                              <Undo2 className="w-3 h-3" />
-                            </Button>
+                            {!isReward && (
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                className="font-bold text-xs"
+                                disabled={refundMutation.isPending || equippedCosmetics[item.category] === item.id}
+                                onClick={() => refundMutation.mutate(item.id)}
+                                data-testid={`button-refund-${item.id}`}
+                              >
+                                <Undo2 className="w-3 h-3" />
+                              </Button>
+                            )}
                           </>
                         ) : (
                           <>
                             <Badge variant="secondary" className="font-bold gap-1 text-xs">
                               <Check className="w-3 h-3" /> Owned
                             </Badge>
-                            <Button
-                              size="sm"
-                              variant="destructive"
-                              className="font-bold text-xs"
-                              disabled={refundMutation.isPending}
-                              onClick={() => refundMutation.mutate(item.id)}
-                              data-testid={`button-refund-${item.id}`}
-                            >
-                              <Undo2 className="w-3 h-3" />
-                            </Button>
+                            {!isReward && (
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                className="font-bold text-xs"
+                                disabled={refundMutation.isPending}
+                                onClick={() => refundMutation.mutate(item.id)}
+                                data-testid={`button-refund-${item.id}`}
+                              >
+                                <Undo2 className="w-3 h-3" />
+                              </Button>
+                            )}
                           </>
                         )}
                       </div>
+                    ) : isReward ? (
+                      <Badge variant="secondary" className="font-bold gap-1 text-xs text-amber-500">
+                        <Gift className="w-3 h-3" /> Earn It!
+                      </Badge>
                     ) : (
                       <Button
                         size="sm"
                         className="font-bold"
-                        disabled={!canAfford || buyMutation.isPending || levelLocked}
+                        disabled={!canAfford || buyMutation.isPending || levelLocked || rebirthLocked || xpLocked}
                         onClick={() => buyMutation.mutate(item.id)}
                         data-testid={`button-buy-${item.id}`}
                       >
-                        {buyMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : levelLocked ? <Lock className="w-3 h-3" /> : "Buy"}
+                        {buyMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : (levelLocked || rebirthLocked || xpLocked) ? <Lock className="w-3 h-3" /> : "Buy"}
                       </Button>
                     )}
                   </div>
