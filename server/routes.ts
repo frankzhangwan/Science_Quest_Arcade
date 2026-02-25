@@ -2047,6 +2047,176 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/tournaments", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const allTournaments = await storage.getTournaments();
+      const now = new Date().toISOString();
+      for (const t of allTournaments) {
+        let newStatus = t.status;
+        if (t.status === "upcoming" && now >= t.startTime) newStatus = "active";
+        if ((t.status === "upcoming" || t.status === "active") && now >= t.endTime) newStatus = "completed";
+        if (newStatus !== t.status) {
+          await storage.updateTournament(t.id, { status: newStatus } as any);
+          t.status = newStatus;
+        }
+      }
+      res.json(allTournaments);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch tournaments" });
+    }
+  });
+
+  app.get("/api/tournaments/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const tournament = await storage.getTournament(Number(req.params.id));
+      if (!tournament) return res.status(404).json({ message: "Tournament not found" });
+      const entries = await storage.getTournamentEntries(tournament.id);
+      res.json({ tournament, entries });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch tournament" });
+    }
+  });
+
+  app.post("/api/tournaments", requireAdmin, async (req, res) => {
+    try {
+      const { title, description, type, packId, questions, maxTeams, startTime, endTime, xpReward, coinReward } = req.body;
+      if (!title || !startTime || !endTime) return res.status(400).json({ message: "Title, start time and end time are required" });
+
+      let tournamentQuestions = questions || [];
+
+      if (type === "community" && packId) {
+        const pack = await storage.getCommunityPack(packId);
+        if (!pack) return res.status(404).json({ message: "Community pack not found" });
+        const packQs = await storage.getPackQuestions(packId);
+        tournamentQuestions = packQs.map(q => ({
+          question: q.question,
+          options: q.options,
+          correctIndex: q.correctIndex,
+          explanation: q.explanation || "",
+        }));
+      }
+
+      if (type === "admin" && (!tournamentQuestions || tournamentQuestions.length < 3)) {
+        return res.status(400).json({ message: "Admin tournaments need at least 3 questions" });
+      }
+
+      const tournament = await storage.createTournament({
+        title,
+        description: description || "",
+        type: type || "admin",
+        status: "upcoming",
+        packId: packId || null,
+        questions: tournamentQuestions,
+        maxTeams: maxTeams || 20,
+        startTime,
+        endTime,
+        xpReward: xpReward || 100,
+        coinReward: coinReward || 50,
+        createdBy: req.user!.id,
+        createdAt: new Date().toISOString(),
+      });
+      res.json(tournament);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create tournament" });
+    }
+  });
+
+  app.post("/api/tournaments/:id/join", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const tournamentId = Number(req.params.id);
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      if (!user.teamId) return res.status(400).json({ message: "You need to be on a team to join a tournament" });
+
+      const tournament = await storage.getTournament(tournamentId);
+      if (!tournament) return res.status(404).json({ message: "Tournament not found" });
+      if (tournament.status === "completed") return res.status(400).json({ message: "This tournament has ended" });
+
+      const existing = await storage.getTournamentEntry(tournamentId, user.teamId);
+      if (existing) return res.status(400).json({ message: "Your team is already registered" });
+
+      const entries = await storage.getTournamentEntries(tournamentId);
+      if (entries.length >= tournament.maxTeams) return res.status(400).json({ message: "Tournament is full" });
+
+      const team = await storage.getTeam(user.teamId);
+      if (!team) return res.status(404).json({ message: "Team not found" });
+
+      const entry = await storage.createTournamentEntry({
+        tournamentId,
+        teamId: user.teamId,
+        teamName: team.name,
+        score: 0,
+        timeTaken: 0,
+        completed: false,
+        playedBy: [],
+        submittedAt: null,
+      });
+      res.json(entry);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to join tournament" });
+    }
+  });
+
+  app.post("/api/tournaments/:id/submit", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const tournamentId = Number(req.params.id);
+      const { score, timeTaken } = req.body;
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      if (!user.teamId) return res.status(400).json({ message: "You need to be on a team" });
+
+      const tournament = await storage.getTournament(tournamentId);
+      if (!tournament) return res.status(404).json({ message: "Tournament not found" });
+      if (tournament.status !== "active") return res.status(400).json({ message: "Tournament is not currently active" });
+
+      const entry = await storage.getTournamentEntry(tournamentId, user.teamId);
+      if (!entry) return res.status(400).json({ message: "Your team hasn't joined this tournament" });
+
+      const alreadyPlayed = Array.isArray(entry.playedBy) && (entry.playedBy as number[]).includes(user.id);
+      if (alreadyPlayed) return res.status(400).json({ message: "You already played in this tournament" });
+
+      const newScore = entry.score + (score || 0);
+      const newTimeTaken = entry.timeTaken + (timeTaken || 0);
+      const newPlayedBy = [...(Array.isArray(entry.playedBy) ? entry.playedBy as number[] : []), user.id];
+
+      const team = await storage.getTeam(user.teamId);
+      const teamMembers = team ? await storage.getTeamMembers(user.teamId) : [];
+      const allPlayed = teamMembers.length > 0 && teamMembers.every(m => newPlayedBy.includes(m.id));
+
+      const updated = await storage.updateTournamentEntry(entry.id, {
+        score: newScore,
+        timeTaken: newTimeTaken,
+        playedBy: newPlayedBy as any,
+        completed: allPlayed,
+        submittedAt: new Date().toISOString(),
+      } as any);
+
+      const xpEarned = Math.floor((score || 0) / 5);
+      const coinsEarned = Math.floor((score || 0) / 10);
+      await storage.updateUser(user.id, {
+        xp: user.xp + xpEarned,
+        coins: user.coins + coinsEarned,
+      } as any);
+
+      res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned } });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to submit score" });
+    }
+  });
+
+  app.delete("/api/tournaments/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteTournament(Number(req.params.id));
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete tournament" });
+    }
+  });
+
   app.get("/api/chat/:channelType/:channelId", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {

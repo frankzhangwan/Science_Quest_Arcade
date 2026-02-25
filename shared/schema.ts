@@ -292,6 +292,43 @@ export const newsReactions = pgTable("news_reactions", {
 
 export type NewsReaction = typeof newsReactions.$inferSelect;
 
+export const tournaments = pgTable("tournaments", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  type: text("type").notNull().default("admin"),
+  status: text("status").notNull().default("upcoming"),
+  packId: integer("pack_id"),
+  questions: jsonb("questions").notNull().default([]),
+  maxTeams: integer("max_teams").notNull().default(20),
+  startTime: text("start_time").notNull(),
+  endTime: text("end_time").notNull(),
+  xpReward: integer("xp_reward").notNull().default(100),
+  coinReward: integer("coin_reward").notNull().default(50),
+  createdBy: integer("created_by").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertTournamentSchema = createInsertSchema(tournaments).omit({ id: true });
+export type InsertTournament = z.infer<typeof insertTournamentSchema>;
+export type Tournament = typeof tournaments.$inferSelect;
+
+export const tournamentEntries = pgTable("tournament_entries", {
+  id: serial("id").primaryKey(),
+  tournamentId: integer("tournament_id").notNull(),
+  teamId: integer("team_id").notNull(),
+  teamName: text("team_name").notNull(),
+  score: integer("score").notNull().default(0),
+  timeTaken: integer("time_taken").notNull().default(0),
+  completed: boolean("completed").notNull().default(false),
+  playedBy: jsonb("played_by").notNull().default([]),
+  submittedAt: text("submitted_at"),
+});
+
+export const insertTournamentEntrySchema = createInsertSchema(tournamentEntries).omit({ id: true });
+export type InsertTournamentEntry = z.infer<typeof insertTournamentEntrySchema>;
+export type TournamentEntry = typeof tournamentEntries.$inferSelect;
+
 export const chatMessages = pgTable("chat_messages", {
   id: serial("id").primaryKey(),
   channelType: text("channel_type").notNull(),

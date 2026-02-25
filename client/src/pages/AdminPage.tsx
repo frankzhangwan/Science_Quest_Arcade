@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Shield, Users, MessageCircle, Gamepad2, CheckCircle, XCircle,
   Trash2, Eye, Crown, Coins, Gem, Star, Zap, Award, Save, RefreshCw,
-  AlertTriangle, RotateCcw, UserX
+  AlertTriangle, RotateCcw, UserX, Trophy, Plus, Loader2, Clock
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -17,7 +17,7 @@ import { useAuth } from "@/hooks/use-auth";
 import type { CommunityPack, Feedback } from "@shared/schema";
 import { BADGES } from "@/lib/gameData";
 
-type AdminTab = "feedback" | "packs" | "users" | "daily";
+type AdminTab = "feedback" | "packs" | "users" | "daily" | "tournaments";
 
 interface AdminUser {
   id: number;
@@ -44,6 +44,7 @@ export default function AdminPage() {
     { id: "packs", label: "Packs", icon: Gamepad2 },
     { id: "users", label: "Users", icon: Users },
     { id: "daily", label: "Daily", icon: Star },
+    { id: "tournaments", label: "Tournaments", icon: Trophy },
   ];
 
   return (
@@ -72,6 +73,7 @@ export default function AdminPage() {
         {tab === "packs" && <PacksTab />}
         {tab === "users" && <UsersTab />}
         {tab === "daily" && <DailyTab />}
+        {tab === "tournaments" && <TournamentsTab />}
       </motion.div>
     </div>
   );
@@ -534,6 +536,183 @@ function DailyTab() {
         >
           <Crown className="w-4 h-4" /> Set Daily Challenge
         </Button>
+      </div>
+    </Card>
+  );
+}
+
+function TournamentsTab() {
+  const { toast } = useToast();
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [type, setType] = useState<"admin" | "community">("admin");
+  const [communityPackId, setCommunityPackId] = useState("");
+  const [endsAt, setEndsAt] = useState("");
+  const [questions, setQuestions] = useState<{ question: string; options: string[]; correctIndex: number }[]>([]);
+  const [newQ, setNewQ] = useState("");
+  const [newOpts, setNewOpts] = useState(["", "", "", ""]);
+  const [newCorrect, setNewCorrect] = useState(0);
+
+  const { data: tournaments = [], isLoading } = useQuery<any[]>({
+    queryKey: ["/api/tournaments"],
+  });
+
+  const { data: approvedPacks = [] } = useQuery<any[]>({
+    queryKey: ["/api/community-packs"],
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async () => {
+      const body: any = { name, description, type, endsAt: endsAt ? new Date(endsAt).toISOString() : undefined };
+      if (type === "admin") body.questions = questions;
+      if (type === "community") body.communityPackId = parseInt(communityPackId);
+      await apiRequest("POST", "/api/tournaments", body);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tournaments"] });
+      toast({ title: "Tournament Created!", description: name });
+      setName(""); setDescription(""); setQuestions([]); setEndsAt("");
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => { await apiRequest("DELETE", `/api/tournaments/${id}`); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tournaments"] });
+      toast({ title: "Tournament Deleted" });
+    },
+  });
+
+  const addQuestion = () => {
+    if (!newQ.trim() || newOpts.some(o => !o.trim())) return;
+    setQuestions([...questions, { question: newQ, options: [...newOpts], correctIndex: newCorrect }]);
+    setNewQ(""); setNewOpts(["", "", "", ""]); setNewCorrect(0);
+  };
+
+  return (
+    <Card className="p-6">
+      <h2 className="text-xl font-black mb-4 flex items-center gap-2">
+        <Trophy className="w-5 h-5 text-yellow-500" /> Create Tournament
+      </h2>
+
+      <div className="space-y-4">
+        <div>
+          <label className="text-xs font-bold text-muted-foreground">Name</label>
+          <Input value={name} onChange={e => setName(e.target.value)} placeholder="Tournament name..." data-testid="input-tournament-name" />
+        </div>
+        <div>
+          <label className="text-xs font-bold text-muted-foreground">Description</label>
+          <Textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="What's this tournament about?" data-testid="input-tournament-desc" />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs font-bold text-muted-foreground">Type</label>
+            <div className="flex gap-2 mt-1">
+              <Button size="sm" variant={type === "admin" ? "default" : "outline"} onClick={() => setType("admin")} data-testid="button-type-admin">Admin Questions</Button>
+              <Button size="sm" variant={type === "community" ? "default" : "outline"} onClick={() => setType("community")} data-testid="button-type-community">Community Pack</Button>
+            </div>
+          </div>
+          <div>
+            <label className="text-xs font-bold text-muted-foreground">Ends At (optional)</label>
+            <Input type="datetime-local" value={endsAt} onChange={e => setEndsAt(e.target.value)} data-testid="input-tournament-ends" />
+          </div>
+        </div>
+
+        {type === "community" && (
+          <div>
+            <label className="text-xs font-bold text-muted-foreground">Community Pack</label>
+            <select
+              className="w-full border rounded-md p-2 mt-1 bg-background"
+              value={communityPackId}
+              onChange={e => setCommunityPackId(e.target.value)}
+              data-testid="select-tournament-pack"
+            >
+              <option value="">Select a pack...</option>
+              {approvedPacks.filter((p: any) => p.status === "approved").map((p: any) => (
+                <option key={p.id} value={p.id}>{p.title} ({p.questions?.length || 0} questions)</option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {type === "admin" && (
+          <div className="border rounded-lg p-4 space-y-3">
+            <h3 className="font-bold text-sm flex items-center gap-2">
+              <Plus className="w-4 h-4" /> Add Questions ({questions.length} added)
+            </h3>
+            <Input value={newQ} onChange={e => setNewQ(e.target.value)} placeholder="Question text..." data-testid="input-q-text" />
+            <div className="grid grid-cols-2 gap-2">
+              {newOpts.map((opt, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="correct"
+                    checked={newCorrect === i}
+                    onChange={() => setNewCorrect(i)}
+                    data-testid={`radio-correct-${i}`}
+                  />
+                  <Input
+                    value={opt}
+                    onChange={e => { const n = [...newOpts]; n[i] = e.target.value; setNewOpts(n); }}
+                    placeholder={`Option ${i + 1}`}
+                    className={newCorrect === i ? "border-green-500" : ""}
+                    data-testid={`input-opt-${i}`}
+                  />
+                </div>
+              ))}
+            </div>
+            <Button size="sm" onClick={addQuestion} className="gap-2" data-testid="button-add-question">
+              <Plus className="w-3 h-3" /> Add Question
+            </Button>
+            {questions.length > 0 && (
+              <div className="space-y-1 mt-2">
+                {questions.map((q, i) => (
+                  <div key={i} className="text-xs p-2 bg-muted rounded flex justify-between items-center">
+                    <span className="font-medium">{i + 1}. {q.question}</span>
+                    <Button size="sm" variant="ghost" onClick={() => setQuestions(questions.filter((_, j) => j !== i))} data-testid={`button-remove-q-${i}`}>
+                      <Trash2 className="w-3 h-3 text-red-500" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <Button
+          onClick={() => createMutation.mutate()}
+          disabled={!name || createMutation.isPending || (type === "admin" && questions.length < 3) || (type === "community" && !communityPackId)}
+          className="gap-2 font-bold w-full"
+          data-testid="button-create-tournament"
+        >
+          {createMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trophy className="w-4 h-4" />}
+          Create Tournament
+        </Button>
+      </div>
+
+      <div className="mt-8">
+        <h3 className="font-bold mb-3">Active Tournaments</h3>
+        {isLoading ? (
+          <div className="flex justify-center py-4"><Loader2 className="w-6 h-6 animate-spin" /></div>
+        ) : tournaments.length === 0 ? (
+          <p className="text-muted-foreground text-sm">No tournaments yet</p>
+        ) : (
+          <div className="space-y-2">
+            {tournaments.map((t: any) => (
+              <div key={t.id} className="flex items-center justify-between p-3 border rounded-lg">
+                <div>
+                  <span className="font-bold">{t.name}</span>
+                  <Badge className="ml-2" variant="outline">{t.type}</Badge>
+                  {t.endsAt && <span className="text-xs text-muted-foreground ml-2"><Clock className="w-3 h-3 inline" /> Ends {new Date(t.endsAt).toLocaleDateString()}</span>}
+                </div>
+                <Button size="sm" variant="destructive" onClick={() => deleteMutation.mutate(t.id)} data-testid={`button-delete-tournament-${t.id}`}>
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </Card>
   );

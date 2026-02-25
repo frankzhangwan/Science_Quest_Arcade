@@ -28,6 +28,7 @@ import SettingsPage from "@/pages/SettingsPage";
 import TeamsPage from "@/pages/TeamsPage";
 import RebirthPage from "@/pages/RebirthPage";
 import PotionsPage from "@/pages/PotionsPage";
+import TournamentsPage from "@/pages/TournamentsPage";
 import { useLocalProgress } from "@/lib/useLocalProgress";
 import { useAuth } from "@/hooks/use-auth";
 import MouseFollower from "@/components/MouseFollower";
@@ -100,6 +101,7 @@ function Router() {
         <Route path="/news" component={NewsPage} />
         <Route path="/badges" component={BadgesPage} />
         <Route path="/teams" component={TeamsPage} />
+        <Route path="/tournaments" component={TournamentsPage} />
         <Route path="/rebirth" component={RebirthPage} />
         <Route path="/potions" component={PotionsPage} />
         <Route path="/settings">

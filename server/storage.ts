@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, type Team, type InsertTeam, type NewsPost, type InsertNewsPost, type NewsComment, type InsertNewsComment, type NewsReaction, type ChatMessage, type InsertChatMessage, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans, teams, newsPosts, newsComments, newsReactions, chatMessages } from "@shared/schema";
+import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, type Team, type InsertTeam, type NewsPost, type InsertNewsPost, type NewsComment, type InsertNewsComment, type NewsReaction, type ChatMessage, type InsertChatMessage, type Tournament, type InsertTournament, type TournamentEntry, type InsertTournamentEntry, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans, teams, newsPosts, newsComments, newsReactions, chatMessages, tournaments, tournamentEntries } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq, desc, and, sql } from "drizzle-orm";
 import pg from "pg";
@@ -72,6 +72,15 @@ export interface IStorage {
   getTeamMembers(teamId: number): Promise<User[]>;
   getChatMessages(channelType: string, channelId: number, limit?: number): Promise<ChatMessage[]>;
   createChatMessage(msg: InsertChatMessage): Promise<ChatMessage>;
+  getTournaments(): Promise<Tournament[]>;
+  getTournament(id: number): Promise<Tournament | undefined>;
+  createTournament(t: InsertTournament): Promise<Tournament>;
+  updateTournament(id: number, updates: Partial<InsertTournament>): Promise<Tournament | undefined>;
+  deleteTournament(id: number): Promise<boolean>;
+  getTournamentEntries(tournamentId: number): Promise<TournamentEntry[]>;
+  getTournamentEntry(tournamentId: number, teamId: number): Promise<TournamentEntry | undefined>;
+  createTournamentEntry(entry: InsertTournamentEntry): Promise<TournamentEntry>;
+  updateTournamentEntry(id: number, updates: Partial<InsertTournamentEntry>): Promise<TournamentEntry | undefined>;
   sessionStore: session.Store;
 }
 
@@ -396,6 +405,50 @@ export class DatabaseStorage implements IStorage {
   async createChatMessage(msg: InsertChatMessage): Promise<ChatMessage> {
     const [created] = await db.insert(chatMessages).values(msg).returning();
     return created;
+  }
+
+  async getTournaments(): Promise<Tournament[]> {
+    return db.select().from(tournaments).orderBy(desc(tournaments.id));
+  }
+
+  async getTournament(id: number): Promise<Tournament | undefined> {
+    const [t] = await db.select().from(tournaments).where(eq(tournaments.id, id));
+    return t;
+  }
+
+  async createTournament(t: InsertTournament): Promise<Tournament> {
+    const [created] = await db.insert(tournaments).values(t).returning();
+    return created;
+  }
+
+  async updateTournament(id: number, updates: Partial<InsertTournament>): Promise<Tournament | undefined> {
+    const [updated] = await db.update(tournaments).set(updates).where(eq(tournaments.id, id)).returning();
+    return updated;
+  }
+
+  async deleteTournament(id: number): Promise<boolean> {
+    await db.delete(tournamentEntries).where(eq(tournamentEntries.tournamentId, id));
+    const result = await db.delete(tournaments).where(eq(tournaments.id, id));
+    return (result as any).rowCount > 0;
+  }
+
+  async getTournamentEntries(tournamentId: number): Promise<TournamentEntry[]> {
+    return db.select().from(tournamentEntries).where(eq(tournamentEntries.tournamentId, tournamentId)).orderBy(desc(tournamentEntries.score));
+  }
+
+  async getTournamentEntry(tournamentId: number, teamId: number): Promise<TournamentEntry | undefined> {
+    const [entry] = await db.select().from(tournamentEntries).where(and(eq(tournamentEntries.tournamentId, tournamentId), eq(tournamentEntries.teamId, teamId)));
+    return entry;
+  }
+
+  async createTournamentEntry(entry: InsertTournamentEntry): Promise<TournamentEntry> {
+    const [created] = await db.insert(tournamentEntries).values(entry).returning();
+    return created;
+  }
+
+  async updateTournamentEntry(id: number, updates: Partial<InsertTournamentEntry>): Promise<TournamentEntry | undefined> {
+    const [updated] = await db.update(tournamentEntries).set(updates).where(eq(tournamentEntries.id, id)).returning();
+    return updated;
   }
 }
 
