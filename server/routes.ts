@@ -776,7 +776,7 @@ export async function registerRoutes(
   app.post("/api/clans", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
-      const { name, tag, description, icon, color } = req.body;
+      const { name, tag, description, icon, color, motto } = req.body;
       if (!name || !tag) return res.status(400).json({ message: "Name and tag are required" });
       if (tag.length > 5) return res.status(400).json({ message: "Tag must be 5 characters or less" });
       if (name.length > 24) return res.status(400).json({ message: "Name must be 24 characters or less" });
@@ -796,6 +796,11 @@ export async function registerRoutes(
         leaderName: user.username,
         icon: icon || "Shield",
         color: color || "hsl(270, 85%, 55%)",
+        motto: motto || "",
+        goals: "",
+        plans: "",
+        attributes: "",
+        recruiting: true,
         memberCount: 1,
         totalXP: user.xp,
         totalCoins: user.coins,
@@ -809,6 +814,36 @@ export async function registerRoutes(
     } catch (error: any) {
       if (error?.constraint) return res.status(400).json({ message: "Clan name or tag already taken" });
       res.status(500).json({ message: "Failed to create clan" });
+    }
+  });
+
+  app.post("/api/clans/:id/update", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const clanId = Number(req.params.id);
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const clan = await storage.getClan(clanId);
+      if (!clan) return res.status(404).json({ message: "Clan not found" });
+      if (clan.leaderId !== user.id) return res.status(403).json({ message: "Only the clan leader can edit this" });
+
+      const { description, motto, goals, plans, attributes, recruiting, icon, color } = req.body;
+      const updates: any = {};
+      if (description !== undefined) updates.description = String(description).slice(0, 500);
+      if (motto !== undefined) updates.motto = String(motto).slice(0, 100);
+      if (goals !== undefined) updates.goals = String(goals).slice(0, 500);
+      if (plans !== undefined) updates.plans = String(plans).slice(0, 500);
+      if (attributes !== undefined) updates.attributes = String(attributes).slice(0, 500);
+      if (recruiting !== undefined) updates.recruiting = Boolean(recruiting);
+      if (icon !== undefined) updates.icon = String(icon);
+      if (color !== undefined) updates.color = String(color);
+
+      await storage.updateClan(clanId, updates);
+      const updated = await storage.getClan(clanId);
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update clan" });
     }
   });
 
@@ -954,7 +989,7 @@ export async function registerRoutes(
   app.post("/api/teams", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
-      const { name } = req.body;
+      const { name, icon, color } = req.body;
       if (!name || name.length < 2 || name.length > 24) return res.status(400).json({ message: "Team name must be 2-24 characters" });
 
       const user = await storage.getUser(req.user!.id);
@@ -967,6 +1002,8 @@ export async function registerRoutes(
         inviteCode,
         leaderId: user.id,
         leaderName: user.username,
+        icon: icon || "⚡",
+        color: color || "hsl(220, 85%, 55%)",
         memberCount: 1,
         totalXP: user.xp,
         totalCoins: user.coins,
@@ -978,6 +1015,30 @@ export async function registerRoutes(
       res.json(team);
     } catch (error) {
       res.status(500).json({ message: "Failed to create team" });
+    }
+  });
+
+  app.post("/api/teams/:id/update", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const teamId = Number(req.params.id);
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const team = await storage.getTeam(teamId);
+      if (!team) return res.status(404).json({ message: "Team not found" });
+      if (team.leaderId !== user.id) return res.status(403).json({ message: "Only the team leader can edit this" });
+
+      const { icon, color } = req.body;
+      const updates: any = {};
+      if (icon !== undefined) updates.icon = String(icon);
+      if (color !== undefined) updates.color = String(color);
+
+      await storage.updateTeam(teamId, updates);
+      const updated = await storage.getTeam(teamId);
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update team" });
     }
   });
 

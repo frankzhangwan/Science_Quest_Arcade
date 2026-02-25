@@ -2,10 +2,9 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
 import {
   Users, Star, Award, Crown, Loader2, Plus, LogOut, UserMinus,
-  ArrowLeft, Coins, Copy, Check, Link2, Trophy, Zap, MessageCircle, Send
+  ArrowLeft, Coins, Copy, Check, Link2, Trophy, Zap, MessageCircle, Send, Pencil, Save
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
@@ -14,12 +13,22 @@ import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
 
+const TEAM_ICONS = ["⚡", "🔥", "🌟", "🚀", "🎯", "💎", "🦁", "🐉", "🦅", "🐺", "🎮", "🏆", "⚔️", "🛡️", "🌈", "🧪", "🔬", "🌍", "☄️", "🪐"];
+const TEAM_COLORS = [
+  "hsl(220, 85%, 55%)", "hsl(260, 85%, 55%)", "hsl(330, 85%, 55%)",
+  "hsl(0, 85%, 55%)", "hsl(25, 85%, 55%)", "hsl(45, 85%, 55%)",
+  "hsl(120, 65%, 45%)", "hsl(170, 75%, 45%)", "hsl(190, 85%, 50%)",
+  "hsl(280, 70%, 50%)", "hsl(200, 85%, 55%)", "hsl(350, 80%, 50%)",
+];
+
 interface Team {
   id: number;
   name: string;
   inviteCode: string;
   leaderId: number;
   leaderName: string;
+  icon: string;
+  color: string;
   memberCount: number;
   totalXP: number;
   totalCoins: number;
@@ -43,9 +52,14 @@ export default function TeamsPage() {
   const [creating, setCreating] = useState(false);
   const [viewingTeam, setViewingTeam] = useState<number | null>(null);
   const [newName, setNewName] = useState("");
+  const [newIcon, setNewIcon] = useState("⚡");
+  const [newColor, setNewColor] = useState("hsl(220, 85%, 55%)");
   const [joinCode, setJoinCode] = useState("");
   const [copied, setCopied] = useState(false);
   const [tab, setTab] = useState<"my-team" | "leaderboard" | "join">("my-team");
+  const [editingStyle, setEditingStyle] = useState(false);
+  const [editIcon, setEditIcon] = useState("");
+  const [editColor, setEditColor] = useState("");
 
   const urlParams = new URLSearchParams(window.location.search);
   const inviteFromUrl = urlParams.get("invite");
@@ -63,7 +77,7 @@ export default function TeamsPage() {
     queryKey: ["/api/teams"],
   });
 
-  const { data: teamDetail, isLoading: detailLoading } = useQuery<{ team: Team; members: TeamMember[] }>({
+  const { data: teamDetail } = useQuery<{ team: Team; members: TeamMember[] }>({
     queryKey: ["/api/teams", viewingTeam],
     enabled: viewingTeam !== null,
   });
@@ -75,7 +89,7 @@ export default function TeamsPage() {
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/teams", { name: newName });
+      const res = await apiRequest("POST", "/api/teams", { name: newName, icon: newIcon, color: newColor });
       return res.json();
     },
     onSuccess: () => {
@@ -84,6 +98,8 @@ export default function TeamsPage() {
       toast({ title: "Team Created!", description: `${newName} is ready! Share the invite link with friends.` });
       setCreating(false);
       setNewName("");
+      setNewIcon("⚡");
+      setNewColor("hsl(220, 85%, 55%)");
     },
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
@@ -130,6 +146,19 @@ export default function TeamsPage() {
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
+  const updateTeamMutation = useMutation({
+    mutationFn: async ({ teamId, icon, color }: { teamId: number; icon: string; color: string }) => {
+      const res = await apiRequest("POST", `/api/teams/${teamId}/update`, { icon, color });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams"] });
+      toast({ title: "Team Updated!", description: "Your team's look has been saved." });
+      setEditingStyle(false);
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
   const copyInviteLink = (code: string) => {
     const url = `${window.location.origin}/teams?invite=${code}`;
     navigator.clipboard.writeText(url);
@@ -171,20 +200,74 @@ export default function TeamsPage() {
 
     return (
       <div className="max-w-2xl mx-auto p-4 space-y-4">
-        <Button variant="ghost" size="sm" onClick={() => setViewingTeam(null)} className="gap-1" data-testid="button-back-teams">
+        <Button variant="ghost" size="sm" onClick={() => { setViewingTeam(null); setEditingStyle(false); }} className="gap-1" data-testid="button-back-teams">
           <ArrowLeft className="w-4 h-4" /> Back
         </Button>
 
-        <Card className="p-5">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center">
-              <Users className="w-6 h-6 text-white" />
-            </div>
-            <div className="flex-1">
-              <h2 className="text-lg font-bold" data-testid="text-team-name">{team.name}</h2>
-              <p className="text-xs text-muted-foreground">Led by {team.leaderName} · {team.memberCount}/5 members</p>
+        <Card className="p-5 overflow-hidden">
+          <div className="rounded-xl p-4 mb-4 -mx-1" style={{ background: `linear-gradient(135deg, ${team.color}, ${team.color}88)` }}>
+            <div className="flex items-center gap-3">
+              <div className="w-14 h-14 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center text-3xl shadow-lg">
+                {team.icon || "⚡"}
+              </div>
+              <div className="flex-1 text-white">
+                <h2 className="text-xl font-black" data-testid="text-team-name">{team.name}</h2>
+                <p className="text-xs opacity-80">Led by {team.leaderName} · {team.memberCount}/5 members</p>
+              </div>
+              {isLeader && !editingStyle && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-white/80 hover:text-white hover:bg-white/20 gap-1"
+                  onClick={() => { setEditingStyle(true); setEditIcon(team.icon || "⚡"); setEditColor(team.color); }}
+                  data-testid="button-edit-team-style"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </Button>
+              )}
             </div>
           </div>
+
+          {editingStyle && isLeader && (
+            <div className="bg-muted/30 rounded-lg p-4 mb-4 space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Customize Team</h4>
+              <div>
+                <p className="text-xs font-bold mb-2">Team Icon</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {TEAM_ICONS.map((ic) => (
+                    <button
+                      key={ic}
+                      onClick={() => setEditIcon(ic)}
+                      className={`w-9 h-9 rounded-lg text-lg flex items-center justify-center transition-all ${editIcon === ic ? "bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2 scale-110" : "bg-muted hover:bg-muted/80"}`}
+                      data-testid={`button-icon-${ic}`}
+                    >
+                      {ic}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="text-xs font-bold mb-2">Team Color</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {TEAM_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      onClick={() => setEditColor(c)}
+                      className={`w-8 h-8 rounded-full transition-all ${editColor === c ? "ring-2 ring-primary ring-offset-2 scale-110" : "hover:scale-105"}`}
+                      style={{ backgroundColor: c }}
+                      data-testid={`button-color-team`}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" className="gap-1" onClick={() => updateTeamMutation.mutate({ teamId: team.id, icon: editIcon, color: editColor })} disabled={updateTeamMutation.isPending} data-testid="button-save-team-style">
+                  {updateTeamMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} Save
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setEditingStyle(false)}>Cancel</Button>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-3 gap-2 mb-4">
             <div className="bg-muted/50 rounded-lg p-2 text-center">
@@ -226,8 +309,8 @@ export default function TeamsPage() {
           <div className="space-y-2">
             {members.map((m) => (
               <div key={m.id} className="flex items-center gap-2 bg-muted/30 rounded-lg p-2" data-testid={`member-${m.id}`}>
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center shrink-0">
-                  <Users className="w-4 h-4 text-white" />
+                <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-white font-bold text-xs" style={{ backgroundColor: team.color }}>
+                  {m.username.charAt(0).toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1">
@@ -336,8 +419,8 @@ export default function TeamsPage() {
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
               <Card className="p-4 cursor-pointer hover:bg-muted/30 transition-colors" onClick={() => setViewingTeam(userTeamId)} data-testid="card-my-team">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center">
-                    <Users className="w-5 h-5 text-white" />
+                  <div className="w-11 h-11 rounded-xl flex items-center justify-center text-2xl shadow" style={{ backgroundColor: myTeamDetail.team.color }}>
+                    {myTeamDetail.team.icon || "⚡"}
                   </div>
                   <div className="flex-1">
                     <h3 className="text-sm font-bold">{myTeamDetail.team.name}</h3>
@@ -376,9 +459,45 @@ export default function TeamsPage() {
           )}
 
           {creating && (
-            <Card className="p-4 space-y-3">
+            <Card className="p-4 space-y-4">
               <h3 className="text-sm font-bold">Create a Team</h3>
               <Input placeholder="Team name (2-24 characters)" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={24} data-testid="input-team-name" />
+              <div>
+                <p className="text-xs font-bold mb-2">Choose an Icon</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {TEAM_ICONS.map((ic) => (
+                    <button
+                      key={ic}
+                      onClick={() => setNewIcon(ic)}
+                      className={`w-9 h-9 rounded-lg text-lg flex items-center justify-center transition-all ${newIcon === ic ? "bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2 scale-110" : "bg-muted hover:bg-muted/80"}`}
+                      data-testid={`button-new-icon-${ic}`}
+                    >
+                      {ic}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="text-xs font-bold mb-2">Choose a Color</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {TEAM_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      onClick={() => setNewColor(c)}
+                      className={`w-8 h-8 rounded-full transition-all ${newColor === c ? "ring-2 ring-primary ring-offset-2 scale-110" : "hover:scale-105"}`}
+                      style={{ backgroundColor: c }}
+                      data-testid={`button-new-color`}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className="rounded-xl p-3 flex items-center gap-3" style={{ background: `linear-gradient(135deg, ${newColor}, ${newColor}88)` }}>
+                <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center text-xl">{newIcon}</div>
+                <div className="text-white">
+                  <p className="font-bold text-sm">{newName || "Team Name"}</p>
+                  <p className="text-[10px] opacity-80">Preview</p>
+                </div>
+              </div>
               <div className="flex gap-2">
                 <Button size="sm" onClick={() => createMutation.mutate()} disabled={createMutation.isPending || newName.length < 2} data-testid="button-confirm-create">
                   {createMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Create"}
@@ -430,9 +549,9 @@ export default function TeamsPage() {
                 >
                   <div className="flex items-center gap-3">
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm shrink-0 ${
-                      i === 0 ? "bg-yellow-500 text-white" : i === 1 ? "bg-gray-400 text-white" : i === 2 ? "bg-amber-700 text-white" : "bg-muted text-muted-foreground"
-                    }`}>
-                      #{i + 1}
+                      i === 0 ? "ring-2 ring-yellow-400" : i === 1 ? "ring-2 ring-gray-400" : i === 2 ? "ring-2 ring-amber-600" : ""
+                    }`} style={{ backgroundColor: team.color }}>
+                      <span className="text-lg">{team.icon || "⚡"}</span>
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-bold truncate">{team.name}</p>

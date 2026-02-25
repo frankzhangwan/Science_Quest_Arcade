@@ -2,9 +2,11 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Shield, Users, Star, Gem, Award, Crown, Loader2,
-  Plus, LogOut, UserMinus, ArrowLeft, Coins, MessageCircle, Send
+  Plus, LogOut, UserMinus, ArrowLeft, Coins, MessageCircle, Send,
+  Pencil, Save, Target, Scroll, Sparkles, UserCheck, X
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
@@ -22,6 +24,11 @@ interface Clan {
   leaderName: string;
   icon: string;
   color: string;
+  motto: string;
+  goals: string;
+  plans: string;
+  attributes: string;
+  recruiting: boolean;
   memberCount: number;
   totalXP: number;
   totalCoins: number;
@@ -44,8 +51,15 @@ interface ClanMember {
 const CLAN_COLORS = [
   "hsl(270, 85%, 55%)", "hsl(210, 85%, 55%)", "hsl(150, 70%, 45%)",
   "hsl(340, 80%, 55%)", "hsl(45, 95%, 50%)", "hsl(0, 75%, 55%)",
-  "hsl(180, 80%, 50%)", "hsl(25, 95%, 50%)",
+  "hsl(180, 80%, 50%)", "hsl(25, 95%, 50%)", "hsl(300, 75%, 50%)",
+  "hsl(120, 65%, 45%)", "hsl(190, 85%, 50%)", "hsl(15, 90%, 55%)",
 ];
+
+const CLAN_ICONS = ["Shield", "Sword", "Crown", "Star", "Fire", "Lightning", "Dragon", "Skull", "Diamond", "Rocket"];
+const CLAN_ICON_EMOJIS: Record<string, string> = {
+  Shield: "🛡️", Sword: "⚔️", Crown: "👑", Star: "⭐", Fire: "🔥",
+  Lightning: "⚡", Dragon: "🐉", Skull: "💀", Diamond: "💎", Rocket: "🚀",
+};
 
 export default function ClansPage() {
   const { user } = useAuth();
@@ -55,7 +69,13 @@ export default function ClansPage() {
   const [newName, setNewName] = useState("");
   const [newTag, setNewTag] = useState("");
   const [newDesc, setNewDesc] = useState("");
+  const [newMotto, setNewMotto] = useState("");
   const [selectedColor, setSelectedColor] = useState(CLAN_COLORS[0]);
+  const [selectedIcon, setSelectedIcon] = useState("Shield");
+  const [editingCover, setEditingCover] = useState(false);
+  const [editFields, setEditFields] = useState({
+    description: "", motto: "", goals: "", plans: "", attributes: "", recruiting: true, icon: "Shield", color: CLAN_COLORS[0],
+  });
 
   const { data: allClans = [], isLoading } = useQuery<Clan[]>({
     queryKey: ["/api/clans"],
@@ -69,7 +89,7 @@ export default function ClansPage() {
   const createMutation = useMutation({
     mutationFn: async () => {
       const res = await apiRequest("POST", "/api/clans", {
-        name: newName, tag: newTag, description: newDesc, color: selectedColor,
+        name: newName, tag: newTag, description: newDesc, color: selectedColor, icon: selectedIcon, motto: newMotto,
       });
       return res.json();
     },
@@ -78,7 +98,7 @@ export default function ClansPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({ title: "Clan Created!", description: `[${newTag.toUpperCase()}] ${newName} is ready!` });
       setCreating(false);
-      setNewName(""); setNewTag(""); setNewDesc("");
+      setNewName(""); setNewTag(""); setNewDesc(""); setNewMotto("");
     },
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
@@ -91,7 +111,8 @@ export default function ClansPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/clans"] });
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-      toast({ title: "Joined!", description: "Welcome to the team!" });
+      if (viewingClan) queryClient.invalidateQueries({ queryKey: ["/api/clans", viewingClan] });
+      toast({ title: "Joined!", description: "Welcome to the clan!" });
     },
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
@@ -123,6 +144,20 @@ export default function ClansPage() {
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
+  const updateClanMutation = useMutation({
+    mutationFn: async ({ clanId, data }: { clanId: number; data: any }) => {
+      const res = await apiRequest("POST", `/api/clans/${clanId}/update`, data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clans"] });
+      if (viewingClan) queryClient.invalidateQueries({ queryKey: ["/api/clans", viewingClan] });
+      toast({ title: "Clan Updated!", description: "Your clan's cover page has been saved." });
+      setEditingCover(false);
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
   const myClan = allClans.find(c => c.id === (user as any)?.clanId);
 
   const [chatMsg, setChatMsg] = useState("");
@@ -150,29 +185,180 @@ export default function ClansPage() {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [chatMessages]);
 
+  const startEditCover = (clan: Clan) => {
+    setEditFields({
+      description: clan.description || "",
+      motto: clan.motto || "",
+      goals: clan.goals || "",
+      plans: clan.plans || "",
+      attributes: clan.attributes || "",
+      recruiting: clan.recruiting !== false,
+      icon: clan.icon || "Shield",
+      color: clan.color || CLAN_COLORS[0],
+    });
+    setEditingCover(true);
+  };
+
   if (viewingClan && clanDetail) {
     const { clan, members } = clanDetail;
     const isLeader = clan.leaderId === user?.id;
     const isMember = (user as any)?.clanId === clan.id;
+    const clanEmoji = CLAN_ICON_EMOJIS[clan.icon] || "🛡️";
+    const hasCoverContent = clan.motto || clan.goals || clan.plans || clan.attributes;
 
     return (
       <div className="min-h-screen max-w-4xl mx-auto px-4 py-8">
-        <Button variant="ghost" size="sm" onClick={() => setViewingClan(null)} className="gap-2 mb-4" data-testid="button-back-clans">
+        <Button variant="ghost" size="sm" onClick={() => { setViewingClan(null); setEditingCover(false); }} className="gap-2 mb-4" data-testid="button-back-clans">
           <ArrowLeft className="w-4 h-4" /> Back to Clans
         </Button>
 
-        <Card className="p-6 mb-6 border-border">
-          <div className="flex items-center gap-4 mb-4">
-            <div className="w-16 h-16 rounded-full flex items-center justify-center text-white shadow-lg" style={{ background: clan.color }}>
-              <Shield className="w-8 h-8" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-black">[{clan.tag}] {clan.name}</h1>
-              <p className="text-sm text-muted-foreground">{clan.description || "No description"}</p>
-              <p className="text-xs text-muted-foreground mt-1">Led by <span className="font-bold">{clan.leaderName}</span></p>
+        <div className="rounded-2xl overflow-hidden mb-6" style={{ background: `linear-gradient(135deg, ${clan.color}, ${clan.color}88, ${clan.color}44)` }}>
+          <div className="px-6 py-8 relative">
+            <div className="flex items-center gap-4">
+              <div className="w-20 h-20 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center text-4xl shadow-xl">
+                {clanEmoji}
+              </div>
+              <div className="flex-1 text-white">
+                <div className="flex items-center gap-2 mb-1">
+                  <Badge className="bg-white/20 text-white border-0 text-xs font-bold">[{clan.tag}]</Badge>
+                  {clan.recruiting !== false ? (
+                    <Badge className="bg-green-500/80 text-white border-0 text-[10px] gap-0.5"><UserCheck className="w-2.5 h-2.5" /> Recruiting</Badge>
+                  ) : (
+                    <Badge className="bg-red-500/80 text-white border-0 text-[10px] gap-0.5"><X className="w-2.5 h-2.5" /> Closed</Badge>
+                  )}
+                </div>
+                <h1 className="text-3xl font-black" data-testid="text-clan-name">{clan.name}</h1>
+                {clan.motto && (
+                  <p className="text-sm italic opacity-90 mt-1">"{clan.motto}"</p>
+                )}
+                <p className="text-xs opacity-70 mt-1">Led by <span className="font-bold">{clan.leaderName}</span> · Founded {new Date(clan.createdAt).toLocaleDateString()}</p>
+              </div>
+              {isLeader && !editingCover && (
+                <Button size="sm" variant="ghost" className="text-white/80 hover:text-white hover:bg-white/20 gap-1 self-start" onClick={() => startEditCover(clan)} data-testid="button-edit-cover">
+                  <Pencil className="w-4 h-4" /> Edit
+                </Button>
+              )}
             </div>
           </div>
+        </div>
 
+        {editingCover && isLeader && (
+          <Card className="p-5 mb-6 space-y-4 border-2 border-dashed border-purple-500/30">
+            <h3 className="font-bold flex items-center gap-2"><Pencil className="w-4 h-4 text-purple-500" /> Edit Clan Cover Page</h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs font-bold mb-1 block">Clan Icon</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {CLAN_ICONS.map((ic) => (
+                    <button
+                      key={ic}
+                      onClick={() => setEditFields(f => ({ ...f, icon: ic }))}
+                      className={`w-9 h-9 rounded-lg text-lg flex items-center justify-center transition-all ${editFields.icon === ic ? "bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2 scale-110" : "bg-muted hover:bg-muted/80"}`}
+                      data-testid={`button-icon-${ic}`}
+                    >
+                      {CLAN_ICON_EMOJIS[ic]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="text-xs font-bold mb-1 block">Clan Color</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {CLAN_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      onClick={() => setEditFields(f => ({ ...f, color: c }))}
+                      className={`w-8 h-8 rounded-full transition-all ${editFields.color === c ? "ring-2 ring-primary ring-offset-2 scale-110" : "hover:scale-105"}`}
+                      style={{ backgroundColor: c }}
+                      data-testid={`button-clan-color`}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-bold mb-1 block">Motto (short tagline)</label>
+              <Input value={editFields.motto} onChange={e => setEditFields(f => ({ ...f, motto: e.target.value }))} maxLength={100} placeholder="e.g. Science rules, we conquer!" data-testid="input-edit-motto" />
+            </div>
+            <div>
+              <label className="text-xs font-bold mb-1 block">Description</label>
+              <Textarea value={editFields.description} onChange={e => setEditFields(f => ({ ...f, description: e.target.value }))} maxLength={500} placeholder="Tell people what your clan is about..." rows={3} data-testid="input-edit-desc" />
+            </div>
+            <div>
+              <label className="text-xs font-bold mb-1 block flex items-center gap-1"><Target className="w-3.5 h-3.5 text-blue-500" /> Goals</label>
+              <Textarea value={editFields.goals} onChange={e => setEditFields(f => ({ ...f, goals: e.target.value }))} maxLength={500} placeholder="What is your clan working towards? e.g. Top 3 on the leaderboard, Defeat all bosses..." rows={3} data-testid="input-edit-goals" />
+            </div>
+            <div>
+              <label className="text-xs font-bold mb-1 block flex items-center gap-1"><Scroll className="w-3.5 h-3.5 text-emerald-500" /> Plans</label>
+              <Textarea value={editFields.plans} onChange={e => setEditFields(f => ({ ...f, plans: e.target.value }))} maxLength={500} placeholder="What are your clan's upcoming plans? e.g. Weekly science challenges, Boss battle events..." rows={3} data-testid="input-edit-plans" />
+            </div>
+            <div>
+              <label className="text-xs font-bold mb-1 block flex items-center gap-1"><Sparkles className="w-3.5 h-3.5 text-amber-500" /> Attributes</label>
+              <Textarea value={editFields.attributes} onChange={e => setEditFields(f => ({ ...f, attributes: e.target.value }))} maxLength={500} placeholder="What makes your clan special? e.g. Friendly, Competitive, Helpful, Active daily..." rows={3} data-testid="input-edit-attributes" />
+            </div>
+            <div className="flex items-center gap-3">
+              <label className="text-xs font-bold">Open for Recruiting?</label>
+              <Button
+                size="sm"
+                variant={editFields.recruiting ? "default" : "outline"}
+                className="gap-1 text-xs"
+                onClick={() => setEditFields(f => ({ ...f, recruiting: !f.recruiting }))}
+                data-testid="button-toggle-recruiting"
+              >
+                {editFields.recruiting ? <><UserCheck className="w-3 h-3" /> Yes, Recruiting</> : <><X className="w-3 h-3" /> Closed</>}
+              </Button>
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <Button className="gap-1 font-bold" onClick={() => updateClanMutation.mutate({ clanId: clan.id, data: editFields })} disabled={updateClanMutation.isPending} data-testid="button-save-cover">
+                {updateClanMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save Cover Page
+              </Button>
+              <Button variant="ghost" onClick={() => setEditingCover(false)}>Cancel</Button>
+            </div>
+          </Card>
+        )}
+
+        {(clan.description || hasCoverContent) && !editingCover && (
+          <Card className="p-5 mb-6">
+            {clan.description && (
+              <div className="mb-4">
+                <p className="text-sm text-muted-foreground">{clan.description}</p>
+              </div>
+            )}
+            {hasCoverContent && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {clan.goals && (
+                  <div className="bg-blue-500/5 dark:bg-blue-500/10 rounded-xl p-4">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2 flex items-center gap-1.5">
+                      <Target className="w-3.5 h-3.5" /> Goals
+                    </h4>
+                    <p className="text-sm whitespace-pre-wrap">{clan.goals}</p>
+                  </div>
+                )}
+                {clan.plans && (
+                  <div className="bg-emerald-500/5 dark:bg-emerald-500/10 rounded-xl p-4">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-2 flex items-center gap-1.5">
+                      <Scroll className="w-3.5 h-3.5" /> Plans
+                    </h4>
+                    <p className="text-sm whitespace-pre-wrap">{clan.plans}</p>
+                  </div>
+                )}
+                {clan.attributes && (
+                  <div className="bg-amber-500/5 dark:bg-amber-500/10 rounded-xl p-4">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-2 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5" /> Attributes
+                    </h4>
+                    <p className="text-sm whitespace-pre-wrap">{clan.attributes}</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
+        )}
+
+        <Card className="p-5 mb-6">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
             <div className="text-center p-2 bg-muted/50 rounded-lg">
               <Users className="w-4 h-4 mx-auto mb-1 text-blue-500" />
@@ -202,10 +388,13 @@ export default function ClansPage() {
           </div>
 
           <div className="flex gap-2">
-            {!isMember && !(user as any)?.clanId && (
+            {!isMember && !(user as any)?.clanId && clan.recruiting !== false && (
               <Button onClick={() => joinMutation.mutate(clan.id)} disabled={joinMutation.isPending} className="gap-2 font-bold" data-testid="button-join-clan">
                 <Plus className="w-4 h-4" /> Join Clan
               </Button>
+            )}
+            {!isMember && !(user as any)?.clanId && clan.recruiting === false && (
+              <p className="text-sm text-muted-foreground italic">This clan is not currently recruiting.</p>
             )}
             {isMember && (
               <Button variant="destructive" onClick={() => leaveMutation.mutate(clan.id)} disabled={leaveMutation.isPending} className="gap-2 font-bold" data-testid="button-leave-clan">
@@ -269,7 +458,9 @@ export default function ClansPage() {
         <div className="space-y-2">
           {members.map((m, i) => (
             <Card key={m.id} className={`p-3 flex items-center gap-3 border-border ${m.id === user?.id ? "ring-2 ring-purple-500/30" : ""}`}>
-              <span className="font-black text-sm w-6 text-center text-muted-foreground">{i + 1}</span>
+              <div className="w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0" style={{ backgroundColor: clan.color }}>
+                {m.username.charAt(0).toUpperCase()}
+              </div>
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-sm truncate">
                   {m.username}
@@ -320,6 +511,25 @@ export default function ClansPage() {
             <Input value={newDesc} onChange={e => setNewDesc(e.target.value)} placeholder="A clan for science lovers!" data-testid="input-clan-desc" />
           </div>
           <div>
+            <label className="text-sm font-bold mb-1 block">Motto (optional)</label>
+            <Input value={newMotto} onChange={e => setNewMotto(e.target.value)} maxLength={100} placeholder="Knowledge is power!" data-testid="input-clan-motto" />
+          </div>
+          <div>
+            <label className="text-sm font-bold mb-1 block">Icon</label>
+            <div className="flex flex-wrap gap-1.5">
+              {CLAN_ICONS.map(ic => (
+                <button
+                  key={ic}
+                  onClick={() => setSelectedIcon(ic)}
+                  className={`w-9 h-9 rounded-lg text-lg flex items-center justify-center transition-all ${selectedIcon === ic ? "bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2 scale-110" : "bg-muted hover:bg-muted/80"}`}
+                  data-testid={`button-create-icon-${ic}`}
+                >
+                  {CLAN_ICON_EMOJIS[ic]}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
             <label className="text-sm font-bold mb-1 block">Color</label>
             <div className="flex gap-2 flex-wrap">
               {CLAN_COLORS.map(c => (
@@ -331,6 +541,17 @@ export default function ClansPage() {
                   data-testid={`color-${c}`}
                 />
               ))}
+            </div>
+          </div>
+
+          <div className="rounded-xl overflow-hidden" style={{ background: `linear-gradient(135deg, ${selectedColor}, ${selectedColor}88)` }}>
+            <div className="px-4 py-3 flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center text-2xl">{CLAN_ICON_EMOJIS[selectedIcon]}</div>
+              <div className="text-white">
+                <p className="text-xs opacity-80">[{newTag || "TAG"}]</p>
+                <p className="font-black">{newName || "Clan Name"}</p>
+                {newMotto && <p className="text-xs italic opacity-80">"{newMotto}"</p>}
+              </div>
             </div>
           </div>
 
@@ -371,8 +592,8 @@ export default function ClansPage() {
           data-testid="my-clan-card"
         >
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full flex items-center justify-center text-white" style={{ background: myClan.color }}>
-              <Shield className="w-5 h-5" />
+            <div className="w-11 h-11 rounded-xl flex items-center justify-center text-2xl shadow" style={{ backgroundColor: myClan.color }}>
+              {CLAN_ICON_EMOJIS[myClan.icon] || "🛡️"}
             </div>
             <div className="flex-1">
               <p className="font-bold">[{myClan.tag}] {myClan.name}</p>
@@ -404,13 +625,18 @@ export default function ClansPage() {
                 <span className={`font-black text-lg w-8 text-center ${i < 3 ? "text-yellow-500" : "text-muted-foreground"}`}>
                   {i + 1}
                 </span>
-                <div className="w-10 h-10 rounded-full flex items-center justify-center text-white shrink-0 ring-1 ring-white/10"
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 shadow"
                   style={{ background: clan.color }}
                 >
-                  <Shield className="w-5 h-5" />
+                  {CLAN_ICON_EMOJIS[clan.icon] || "🛡️"}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-bold text-sm truncate">[{clan.tag}] {clan.name}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-bold text-sm truncate">[{clan.tag}] {clan.name}</p>
+                    {clan.recruiting !== false && (
+                      <Badge className="bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20 text-[9px] px-1.5 py-0">Open</Badge>
+                    )}
+                  </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="flex items-center gap-0.5"><Users className="w-3 h-3" /> {clan.memberCount}</span>
                     <span>-</span>
@@ -418,7 +644,7 @@ export default function ClansPage() {
                     <span className="flex items-center gap-0.5"><Gem className="w-3 h-3 text-green-500" /> {clan.totalGems}</span>
                   </div>
                 </div>
-                {user && !(user as any).clanId && (
+                {user && !(user as any).clanId && clan.recruiting !== false && (
                   <Button size="sm" onClick={(e) => { e.stopPropagation(); joinMutation.mutate(clan.id); }} disabled={joinMutation.isPending} className="font-bold gap-1" data-testid={`button-join-${clan.id}`}>
                     <Plus className="w-3 h-3" /> Join
                   </Button>
