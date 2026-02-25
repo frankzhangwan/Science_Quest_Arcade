@@ -8,12 +8,15 @@ const FOLLOWER_CONFIGS: Record<string, { emoji: string; count: number; fadeTime:
   "follower-comet": { emoji: "☄️", count: 7, fadeTime: 700, size: 22 },
   "follower-dna": { emoji: "🧬", count: 6, fadeTime: 650, size: 18 },
   "follower-lightning": { emoji: "⚡", count: 8, fadeTime: 400, size: 20 },
-  "upgrade-star-trail": { emoji: "⭐", count: 8, fadeTime: 500, size: 16 },
-  "upgrade-rainbow-trail": { emoji: "🌈", count: 6, fadeTime: 700, size: 22 },
   "follower-planet": { emoji: "🪐", count: 6, fadeTime: 700, size: 20 },
   "follower-electron": { emoji: "⚡", count: 7, fadeTime: 500, size: 16 },
   "reward-meltdown-flask": { emoji: "🧪", count: 5, fadeTime: 650, size: 18 },
   "reward-void-shadow": { emoji: "👻", count: 6, fadeTime: 800, size: 20 },
+};
+
+const UPGRADE_TRAIL_CONFIGS: Record<string, { emoji: string; count: number; fadeTime: number; size: number }> = {
+  "upgrade-star-trail": { emoji: "⭐", count: 4, fadeTime: 400, size: 12 },
+  "upgrade-rainbow-trail": { emoji: "🌈", count: 3, fadeTime: 500, size: 14 },
 };
 
 interface Particle {
@@ -21,6 +24,10 @@ interface Particle {
   x: number;
   y: number;
   createdAt: number;
+  layer: "follower" | "upgrade";
+  emoji: string;
+  fadeTime: number;
+  size: number;
 }
 
 export default function MouseFollower() {
@@ -37,11 +44,16 @@ export default function MouseFollower() {
   }, []);
 
   const equippedCosmetics: Record<string, string> = (user as any)?.equippedCosmetics || {};
+  const inventory: string[] = (user as any)?.inventory || [];
   const equippedFollower = equippedCosmetics["follower"];
-  const config = equippedFollower && !disabled && FOLLOWER_CONFIGS[equippedFollower] ? FOLLOWER_CONFIGS[equippedFollower] : null;
+  const followerConfig = equippedFollower && !disabled && FOLLOWER_CONFIGS[equippedFollower] ? FOLLOWER_CONFIGS[equippedFollower] : null;
+
+  const upgradeTrails = !disabled ? Object.entries(UPGRADE_TRAIL_CONFIGS).filter(([id]) => inventory.includes(id)) : [];
+
+  const hasAnything = followerConfig || upgradeTrails.length > 0;
 
   useEffect(() => {
-    if (!config) return;
+    if (!hasAnything) return;
 
     const handleMove = (e: MouseEvent) => {
       const dx = e.clientX - lastPos.current.x;
@@ -54,37 +66,61 @@ export default function MouseFollower() {
 
       setParticles(prev => {
         const now = Date.now();
-        const filtered = prev.filter(p => now - p.createdAt < config.fadeTime);
-        if (filtered.length >= config.count) filtered.shift();
-        return [...filtered, {
-          id: nextId.current++,
-          x: e.clientX + (Math.random() - 0.5) * 10,
-          y: e.clientY + (Math.random() - 0.5) * 10,
-          createdAt: now,
-        }];
+        const newParticles: Particle[] = [];
+
+        if (followerConfig) {
+          newParticles.push({
+            id: nextId.current++,
+            x: e.clientX + (Math.random() - 0.5) * 10,
+            y: e.clientY + (Math.random() - 0.5) * 10,
+            createdAt: now,
+            layer: "follower",
+            emoji: followerConfig.emoji,
+            fadeTime: followerConfig.fadeTime,
+            size: followerConfig.size,
+          });
+        }
+
+        for (const [, cfg] of upgradeTrails) {
+          newParticles.push({
+            id: nextId.current++,
+            x: e.clientX + (Math.random() - 0.5) * 20,
+            y: e.clientY + (Math.random() - 0.5) * 20,
+            createdAt: now,
+            layer: "upgrade",
+            emoji: cfg.emoji,
+            fadeTime: cfg.fadeTime,
+            size: cfg.size,
+          });
+        }
+
+        const filtered = prev.filter(p => now - p.createdAt < p.fadeTime);
+        const maxCount = (followerConfig ? followerConfig.count : 0) + upgradeTrails.reduce((s, [, c]) => s + c.count, 0);
+        while (filtered.length + newParticles.length > maxCount && filtered.length > 0) filtered.shift();
+        return [...filtered, ...newParticles];
       });
     };
 
     window.addEventListener("mousemove", handleMove);
     return () => window.removeEventListener("mousemove", handleMove);
-  }, [config]);
+  }, [followerConfig, upgradeTrails.length, hasAnything]);
 
   useEffect(() => {
-    if (!config || particles.length === 0) return;
+    if (!hasAnything || particles.length === 0) return;
     const timer = setInterval(() => {
       const now = Date.now();
-      setParticles(prev => prev.filter(p => now - p.createdAt < config.fadeTime));
+      setParticles(prev => prev.filter(p => now - p.createdAt < p.fadeTime));
     }, 100);
     return () => clearInterval(timer);
-  }, [config, particles.length]);
+  }, [hasAnything, particles.length]);
 
-  if (!config || particles.length === 0) return null;
+  if (!hasAnything || particles.length === 0) return null;
 
   return (
     <div className="fixed inset-0 pointer-events-none z-[9999]" aria-hidden="true">
       {particles.map(p => {
         const age = Date.now() - p.createdAt;
-        const progress = age / config.fadeTime;
+        const progress = age / p.fadeTime;
         const opacity = 1 - progress;
         const scale = 1 - progress * 0.5;
         return (
@@ -94,14 +130,14 @@ export default function MouseFollower() {
               position: "fixed",
               left: p.x,
               top: p.y,
-              fontSize: config.size,
+              fontSize: p.size,
               opacity: Math.max(0, opacity),
               transform: `translate(-50%, -50%) scale(${scale})`,
               transition: "opacity 0.1s ease-out",
               pointerEvents: "none",
             }}
           >
-            {config.emoji}
+            {p.emoji}
           </span>
         );
       })}
