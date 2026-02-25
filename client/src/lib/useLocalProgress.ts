@@ -106,13 +106,18 @@ export function useLocalProgress() {
   }, [syncToServer]);
 
   const earnBadge = useCallback((badgeId: string) => {
-    setProgress((prev) => {
-      if (prev.badges.includes(badgeId)) return prev;
-      const newBadges = [...prev.badges, badgeId];
-      syncToServer({ badges: newBadges });
-      return { ...prev, badges: newBadges };
-    });
-  }, [syncToServer]);
+    const serverBadges: string[] = (user as any)?.badges ?? [];
+    if (serverBadges.includes(badgeId)) {
+      setProgress((prev) => {
+        if (prev.badges.includes(badgeId)) return prev;
+        return { ...prev, badges: [...prev.badges, badgeId] };
+      });
+      return;
+    }
+    const newBadges = [...serverBadges, badgeId];
+    syncToServer({ badges: newBadges });
+    setProgress((prev) => ({ ...prev, badges: newBadges }));
+  }, [syncToServer, user]);
 
   const recordGamePlay = useCallback((gameId: string, score: number) => {
     setProgress((prev) => {
