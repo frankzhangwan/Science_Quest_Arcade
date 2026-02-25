@@ -819,7 +819,11 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
         {BOSS_BATTLES.filter(b => b.isSecret).map((boss, i) => {
           const unlockCtx = { xp, bossesDefeated, badges, totalGamesPlayed };
           const meetsRebirthReq = !boss.requiredRebirth || rebirthLevel >= boss.requiredRebirth;
-          const isUnlocked = meetsRebirthReq && (boss.unlockCheck ? boss.unlockCheck(unlockCtx) : false);
+          const meetsXpReq = !boss.requiredXp || xp >= boss.requiredXp;
+          const meetsBadgesReq = !boss.requiredBadges || badges.length >= boss.requiredBadges;
+          const meetsGamesReq = !boss.requiredGames || totalGamesPlayed >= boss.requiredGames;
+          const meetsBossesReq = !boss.requiredBosses || Object.keys(bossesDefeated).filter(k => (bossesDefeated[k] || 0) > 0).length >= boss.requiredBosses;
+          const isUnlocked = meetsRebirthReq && meetsXpReq && meetsBadgesReq && meetsGamesReq && meetsBossesReq && (boss.unlockCheck ? boss.unlockCheck(unlockCtx) : true);
           const defeatCount = bossesDefeated[boss.id] || 0;
           const form = getBossForm(boss, defeatCount);
           const IconComp = ICON_MAP[form.icon] || Swords;
@@ -850,15 +854,30 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
                   {!isUnlocked && (
                     <div className="mb-4 space-y-1.5">
                       <Badge variant="secondary" className="text-[10px] font-bold bg-purple-500/30 text-purple-300 border-purple-500/20 gap-1">
-                        <Lock className="w-3 h-3" /> {boss.unlockRequirement}
+                        <Lock className="w-3 h-3" /> {boss.unlockRequirement || "Secret"}
                       </Badge>
-                      {boss.requiredRebirth && !meetsRebirthReq && (
-                        <div>
+                      <div className="flex flex-wrap gap-1">
+                        {boss.requiredRebirth && !meetsRebirthReq && (
                           <Badge variant="secondary" className="text-[10px] font-bold bg-orange-500/30 text-orange-300 border-orange-500/20 gap-1">
                             Rebirth {rebirthLevel}/{boss.requiredRebirth}
                           </Badge>
-                        </div>
-                      )}
+                        )}
+                        {boss.requiredXp && !meetsXpReq && (
+                          <Badge variant="secondary" className="text-[10px] font-bold bg-orange-500/30 text-orange-300 border-orange-500/20 gap-1">
+                            {xp.toLocaleString()}/{boss.requiredXp.toLocaleString()} XP
+                          </Badge>
+                        )}
+                        {boss.requiredBadges && !meetsBadgesReq && (
+                          <Badge variant="secondary" className="text-[10px] font-bold bg-orange-500/30 text-orange-300 border-orange-500/20 gap-1">
+                            {badges.length}/{boss.requiredBadges} badges
+                          </Badge>
+                        )}
+                        {boss.requiredGames && !meetsGamesReq && (
+                          <Badge variant="secondary" className="text-[10px] font-bold bg-orange-500/30 text-orange-300 border-orange-500/20 gap-1">
+                            {totalGamesPlayed}/{boss.requiredGames} games
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                   )}
 

@@ -136,6 +136,9 @@ export interface GameMode {
   isSecret: boolean;
   requiredBadges?: number;
   requiredRebirth?: number;
+  requiredXp?: number;
+  requiredBosses?: number;
+  requiredGames?: number;
   gameType: string;
 }
 
@@ -168,6 +171,10 @@ export interface BossBattle {
   mutations: BossMutation[];
   isSecret?: boolean;
   requiredRebirth?: number;
+  requiredXp?: number;
+  requiredBadges?: number;
+  requiredGames?: number;
+  requiredBosses?: number;
   unlockRequirement?: string;
   unlockCheck?: (ctx: { xp: number; bossesDefeated: Record<string, number>; badges: string[]; totalGamesPlayed: number }) => boolean;
 }
@@ -183,6 +190,10 @@ export interface LabExperiment {
   color: string;
   isSecret?: boolean;
   requiredRebirth?: number;
+  requiredXp?: number;
+  requiredBadges?: number;
+  requiredBosses?: number;
+  requiredGames?: number;
   unlockRequirement?: string;
 }
 

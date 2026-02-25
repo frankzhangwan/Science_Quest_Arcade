@@ -208,7 +208,6 @@ export const GAME_MODES: GameMode[] = [
     reward: "Space Pioneer Badge",
     isSecret: true,
     requiredBadges: 5,
-    requiredRebirth: 1,
     gameType: "space_builder",
   },
   {
@@ -225,8 +224,7 @@ export const GAME_MODES: GameMode[] = [
     levelProgression: "Larger mazes, faster shifts",
     reward: "Quantum Explorer Badge",
     isSecret: true,
-    requiredBadges: 8,
-    requiredRebirth: 2,
+    requiredXp: 2000,
     gameType: "maze",
   },
   {
@@ -243,8 +241,7 @@ export const GAME_MODES: GameMode[] = [
     levelProgression: "More cards, less time",
     reward: "Fossil Master Badge",
     isSecret: true,
-    requiredBadges: 12,
-    requiredRebirth: 3,
+    requiredGames: 20,
     gameType: "memory",
   },
   {
@@ -261,7 +258,7 @@ export const GAME_MODES: GameMode[] = [
     levelProgression: "Faster falling, narrower beaker",
     reward: "Atomic Ace Badge",
     isSecret: true,
-    requiredBadges: 6,
+    requiredBosses: 2,
     gameType: "catch_falling",
   },
   {
@@ -278,8 +275,7 @@ export const GAME_MODES: GameMode[] = [
     levelProgression: "Longer words, less time",
     reward: "Bio Brain Badge",
     isSecret: true,
-    requiredBadges: 10,
-    requiredRebirth: 2,
+    requiredRebirth: 1,
     gameType: "word_scramble",
   },
   {
@@ -297,7 +293,7 @@ export const GAME_MODES: GameMode[] = [
     reward: "Physics Phenom Badge",
     isSecret: true,
     requiredBadges: 15,
-    requiredRebirth: 4,
+    requiredXp: 5000,
     gameType: "gravity_maze",
   },
   {
@@ -394,8 +390,8 @@ export const GAME_MODES: GameMode[] = [
     levelProgression: "More missions on harder difficulties",
     reward: "Rocket Engineer Badge",
     isSecret: true,
-    requiredBadges: 18,
-    requiredRebirth: 5,
+    requiredRebirth: 2,
+    requiredBosses: 4,
     gameType: "rocket_engineer",
   },
 ];
@@ -530,8 +526,7 @@ export const BOSS_BATTLES: BossBattle[] = [
     reward: "Void Vanquisher Badge + 2000 XP",
     badgeId: "void-vanquisher",
     isSecret: true,
-    requiredRebirth: 3,
-    unlockRequirement: "Defeat all 6 regular bosses + Rebirth 3",
+    unlockRequirement: "Defeat all 6 regular bosses",
     unlockCheck: (ctx) => {
       const regularBosses = ["chaos-storm", "dr-blackout", "mutation-master", "professor-meltdown", "gravity-king", "plague-lord"];
       return regularBosses.every(b => (ctx.bossesDefeated[b] || 0) > 0);
@@ -555,8 +550,8 @@ export const BOSS_BATTLES: BossBattle[] = [
     reward: "Paradox Solver Badge + 2000 XP",
     badgeId: "paradox-solver",
     isSecret: true,
-    requiredRebirth: 4,
-    unlockRequirement: "Reach 5000 XP + Rebirth 4",
+    requiredXp: 5000,
+    unlockRequirement: "Reach 5000 XP",
     unlockCheck: (ctx) => ctx.xp >= 5000,
     mutations: [
       { name: "The Time Loop", title: "Mutated Time Boss", description: "Professor Paradox trapped you in an infinite loop! Break free with your knowledge!", icon: "Timer", gradient: "from-cyan-900 to-blue-950", phases: 5, difficulty: "Impossible", reward: "Loop Breaker Badge + 3000 XP", badgeId: "loop-breaker" },
@@ -577,8 +572,8 @@ export const BOSS_BATTLES: BossBattle[] = [
     reward: "Element King Badge + 2000 XP",
     badgeId: "element-king",
     isSecret: true,
-    requiredRebirth: 5,
-    unlockRequirement: "Play 50+ games + Rebirth 5",
+    requiredGames: 50,
+    unlockRequirement: "Play 50+ games",
     unlockCheck: (ctx) => ctx.totalGamesPlayed >= 50,
     mutations: [
       { name: "The Periodic Titan", title: "Omega Chemistry Boss", description: "King Element absorbed every element! Face the Periodic Titan to save science!", icon: "Crown", gradient: "from-amber-900 to-red-950", phases: 6, difficulty: "Impossible", reward: "Titan Tamer Badge + 3000 XP", badgeId: "titan-tamer" },
@@ -637,8 +632,8 @@ export const BOSS_BATTLES: BossBattle[] = [
     reward: "Master Builder Badge + 2000 XP",
     badgeId: "master-builder",
     isSecret: true,
-    requiredRebirth: 6,
-    unlockRequirement: "Earn 20 badges + Rebirth 6",
+    requiredBadges: 20,
+    unlockRequirement: "Earn 20 badges",
     unlockCheck: (ctx) => ctx.badges.length >= 20,
     mutations: [
       { name: "The Omega Machine", title: "Omega Engineering Boss", description: "The Architect built itself a perfect body! Dismantle the ultimate machine!", icon: "Settings", gradient: "from-slate-900 to-zinc-950", phases: 6, difficulty: "Impossible", reward: "Machine Breaker Badge + 3000 XP", badgeId: "machine-breaker" },
@@ -745,8 +740,7 @@ export const LAB_EXPERIMENTS: LabExperiment[] = [
     icon: "Compass",
     color: "hsl(0, 80%, 55%)",
     isSecret: true,
-    requiredRebirth: 1,
-    unlockRequirement: "Complete all 6 regular experiments + Rebirth 1",
+    unlockRequirement: "Complete all 6 regular experiments",
   },
   {
     id: "crystal-growth",
@@ -762,8 +756,8 @@ export const LAB_EXPERIMENTS: LabExperiment[] = [
     icon: "Diamond",
     color: "hsl(280, 80%, 55%)",
     isSecret: true,
-    requiredRebirth: 2,
-    unlockRequirement: "Earn the Lab Rat badge + Rebirth 2",
+    requiredBadges: 8,
+    unlockRequirement: "Earn 8 badges",
   },
   {
     id: "electric-circuits",
@@ -779,8 +773,8 @@ export const LAB_EXPERIMENTS: LabExperiment[] = [
     icon: "Zap",
     color: "hsl(45, 90%, 50%)",
     isSecret: true,
-    requiredRebirth: 3,
-    unlockRequirement: "Reach Level 10 + Rebirth 3",
+    requiredXp: 3000,
+    unlockRequirement: "Reach 3000 XP",
   },
   {
     id: "rocket-thrust",
@@ -838,8 +832,8 @@ export const LAB_EXPERIMENTS: LabExperiment[] = [
     icon: "Orbit",
     color: "hsl(260, 80%, 50%)",
     isSecret: true,
-    requiredRebirth: 4,
-    unlockRequirement: "Defeat The Nebula Queen + Rebirth 4",
+    requiredBosses: 3,
+    unlockRequirement: "Defeat 3 bosses",
   },
 ];
 

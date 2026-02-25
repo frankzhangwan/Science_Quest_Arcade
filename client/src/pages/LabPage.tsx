@@ -427,14 +427,19 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
 
   const rebirthLevel = user?.rebirthLevel || 0;
 
+  const userXp = user?.xp || 0;
+  const userBadges = user?.badges || [];
+  const bossesDefeatedCount = Object.keys(user?.bossesDefeated || {}).filter(k => ((user?.bossesDefeated as any)?.[k] || 0) > 0).length;
+
   const isSecretLocked = (exp: LabExperiment) => {
     if (!exp.isSecret) return false;
     if (exp.requiredRebirth && rebirthLevel < exp.requiredRebirth) return true;
+    if (exp.requiredXp && userXp < exp.requiredXp) return true;
+    if (exp.requiredBadges && userBadges.length < exp.requiredBadges) return true;
+    if (exp.requiredBosses && bossesDefeatedCount < exp.requiredBosses) return true;
+    if (exp.requiredGames && (user?.totalGamesPlayed || 0) < exp.requiredGames) return true;
     if (exp.id === "magnetic-fields") return completedExperiments.length < 6;
-    if (exp.id === "crystal-growth") return !(user?.badges || []).includes("lab-rat");
-    if (exp.id === "electric-circuits") return (user?.level || 1) < 10;
-    if (exp.id === "gravity-well") return true;
-    return true;
+    return false;
   };
 
   const handleExperimentComplete = async (experimentId: string) => {
@@ -511,11 +516,28 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
                     <span className="text-xs font-bold text-muted-foreground text-center px-4">
                       {exp.unlockRequirement}
                     </span>
-                    {exp.requiredRebirth && rebirthLevel < exp.requiredRebirth && (
-                      <Badge variant="outline" className="text-[10px] font-semibold">
-                        Rebirth {rebirthLevel}/{exp.requiredRebirth}
-                      </Badge>
-                    )}
+                    <div className="flex flex-wrap gap-1 justify-center px-2">
+                      {exp.requiredRebirth && rebirthLevel < exp.requiredRebirth && (
+                        <Badge variant="outline" className="text-[10px] font-semibold">
+                          Rebirth {rebirthLevel}/{exp.requiredRebirth}
+                        </Badge>
+                      )}
+                      {exp.requiredXp && userXp < exp.requiredXp && (
+                        <Badge variant="outline" className="text-[10px] font-semibold">
+                          {userXp.toLocaleString()}/{exp.requiredXp.toLocaleString()} XP
+                        </Badge>
+                      )}
+                      {exp.requiredBadges && userBadges.length < exp.requiredBadges && (
+                        <Badge variant="outline" className="text-[10px] font-semibold">
+                          {userBadges.length}/{exp.requiredBadges} badges
+                        </Badge>
+                      )}
+                      {exp.requiredBosses && bossesDefeatedCount < exp.requiredBosses && (
+                        <Badge variant="outline" className="text-[10px] font-semibold">
+                          {bossesDefeatedCount}/{exp.requiredBosses} bosses
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                 )}
                 <div className="flex items-center gap-3 mb-3">

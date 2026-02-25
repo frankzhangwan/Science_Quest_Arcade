@@ -64,9 +64,16 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
 
   const rebirthLevel = user?.rebirthLevel || 0;
 
+  const totalGamesPlayed = user?.totalGamesPlayed || 0;
+  const bossesDefeated = Object.keys(user?.bossesDefeated || {}).filter(k => (user?.bossesDefeated?.[k] || 0) > 0).length;
+  const userXp = user?.xp || 0;
+
   const isGameLocked = (game: GameMode) => {
     if (game.isSecret && game.requiredBadges && badges.length < game.requiredBadges) return true;
     if (game.requiredRebirth && rebirthLevel < game.requiredRebirth) return true;
+    if (game.requiredXp && userXp < game.requiredXp) return true;
+    if (game.requiredGames && totalGamesPlayed < game.requiredGames) return true;
+    if (game.requiredBosses && bossesDefeated < game.requiredBosses) return true;
     return false;
   };
 
@@ -300,8 +307,28 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
                 </h2>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {lockedSecrets.map((game) => {
-                    const needsBadges = game.requiredBadges && badges.length < game.requiredBadges;
-                    const needsRebirth = game.requiredRebirth && rebirthLevel < game.requiredRebirth;
+                    const reqs: string[] = [];
+                    const progBadges: React.ReactNode[] = [];
+                    if (game.requiredBadges && badges.length < game.requiredBadges) {
+                      reqs.push(`Earn ${game.requiredBadges} badges`);
+                      progBadges.push(<Badge key="b" variant="outline" className="text-[10px] font-semibold">{badges.length}/{game.requiredBadges} badges</Badge>);
+                    }
+                    if (game.requiredRebirth && rebirthLevel < game.requiredRebirth) {
+                      reqs.push(`Reach Rebirth ${game.requiredRebirth}`);
+                      progBadges.push(<Badge key="r" variant="outline" className="text-[10px] font-semibold">Rebirth {rebirthLevel}/{game.requiredRebirth}</Badge>);
+                    }
+                    if (game.requiredXp && userXp < game.requiredXp) {
+                      reqs.push(`Reach ${game.requiredXp.toLocaleString()} XP`);
+                      progBadges.push(<Badge key="x" variant="outline" className="text-[10px] font-semibold">{userXp.toLocaleString()}/{game.requiredXp.toLocaleString()} XP</Badge>);
+                    }
+                    if (game.requiredGames && totalGamesPlayed < game.requiredGames) {
+                      reqs.push(`Play ${game.requiredGames} games`);
+                      progBadges.push(<Badge key="g" variant="outline" className="text-[10px] font-semibold">{totalGamesPlayed}/{game.requiredGames} games</Badge>);
+                    }
+                    if (game.requiredBosses && bossesDefeated < game.requiredBosses) {
+                      reqs.push(`Defeat ${game.requiredBosses} bosses`);
+                      progBadges.push(<Badge key="bo" variant="outline" className="text-[10px] font-semibold">{bossesDefeated}/{game.requiredBosses} bosses</Badge>);
+                    }
                     return (
                       <Card key={game.id} className="p-5 border-border opacity-60">
                         <div className="flex items-start gap-4">
@@ -311,22 +338,10 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
                           <div>
                             <h3 className="font-bold">???</h3>
                             <p className="text-xs text-muted-foreground font-medium mt-0.5">
-                              {needsBadges && `Earn ${game.requiredBadges} badges`}
-                              {needsBadges && needsRebirth && " + "}
-                              {needsRebirth && `Reach Rebirth ${game.requiredRebirth}`}
-                              {" to unlock!"}
+                              {reqs.join(" + ")} to unlock!
                             </p>
                             <div className="flex gap-1.5 mt-2 flex-wrap">
-                              {needsBadges && (
-                                <Badge variant="outline" className="text-[10px] font-semibold">
-                                  {badges.length}/{game.requiredBadges} badges
-                                </Badge>
-                              )}
-                              {needsRebirth && (
-                                <Badge variant="outline" className="text-[10px] font-semibold">
-                                  Rebirth {rebirthLevel}/{game.requiredRebirth}
-                                </Badge>
-                              )}
+                              {progBadges}
                             </div>
                           </div>
                         </div>
