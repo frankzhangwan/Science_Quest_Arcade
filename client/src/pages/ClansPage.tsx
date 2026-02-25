@@ -212,8 +212,9 @@ export default function ClansPage() {
           <ArrowLeft className="w-4 h-4" /> Back to Clans
         </Button>
 
-        <div className="rounded-2xl overflow-hidden mb-6" style={{ background: `linear-gradient(135deg, ${clan.color}, ${clan.color}88, ${clan.color}44)` }}>
-          <div className="px-6 py-8 relative">
+        <div className="rounded-2xl overflow-hidden mb-6 relative" style={{ background: `linear-gradient(135deg, ${clan.color}, ${clan.color}cc, ${clan.color}99)` }}>
+          <div className="absolute inset-0 bg-black/30" />
+          <div className="px-6 py-8 relative z-10">
             <div className="flex items-center gap-4">
               <div className="w-20 h-20 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center text-4xl shadow-xl">
                 {clanEmoji}
@@ -458,8 +459,9 @@ export default function ClansPage() {
         <div className="space-y-2">
           {members.map((m, i) => (
             <Card key={m.id} className={`p-3 flex items-center gap-3 border-border ${m.id === user?.id ? "ring-2 ring-purple-500/30" : ""}`}>
-              <div className="w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0" style={{ backgroundColor: clan.color }}>
-                {m.username.charAt(0).toUpperCase()}
+              <div className="w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0 relative overflow-hidden" style={{ backgroundColor: clan.color }}>
+                <div className="absolute inset-0 bg-black/20" />
+                <span className="relative z-10">{m.username.charAt(0).toUpperCase()}</span>
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-sm truncate">
@@ -544,8 +546,9 @@ export default function ClansPage() {
             </div>
           </div>
 
-          <div className="rounded-xl overflow-hidden" style={{ background: `linear-gradient(135deg, ${selectedColor}, ${selectedColor}88)` }}>
-            <div className="px-4 py-3 flex items-center gap-3">
+          <div className="rounded-xl overflow-hidden relative" style={{ background: `linear-gradient(135deg, ${selectedColor}, ${selectedColor}cc)` }}>
+            <div className="absolute inset-0 bg-black/30" />
+            <div className="px-4 py-3 flex items-center gap-3 relative z-10">
               <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center text-2xl">{CLAN_ICON_EMOJIS[selectedIcon]}</div>
               <div className="text-white">
                 <p className="text-xs opacity-80">[{newTag || "TAG"}]</p>
