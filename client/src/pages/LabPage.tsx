@@ -317,6 +317,366 @@ function ExperimentSimulator({ experiment, onComplete }: { experiment: LabExperi
       );
     }
 
+    if (experiment.id === "rocket-thrust") {
+      const fuelMix = values[0];
+      const nozzleAngle = values[1];
+      const thrust = values[2];
+      const efficiency = fuelMix <= 5 ? fuelMix * 18 : (10 - fuelMix) * 18;
+      const dirLoss = Math.cos((nozzleAngle * Math.PI) / 180);
+      const altitude = Math.round((thrust * efficiency * dirLoss) / 50);
+      const flameSize = Math.max(10, thrust * 0.6);
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative w-40 h-52">
+            <motion.div
+              className="absolute left-1/2 -translate-x-1/2"
+              animate={{ y: [0, -Math.min(altitude * 0.3, 60), 0] }}
+              transition={{ duration: 2, repeat: Infinity }}
+              style={{ bottom: `${40 + flameSize}px` }}
+            >
+              <div className="w-6 h-16 bg-gradient-to-t from-gray-500 to-gray-300 rounded-t-full mx-auto" />
+              <div className="w-3 h-3 bg-red-500 rounded-full mx-auto -mt-1" />
+            </motion.div>
+            {thrust > 15 && (
+              <motion.div
+                className="absolute left-1/2 -translate-x-1/2 bottom-6"
+                style={{ transform: `translateX(-50%) rotate(${nozzleAngle}deg)` }}
+                animate={{ scaleY: [0.8, 1.2, 0.8], opacity: [0.7, 1, 0.7] }}
+                transition={{ duration: 0.3, repeat: Infinity }}
+              >
+                <div
+                  className="bg-gradient-to-b from-yellow-400 via-orange-500 to-red-600 rounded-b-full mx-auto"
+                  style={{ width: `${Math.max(8, flameSize * 0.4)}px`, height: `${flameSize}px` }}
+                />
+              </motion.div>
+            )}
+            <div className="absolute bottom-0 w-full h-6 bg-gradient-to-t from-amber-800 to-amber-600 rounded-t" />
+          </div>
+          <p className="text-sm font-bold">Est. Altitude: {altitude}km | Efficiency: {Math.round(efficiency)}%</p>
+        </div>
+      );
+    }
+
+    if (experiment.id === "photosynthesis-sim") {
+      const light = values[0];
+      const co2 = values[1];
+      const temp = values[2];
+      const tempFactor = temp > 40 ? Math.max(0, 1 - (temp - 40) / 10) : temp < 10 ? temp / 10 : 1;
+      const rate = Math.round((light / 100) * (co2 / 1000) * tempFactor * 100);
+      const bubbleCount = Math.min(12, Math.floor(rate / 8));
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative w-40 h-44">
+            <div className="absolute bottom-0 w-24 h-32 bg-green-800/30 rounded-t-lg left-1/2 -translate-x-1/2 border-2 border-green-700/50" />
+            <motion.div
+              className="absolute bottom-2 left-1/2 -translate-x-1/2 w-4 bg-gradient-to-t from-green-800 to-green-500 rounded-t"
+              animate={{ height: [20, 20 + rate * 0.6, 20 + rate * 0.6] }}
+              transition={{ duration: 1 }}
+            />
+            {Array.from({ length: Math.max(3, Math.floor(light / 15)) }, (_, i) => (
+              <motion.div
+                key={`leaf-${i}`}
+                className="absolute bg-green-500 rounded-full"
+                style={{
+                  width: `${12 + rate * 0.15}px`, height: `${8 + rate * 0.1}px`,
+                  left: `${50 + (i % 2 === 0 ? -15 - i * 3 : 15 + i * 3)}%`,
+                  bottom: `${30 + i * 14}px`,
+                  transform: `rotate(${i % 2 === 0 ? -30 : 30}deg)`
+                }}
+                animate={{ scale: [0.9, 1.1, 0.9] }}
+                transition={{ duration: 2, repeat: Infinity, delay: i * 0.2 }}
+              />
+            ))}
+            {light > 20 && (
+              <motion.div
+                className="absolute top-0 right-2 text-2xl"
+                animate={{ opacity: [0.5, 1, 0.5], scale: [0.9, 1.1, 0.9] }}
+                transition={{ duration: 2, repeat: Infinity }}
+              >☀️</motion.div>
+            )}
+            {Array.from({ length: bubbleCount }, (_, i) => (
+              <motion.div
+                key={`o2-${i}`}
+                className="absolute w-2 h-2 rounded-full bg-blue-300/60"
+                style={{ left: `${35 + Math.random() * 30}%`, bottom: "40%" }}
+                animate={{ y: [-10, -50 - Math.random() * 30], opacity: [0.8, 0] }}
+                transition={{ duration: 1.5, repeat: Infinity, delay: i * 0.3 }}
+              />
+            ))}
+          </div>
+          <p className="text-sm font-bold">Rate: {rate}% | O₂ output: {bubbleCount > 0 ? "Active" : "Low"}</p>
+        </div>
+      );
+    }
+
+    if (experiment.id === "acid-rain-sim") {
+      const so2 = values[0];
+      const nox = values[1];
+      const rain = values[2];
+      const acidity = Math.max(1, 7 - (so2 + nox) / 30);
+      const damage = Math.min(100, ((so2 + nox) * rain) / 100);
+      const dropCount = Math.min(15, Math.floor(rain / 7));
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative w-48 h-44">
+            <motion.div
+              className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-12 rounded-full"
+              style={{ backgroundColor: `hsl(${Math.max(0, 200 - (so2 + nox) * 1.5)}, 30%, ${50 - (so2 + nox) * 0.2}%)` }}
+              animate={{ x: [-5, 5, -5] }}
+              transition={{ duration: 3, repeat: Infinity }}
+            />
+            {Array.from({ length: dropCount }, (_, i) => (
+              <motion.div
+                key={`drop-${i}`}
+                className="absolute w-1.5 rounded-full"
+                style={{
+                  height: "8px",
+                  left: `${15 + (i * 70) / dropCount}%`,
+                  top: "14%",
+                  backgroundColor: acidity < 4 ? "hsl(0, 70%, 50%)" : acidity < 5.6 ? "hsl(40, 80%, 50%)" : "hsl(200, 70%, 60%)",
+                }}
+                animate={{ y: [0, 100], opacity: [1, 0.3] }}
+                transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.15 }}
+              />
+            ))}
+            <div className="absolute bottom-0 w-full flex items-end justify-center gap-2">
+              <div className="relative">
+                <div className="w-8 h-16 bg-gradient-to-t from-green-800 to-green-500 rounded-t-full"
+                  style={{ opacity: Math.max(0.2, 1 - damage / 100) }} />
+                {damage > 50 && <div className="absolute inset-0 bg-yellow-600/40 rounded-t-full" />}
+              </div>
+              <div className="w-12 h-8 bg-gradient-to-t from-gray-500 to-gray-400 rounded-t"
+                style={{ opacity: Math.max(0.3, 1 - damage / 150) }} />
+              <div className="relative">
+                <div className="w-6 h-12 bg-gradient-to-t from-green-700 to-green-400 rounded-t-full"
+                  style={{ opacity: Math.max(0.2, 1 - damage / 100) }} />
+              </div>
+            </div>
+          </div>
+          <p className="text-sm font-bold">pH: {acidity.toFixed(1)} | Damage: {Math.round(damage)}%</p>
+        </div>
+      );
+    }
+
+    if (experiment.id === "gravity-well") {
+      const mass = values[0];
+      const speed = values[1];
+      const distance = values[2];
+      const escapeV = Math.sqrt(2 * mass);
+      const orbiting = speed > escapeV * 0.4 && speed < escapeV * 1.2;
+      const orbitRadius = 20 + distance * 0.5;
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <svg width="200" height="200" className="overflow-visible">
+            {Array.from({ length: Math.min(6, Math.floor(mass / 15)) }, (_, i) => (
+              <motion.circle
+                key={i}
+                cx="100" cy="100"
+                r={30 + i * 15}
+                fill="none"
+                stroke="hsl(260, 50%, 40%)"
+                strokeWidth="0.5"
+                strokeDasharray="4,4"
+                opacity={0.3}
+                animate={{ r: [30 + i * 15, 32 + i * 15, 30 + i * 15] }}
+                transition={{ duration: 3, repeat: Infinity }}
+              />
+            ))}
+            <motion.circle
+              cx="100" cy="100"
+              r={Math.max(5, mass * 0.12)}
+              fill="hsl(40, 90%, 55%)"
+              animate={{ scale: [0.95, 1.05, 0.95] }}
+              transition={{ duration: 2, repeat: Infinity }}
+            />
+            <motion.circle
+              r="5"
+              fill="hsl(200, 80%, 55%)"
+              animate={orbiting ? {
+                cx: [100 + orbitRadius, 100, 100 - orbitRadius, 100, 100 + orbitRadius],
+                cy: [100, 100 - orbitRadius * 0.6, 100, 100 + orbitRadius * 0.6, 100],
+              } : {
+                cx: [100 + orbitRadius, 100 + orbitRadius + 40],
+                cy: [100, 100 + (speed < escapeV * 0.4 ? 30 : -30)],
+              }}
+              transition={orbiting
+                ? { duration: Math.max(1, 5 - speed * 0.03), repeat: Infinity, ease: "linear" }
+                : { duration: 2, repeat: Infinity, repeatType: "reverse" as const }
+              }
+            />
+          </svg>
+          <p className="text-sm font-bold">{orbiting ? "Stable orbit!" : speed < escapeV * 0.4 ? "Too slow - crashing!" : "Too fast - escaping!"}</p>
+        </div>
+      );
+    }
+
+    if (experiment.id === "nuclear-fusion") {
+      const plasmaTemp = values[0];
+      const magnetic = values[1];
+      const fuelRate = values[2];
+      const fusionActive = plasmaTemp > 80 && magnetic > 50;
+      const containment = magnetic / 100;
+      const instability = plasmaTemp > 120 && magnetic < 70;
+      const energyOut = fusionActive ? Math.round(plasmaTemp * fuelRate * containment / 10) : 0;
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative w-44 h-44">
+            <svg width="176" height="176" className="overflow-visible">
+              <ellipse cx="88" cy="88" rx="75" ry="75" fill="none" stroke="hsl(210, 60%, 40%)" strokeWidth="3" />
+              <ellipse cx="88" cy="88" rx="70" ry="70" fill="none" stroke="hsl(210, 60%, 50%)" strokeWidth="1" strokeDasharray="4,3" />
+              {Array.from({ length: Math.min(8, Math.floor(magnetic / 12)) }, (_, i) => (
+                <motion.line
+                  key={i}
+                  x1={88 + Math.cos((i / 8) * Math.PI * 2) * 72}
+                  y1={88 + Math.sin((i / 8) * Math.PI * 2) * 72}
+                  x2={88 + Math.cos((i / 8) * Math.PI * 2) * 80}
+                  y2={88 + Math.sin((i / 8) * Math.PI * 2) * 80}
+                  stroke="hsl(200, 80%, 60%)"
+                  strokeWidth="2"
+                  animate={{ opacity: [0.3, 1, 0.3] }}
+                  transition={{ duration: 1, repeat: Infinity, delay: i * 0.1 }}
+                />
+              ))}
+              <motion.circle
+                cx="88" cy="88"
+                r={Math.max(15, 15 + fuelRate * 0.3)}
+                fill={fusionActive
+                  ? instability ? "hsl(0, 90%, 60%)" : "hsl(40, 95%, 60%)"
+                  : `hsl(${200 + plasmaTemp}, 60%, ${30 + plasmaTemp * 0.2}%)`}
+                animate={instability
+                  ? { scale: [0.8, 1.3, 0.7, 1.2, 0.8], opacity: [0.6, 1, 0.5, 1, 0.6] }
+                  : fusionActive
+                    ? { scale: [0.95, 1.1, 0.95], opacity: [0.8, 1, 0.8] }
+                    : { scale: [0.98, 1.02, 0.98] }}
+                transition={{ duration: instability ? 0.5 : 1.5, repeat: Infinity }}
+              />
+              {fusionActive && Array.from({ length: 6 }, (_, i) => (
+                <motion.circle
+                  key={`p-${i}`}
+                  r="2"
+                  fill="hsl(55, 100%, 70%)"
+                  animate={{
+                    cx: [88, 88 + (Math.random() - 0.5) * 40, 88],
+                    cy: [88, 88 + (Math.random() - 0.5) * 40, 88],
+                    opacity: [0, 1, 0]
+                  }}
+                  transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.15 }}
+                />
+              ))}
+            </svg>
+          </div>
+          <p className="text-sm font-bold">
+            {instability ? "⚠️ UNSTABLE!" : fusionActive ? `Fusion active! ${energyOut}MW` : "No fusion - need 80M+ °C"}
+          </p>
+        </div>
+      );
+    }
+
+    if (experiment.id === "quantum-tunneling") {
+      const energy = values[0];
+      const barrierW = values[1];
+      const barrierH = values[2];
+      const tunnelProb = Math.max(0, Math.min(100, Math.round(
+        (energy / barrierH) * 100 * Math.exp(-barrierW / 15)
+      )));
+      const tunneled = energy > 0 && tunnelProb > 20;
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <svg width="220" height="140" className="overflow-visible">
+            <line x1="0" y1="120" x2="220" y2="120" stroke="currentColor" strokeWidth="1" opacity="0.3" />
+            <rect
+              x={90} y={120 - barrierH}
+              width={barrierW * 2}
+              height={barrierH}
+              fill="hsl(190, 50%, 30%)"
+              stroke="hsl(190, 70%, 50%)"
+              strokeWidth="1.5"
+              opacity="0.7"
+              rx="2"
+            />
+            <text x={90 + barrierW} y={125 - barrierH / 2} textAnchor="middle" fontSize="9" fill="hsl(190, 80%, 70%)" fontWeight="bold">
+              {barrierH}eV
+            </text>
+            <motion.circle
+              r="6"
+              fill={`hsl(${50 + energy * 2}, 90%, 55%)`}
+              animate={tunneled ? {
+                cx: [30, 85, 95 + barrierW * 2, 200],
+                cy: [120 - energy * 0.5, 120 - energy * 0.6, 120 - energy * 0.4, 120 - energy * 0.5],
+                opacity: [1, 0.4, 0.4, 1],
+              } : {
+                cx: [30, 85, 30],
+                cy: [120 - energy * 0.5, 120 - energy * 0.6, 120 - energy * 0.5],
+              }}
+              transition={{ duration: tunneled ? 2.5 : 1.5, repeat: Infinity }}
+            />
+            {tunneled && (
+              <motion.path
+                d={`M 85 ${120 - energy * 0.6} Q ${90 + barrierW} ${120 - barrierH * 0.3} ${95 + barrierW * 2} ${120 - energy * 0.4}`}
+                fill="none"
+                stroke="hsl(190, 80%, 60%)"
+                strokeWidth="1.5"
+                strokeDasharray="3,3"
+                animate={{ opacity: [0.2, 0.6, 0.2] }}
+                transition={{ duration: 1, repeat: Infinity }}
+              />
+            )}
+          </svg>
+          <p className="text-sm font-bold">
+            Tunnel probability: {tunnelProb}% | {tunneled ? "Tunneling!" : "Reflected"}
+          </p>
+        </div>
+      );
+    }
+
+    if (experiment.id === "superconductor-lab") {
+      const temp = values[0];
+      const magField = values[1];
+      const purity = values[2];
+      const criticalTemp = -180 + (purity - 50) * 0.5;
+      const isSuperconducting = temp < criticalTemp;
+      const resistance = isSuperconducting ? 0 : Math.max(0, (temp - criticalTemp) * 0.5);
+      const levHeight = isSuperconducting ? Math.min(30, magField * 0.3) : 0;
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative w-44 h-44">
+            <svg width="176" height="176" className="overflow-visible">
+              <rect x="38" y="120" width="100" height="30" rx="4"
+                fill={isSuperconducting ? "hsl(200, 90%, 55%)" : "hsl(200, 20%, 40%)"}
+                stroke={isSuperconducting ? "hsl(200, 90%, 70%)" : "hsl(200, 20%, 50%)"} strokeWidth="2" />
+              {isSuperconducting && (
+                <motion.rect x="38" y="120" width="100" height="30" rx="4"
+                  fill="none" stroke="hsl(200, 90%, 80%)" strokeWidth="1"
+                  animate={{ opacity: [0.3, 0.8, 0.3] }}
+                  transition={{ duration: 1, repeat: Infinity }}
+                />
+              )}
+              <motion.g animate={{ y: isSuperconducting ? -levHeight : 0 }} transition={{ duration: 0.5, type: "spring" }}>
+                <rect x="68" y="100" width="40" height="18" rx="3"
+                  fill="hsl(0, 0%, 45%)" stroke="hsl(0, 0%, 60%)" strokeWidth="1.5" />
+                <text x="88" y="113" textAnchor="middle" fontSize="8" fill="white" fontWeight="bold">N S</text>
+              </motion.g>
+              {isSuperconducting && Array.from({ length: 5 }, (_, i) => (
+                <motion.line
+                  key={i}
+                  x1={48 + i * 20} y1="118" x2={48 + i * 20} y2={100 - levHeight}
+                  stroke="hsl(200, 80%, 70%)" strokeWidth="0.5" strokeDasharray="2,2"
+                  animate={{ opacity: [0.2, 0.5, 0.2] }}
+                  transition={{ duration: 1.5, repeat: Infinity, delay: i * 0.2 }}
+                />
+              ))}
+              <text x="88" y="165" textAnchor="middle" fontSize="10" fill="currentColor" fontWeight="bold">
+                R = {resistance.toFixed(1)}Ω
+              </text>
+            </svg>
+          </div>
+          <p className="text-sm font-bold">
+            {isSuperconducting ? "⚡ Superconducting! Zero resistance!" : `Cooling... (need ${Math.round(criticalTemp)}°C)`}
+          </p>
+        </div>
+      );
+    }
+
     return null;
   };
 
