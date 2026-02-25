@@ -262,7 +262,7 @@ export default function ClansPage() {
           <ArrowLeft className="w-4 h-4" /> Back to Clans
         </Button>
 
-        <div className="rounded-2xl overflow-hidden mb-6 relative" style={{ background: `linear-gradient(135deg, ${clan.color}, ${clan.color}cc, ${clan.color}99)` }}>
+        <div className="rounded-2xl overflow-hidden mb-6 relative" style={{ background: clan.color }}>
           <div className="absolute inset-0 bg-black/30" />
           <div className="px-6 py-8 relative z-10">
             <div className="flex items-center gap-4">
@@ -621,7 +621,7 @@ export default function ClansPage() {
             </div>
           </div>
 
-          <div className="rounded-xl overflow-hidden relative" style={{ background: `linear-gradient(135deg, ${selectedColor}, ${selectedColor}cc)` }}>
+          <div className="rounded-xl overflow-hidden relative" style={{ background: selectedColor }}>
             <div className="absolute inset-0 bg-black/30" />
             <div className="px-4 py-3 flex items-center gap-3 relative z-10">
               <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center text-2xl">{CLAN_ICON_EMOJIS[selectedIcon]}</div>

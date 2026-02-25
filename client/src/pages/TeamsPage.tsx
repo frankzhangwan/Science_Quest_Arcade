@@ -220,7 +220,7 @@ export default function TeamsPage() {
         </Button>
 
         <Card className="p-5 overflow-hidden">
-          <div className="rounded-xl p-4 mb-4 -mx-1 relative overflow-hidden" style={{ background: `linear-gradient(135deg, ${team.color}, ${team.color}cc)` }}>
+          <div className="rounded-xl p-4 mb-4 -mx-1 relative overflow-hidden" style={{ background: team.color }}>
             <div className="absolute inset-0 bg-black/30" />
             <div className="flex items-center gap-3 relative z-10">
               <div className="w-14 h-14 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center text-3xl shadow-lg">
@@ -513,7 +513,7 @@ export default function TeamsPage() {
                   ))}
                 </div>
               </div>
-              <div className="rounded-xl p-3 flex items-center gap-3 relative overflow-hidden" style={{ background: `linear-gradient(135deg, ${newColor}, ${newColor}cc)` }}>
+              <div className="rounded-xl p-3 flex items-center gap-3 relative overflow-hidden" style={{ background: newColor }}>
                 <div className="absolute inset-0 bg-black/30" />
                 <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center text-xl relative z-10">{newIcon}</div>
                 <div className="text-white relative z-10">
