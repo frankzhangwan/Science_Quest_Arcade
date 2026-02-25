@@ -27,6 +27,7 @@ interface AdminUser {
   gems: number;
   level: number;
   badges: string[];
+  rebirthLevel: number;
   isAdmin: boolean;
   isUltraAdmin: boolean;
   banned: boolean;
@@ -203,7 +204,7 @@ function UsersTab() {
     queryKey: ["/api/admin/users"],
   });
   const [editing, setEditing] = useState<number | null>(null);
-  const [editData, setEditData] = useState<{ xp: string; coins: string; gems: string; badges: string }>({ xp: "", coins: "", gems: "", badges: "" });
+  const [editData, setEditData] = useState<{ xp: string; coins: string; gems: string; rebirthLevel: string; badges: string }>({ xp: "", coins: "", gems: "", rebirthLevel: "", badges: "" });
 
   const updateUser = useMutation({
     mutationFn: ({ id, data }: { id: number; data: any }) => apiRequest("POST", `/api/admin/users/${id}/update`, data),
@@ -272,6 +273,7 @@ function UsersTab() {
       xp: String(user.xp),
       coins: String(user.coins),
       gems: String(user.gems),
+      rebirthLevel: String(user.rebirthLevel || 0),
       badges: user.badges.join(", "),
     });
   };
@@ -281,6 +283,7 @@ function UsersTab() {
       xp: parseInt(editData.xp) || 0,
       coins: parseInt(editData.coins) || 0,
       gems: parseInt(editData.gems) || 0,
+      rebirthLevel: parseInt(editData.rebirthLevel) || 0,
     };
     if (editData.badges.trim()) {
       data.badges = editData.badges.split(",").map((b: string) => b.trim()).filter(Boolean);
@@ -313,6 +316,7 @@ function UsersTab() {
                 <span className="flex items-center gap-1"><Coins className="w-3 h-3 text-yellow-500" /> {user.coins}</span>
                 <span className="flex items-center gap-1"><Gem className="w-3 h-3 text-orange-400" /> {user.gems}</span>
                 <span className="flex items-center gap-1"><Award className="w-3 h-3" /> {user.badges.length} badges</span>
+                {user.rebirthLevel > 0 && <span className="flex items-center gap-1"><RotateCcw className="w-3 h-3 text-pink-500" /> Rebirth {user.rebirthLevel}</span>}
               </div>
             </div>
             <div className="flex gap-1.5 flex-wrap justify-end">
@@ -386,7 +390,7 @@ function UsersTab() {
 
           {editing === user.id && (
             <div className="mt-3 pt-3 border-t space-y-2">
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-4 gap-2">
                 <div>
                   <label className="text-xs font-bold text-muted-foreground">XP</label>
                   <Input type="number" value={editData.xp} onChange={e => setEditData(d => ({ ...d, xp: e.target.value }))} data-testid="input-edit-xp" />
@@ -398,6 +402,10 @@ function UsersTab() {
                 <div>
                   <label className="text-xs font-bold text-muted-foreground">Gems</label>
                   <Input type="number" value={editData.gems} onChange={e => setEditData(d => ({ ...d, gems: e.target.value }))} data-testid="input-edit-gems" />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-muted-foreground">Rebirth</label>
+                  <Input type="number" min="0" max="100" value={editData.rebirthLevel} onChange={e => setEditData(d => ({ ...d, rebirthLevel: e.target.value }))} data-testid="input-edit-rebirth" />
                 </div>
               </div>
               <div>

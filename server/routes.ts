@@ -1763,7 +1763,7 @@ export async function registerRoutes(
   app.get("/api/admin/users", requireAdmin, async (req, res) => {
     try {
       const allUsers = await storage.getAllUsers();
-      res.json(allUsers.map(u => ({ id: u.id, username: u.username, xp: u.xp, coins: u.coins, gems: u.gems, level: u.level, badges: u.badges, isAdmin: u.isAdmin, isUltraAdmin: isUltraAdmin(u.username), banned: u.banned, strikes: u.strikes })));
+      res.json(allUsers.map(u => ({ id: u.id, username: u.username, xp: u.xp, coins: u.coins, gems: u.gems, level: u.level, badges: u.badges, rebirthLevel: u.rebirthLevel, isAdmin: u.isAdmin, isUltraAdmin: isUltraAdmin(u.username), banned: u.banned, strikes: u.strikes })));
     } catch (error) {
       res.status(500).json({ message: "Failed to get users" });
     }
@@ -1771,7 +1771,7 @@ export async function registerRoutes(
 
   app.post("/api/admin/users/:id/update", requireAdmin, async (req, res) => {
     try {
-      const { xp, coins, gems, level, badges, bossesDefeated, inventory } = req.body;
+      const { xp, coins, gems, level, badges, bossesDefeated, inventory, rebirthLevel } = req.body;
       const updates: any = {};
       if (xp !== undefined) { updates.xp = xp; updates.level = computeLevel(xp); }
       if (coins !== undefined) updates.coins = coins;
@@ -1780,6 +1780,7 @@ export async function registerRoutes(
       if (badges !== undefined) updates.badges = badges;
       if (bossesDefeated !== undefined) updates.bossesDefeated = bossesDefeated;
       if (inventory !== undefined) updates.inventory = inventory;
+      if (rebirthLevel !== undefined) updates.rebirthLevel = rebirthLevel;
 
       const user = await storage.updateUser(Number(req.params.id), updates);
       if (!user) return res.status(404).json({ message: "User not found" });

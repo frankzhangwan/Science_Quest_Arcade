@@ -88,8 +88,8 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
             </h1>
 
             <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-8 font-medium">
-              Where science feels like an arcade game! Play 18+ epic game modes
-              plus 4 secret ones, battle 12 bosses (including secret bosses!), run experiments, and earn 90+ badges.
+              Where science feels like an arcade game! Play 17 epic game modes
+              plus 7 secret ones, battle 12 bosses (including secret bosses!), run experiments, and earn 90+ badges.
             </p>
 
             <div className="flex flex-wrap justify-center gap-3">
@@ -296,7 +296,7 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
           <Sparkles className="w-10 h-10 text-purple-500 mx-auto mb-3" />
           <h2 className="text-2xl font-black mb-2">Ready to become a Science Legend?</h2>
           <p className="text-muted-foreground font-medium max-w-lg mx-auto mb-6">
-            Blast through 18+ game modes plus 4 secret unlockable ones, defeat 12 epic bosses,
+            Blast through 17 game modes plus 7 secret unlockable ones, defeat 12 epic bosses,
             run crazy experiments, and collect 90+ badges. Your science adventure starts NOW!
           </p>
           <Link href="/arcade">
