@@ -49,6 +49,7 @@ export const clans = pgTable("clans", {
   description: text("description").notNull().default(""),
   leaderId: integer("leader_id").notNull(),
   leaderName: text("leader_name").notNull(),
+  coLeaders: jsonb("co_leaders").notNull().default([]),
   icon: text("icon").notNull().default("Shield"),
   color: text("color").notNull().default("hsl(270, 85%, 55%)"),
   motto: text("motto").notNull().default(""),

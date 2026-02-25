@@ -826,7 +826,8 @@ export async function registerRoutes(
 
       const clan = await storage.getClan(clanId);
       if (!clan) return res.status(404).json({ message: "Clan not found" });
-      if (clan.leaderId !== user.id) return res.status(403).json({ message: "Only the clan leader can edit this" });
+      const coLeaders = Array.isArray(clan.coLeaders) ? (clan.coLeaders as number[]) : [];
+      if (clan.leaderId !== user.id && !coLeaders.includes(user.id)) return res.status(403).json({ message: "Only clan leaders can edit this" });
 
       const { description, motto, goals, plans, attributes, recruiting, icon, color } = req.body;
       const updates: any = {};
@@ -900,12 +901,21 @@ export async function registerRoutes(
         totalBadges: Math.max(0, clan.totalBadges - (user.badges || []).length),
       };
 
+      const leaveCoLeaders = Array.isArray(clan.coLeaders) ? (clan.coLeaders as number[]) : [];
+      if (leaveCoLeaders.includes(user.id)) {
+        newUpdates.coLeaders = leaveCoLeaders.filter(id => id !== user.id);
+      }
+
       if (clan.leaderId === user.id) {
         const members = await storage.getClanMembers(clanId);
         const remaining = members.filter(m => m.id !== user.id);
         if (remaining.length > 0) {
-          newUpdates.leaderId = remaining[0].id;
-          newUpdates.leaderName = remaining[0].username;
+          const nextLeader = remaining.find(m => leaveCoLeaders.includes(m.id)) || remaining[0];
+          newUpdates.leaderId = nextLeader.id;
+          newUpdates.leaderName = nextLeader.username;
+          if (leaveCoLeaders.includes(nextLeader.id)) {
+            newUpdates.coLeaders = (newUpdates.coLeaders || leaveCoLeaders).filter((id: number) => id !== nextLeader.id);
+          }
         }
       }
 
@@ -926,10 +936,17 @@ export async function registerRoutes(
 
       const clan = await storage.getClan(clanId);
       if (!clan) return res.status(404).json({ message: "Clan not found" });
-      if (clan.leaderId !== requester.id) return res.status(403).json({ message: "Only the clan leader can kick members" });
+      const kickCoLeaders = Array.isArray(clan.coLeaders) ? (clan.coLeaders as number[]) : [];
+      const isLeaderOrCo = clan.leaderId === requester.id || kickCoLeaders.includes(requester.id);
+      if (!isLeaderOrCo) return res.status(403).json({ message: "Only clan leaders can kick members" });
+      if (userId === clan.leaderId) return res.status(400).json({ message: "Cannot kick the clan owner" });
+      if (kickCoLeaders.includes(userId) && clan.leaderId !== requester.id) return res.status(400).json({ message: "Only the owner can kick co-leaders" });
 
       const target = await storage.getUser(userId);
       if (!target || target.clanId !== clanId) return res.status(400).json({ message: "User is not in this clan" });
+      if (kickCoLeaders.includes(userId)) {
+        await storage.updateClan(clanId, { coLeaders: kickCoLeaders.filter(id => id !== userId) } as any);
+      }
 
       await storage.updateUser(userId, { clanId: null } as any);
       await storage.updateClan(clanId, {
@@ -943,6 +960,54 @@ export async function registerRoutes(
       res.json({ message: `${target.username} was kicked from the clan` });
     } catch (error) {
       res.status(500).json({ message: "Failed to kick member" });
+    }
+  });
+
+  app.post("/api/clans/:id/promote", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const clanId = Number(req.params.id);
+      const { userId } = req.body;
+      const requester = await storage.getUser(req.user!.id);
+      if (!requester) return res.status(404).json({ message: "User not found" });
+
+      const clan = await storage.getClan(clanId);
+      if (!clan) return res.status(404).json({ message: "Clan not found" });
+      if (clan.leaderId !== requester.id) return res.status(403).json({ message: "Only the clan owner can promote members" });
+
+      const target = await storage.getUser(userId);
+      if (!target || target.clanId !== clanId) return res.status(400).json({ message: "User is not in this clan" });
+      if (userId === clan.leaderId) return res.status(400).json({ message: "Owner is already the highest rank" });
+
+      const currentCoLeaders = Array.isArray(clan.coLeaders) ? (clan.coLeaders as number[]) : [];
+      if (currentCoLeaders.includes(userId)) return res.status(400).json({ message: "User is already a co-leader" });
+
+      await storage.updateClan(clanId, { coLeaders: [...currentCoLeaders, userId] } as any);
+      res.json({ message: `${target.username} is now a co-leader` });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to promote member" });
+    }
+  });
+
+  app.post("/api/clans/:id/demote", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const clanId = Number(req.params.id);
+      const { userId } = req.body;
+      const requester = await storage.getUser(req.user!.id);
+      if (!requester) return res.status(404).json({ message: "User not found" });
+
+      const clan = await storage.getClan(clanId);
+      if (!clan) return res.status(404).json({ message: "Clan not found" });
+      if (clan.leaderId !== requester.id) return res.status(403).json({ message: "Only the clan owner can demote co-leaders" });
+
+      const currentCoLeaders = Array.isArray(clan.coLeaders) ? (clan.coLeaders as number[]) : [];
+      if (!currentCoLeaders.includes(userId)) return res.status(400).json({ message: "User is not a co-leader" });
+
+      await storage.updateClan(clanId, { coLeaders: currentCoLeaders.filter(id => id !== userId) } as any);
+      res.json({ message: "Member has been demoted" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to demote member" });
     }
   });
 

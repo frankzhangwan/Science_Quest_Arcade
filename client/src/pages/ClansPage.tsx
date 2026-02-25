@@ -6,7 +6,10 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Shield, Users, Star, Gem, Award, Crown, Loader2,
   Plus, LogOut, UserMinus, ArrowLeft, Coins, MessageCircle, Send,
-  Pencil, Save, Target, Scroll, Sparkles, UserCheck, X
+  Pencil, Save, Target, Scroll, Sparkles, UserCheck, X,
+  Rocket, FlaskConical, Bot, Swords, Wand2, Flame, Bird, Diamond,
+  ShieldPlus, ShieldMinus,
+  type LucideIcon
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
@@ -22,6 +25,7 @@ interface Clan {
   description: string;
   leaderId: number;
   leaderName: string;
+  coLeaders: number[];
   icon: string;
   color: string;
   motto: string;
@@ -46,7 +50,24 @@ interface ClanMember {
   gems: number;
   badges: string[];
   avatarId: string;
+  equippedCosmetics: Record<string, string>;
+  inventory: string[];
+  totalGamesPlayed: number;
+  currentStreak: number;
 }
+
+const AVATAR_ICON_MAP: Record<string, { icon: LucideIcon; gradient: string }> = {
+  "astronaut": { icon: Rocket, gradient: "from-blue-500 to-cyan-500" },
+  "scientist": { icon: FlaskConical, gradient: "from-green-500 to-emerald-500" },
+  "avatar-robot": { icon: Bot, gradient: "from-gray-500 to-slate-600" },
+  "avatar-alien": { icon: Sparkles, gradient: "from-violet-500 to-purple-600" },
+  "avatar-ninja": { icon: Swords, gradient: "from-red-500 to-rose-600" },
+  "avatar-wizard": { icon: Wand2, gradient: "from-amber-500 to-yellow-600" },
+  "avatar-dragon": { icon: Flame, gradient: "from-orange-500 to-red-600" },
+  "avatar-phoenix": { icon: Bird, gradient: "from-pink-500 to-rose-600" },
+  "avatar-crystal": { icon: Diamond, gradient: "from-cyan-500 to-teal-600" },
+  "avatar-galaxy": { icon: Star, gradient: "from-purple-500 to-fuchsia-600" },
+};
 
 const CLAN_COLORS = [
   "hsl(270, 85%, 55%)", "hsl(210, 85%, 55%)", "hsl(150, 70%, 45%)",
@@ -144,6 +165,32 @@ export default function ClansPage() {
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
+  const promoteMutation = useMutation({
+    mutationFn: async ({ clanId, userId }: { clanId: number; userId: number }) => {
+      const res = await apiRequest("POST", `/api/clans/${clanId}/promote`, { userId });
+      return res.json();
+    },
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clans"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clans", vars.clanId] });
+      toast({ title: "Promoted!", description: "Member is now a co-leader" });
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const demoteMutation = useMutation({
+    mutationFn: async ({ clanId, userId }: { clanId: number; userId: number }) => {
+      const res = await apiRequest("POST", `/api/clans/${clanId}/demote`, { userId });
+      return res.json();
+    },
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clans"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clans", vars.clanId] });
+      toast({ title: "Demoted", description: "Member is no longer a co-leader" });
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
   const updateClanMutation = useMutation({
     mutationFn: async ({ clanId, data }: { clanId: number; data: any }) => {
       const res = await apiRequest("POST", `/api/clans/${clanId}/update`, data);
@@ -201,7 +248,10 @@ export default function ClansPage() {
 
   if (viewingClan && clanDetail) {
     const { clan, members } = clanDetail;
-    const isLeader = clan.leaderId === user?.id;
+    const coLeaderIds = Array.isArray(clan.coLeaders) ? clan.coLeaders : [];
+    const isOwner = clan.leaderId === user?.id;
+    const isCoLeader = coLeaderIds.includes(user?.id ?? -1);
+    const isLeader = isOwner || isCoLeader;
     const isMember = (user as any)?.clanId === clan.id;
     const clanEmoji = CLAN_ICON_EMOJIS[clan.icon] || "🛡️";
     const hasCoverContent = clan.motto || clan.goals || clan.plans || clan.attributes;
@@ -457,32 +507,57 @@ export default function ClansPage() {
           <Users className="w-5 h-5" /> Members ({members.length})
         </h2>
         <div className="space-y-2">
-          {members.map((m, i) => (
-            <Card key={m.id} className={`p-3 flex items-center gap-3 border-border ${m.id === user?.id ? "ring-2 ring-purple-500/30" : ""}`}>
-              <div className="w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0 relative overflow-hidden" style={{ backgroundColor: clan.color }}>
-                <div className="absolute inset-0 bg-black/20" />
-                <span className="relative z-10">{m.username.charAt(0).toUpperCase()}</span>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-bold text-sm truncate">
-                  {m.username}
-                  {m.id === clan.leaderId && (
-                    <Crown className="w-3.5 h-3.5 text-yellow-500 inline ml-1" />
-                  )}
-                </p>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <span>Lv.{m.level}</span>
-                  <span className="flex items-center gap-0.5"><Star className="w-3 h-3" /> {m.xp.toLocaleString()}</span>
-                  <span className="flex items-center gap-0.5"><Award className="w-3 h-3" /> {(m.badges || []).length}</span>
+          {members.map((m, i) => {
+            const avatarInfo = AVATAR_ICON_MAP[m.avatarId] || AVATAR_ICON_MAP["astronaut"];
+            const AvatarIcon = avatarInfo.icon;
+            const isMemberCoLeader = coLeaderIds.includes(m.id);
+            const isMemberOwner = m.id === clan.leaderId;
+            const equippedTitle = (m.equippedCosmetics || {})["title"];
+            return (
+              <Card key={m.id} className={`p-3 flex items-center gap-3 border-border ${m.id === user?.id ? "ring-2 ring-purple-500/30" : ""}`}>
+                <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${avatarInfo.gradient} flex items-center justify-center shrink-0`}>
+                  <AvatarIcon className="w-5 h-5 text-white" />
                 </div>
-              </div>
-              {isLeader && m.id !== user?.id && (
-                <Button size="sm" variant="ghost" onClick={() => kickMutation.mutate({ clanId: clan.id, userId: m.id })} className="text-red-500 hover:text-red-600 h-8" data-testid={`button-kick-${m.id}`}>
-                  <UserMinus className="w-4 h-4" />
-                </Button>
-              )}
-            </Card>
-          ))}
+                <div className="flex-1 min-w-0">
+                  <p className="font-bold text-sm truncate flex items-center gap-1">
+                    {m.username}
+                    {isMemberOwner && (
+                      <Badge className="bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 border-0 text-[9px] px-1 py-0 gap-0.5 ml-1"><Crown className="w-2.5 h-2.5" /> Owner</Badge>
+                    )}
+                    {isMemberCoLeader && !isMemberOwner && (
+                      <Badge className="bg-blue-500/15 text-blue-600 dark:text-blue-400 border-0 text-[9px] px-1 py-0 gap-0.5 ml-1"><Shield className="w-2.5 h-2.5" /> Co-Leader</Badge>
+                    )}
+                    {equippedTitle && (
+                      <Badge variant="outline" className="text-[9px] px-1 py-0 ml-1">{equippedTitle}</Badge>
+                    )}
+                  </p>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span>Lv.{m.level}</span>
+                    <span className="flex items-center gap-0.5"><Star className="w-3 h-3" /> {m.xp.toLocaleString()}</span>
+                    <span className="flex items-center gap-0.5"><Award className="w-3 h-3" /> {(m.badges || []).length}</span>
+                    <span className="flex items-center gap-0.5"><Coins className="w-3 h-3" /> {(m.coins || 0).toLocaleString()}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1">
+                  {isOwner && m.id !== user?.id && !isMemberCoLeader && (
+                    <Button size="sm" variant="ghost" onClick={() => promoteMutation.mutate({ clanId: clan.id, userId: m.id })} className="text-blue-500 hover:text-blue-600 h-8" title="Promote to Co-Leader" data-testid={`button-promote-${m.id}`}>
+                      <ShieldPlus className="w-4 h-4" />
+                    </Button>
+                  )}
+                  {isOwner && isMemberCoLeader && (
+                    <Button size="sm" variant="ghost" onClick={() => demoteMutation.mutate({ clanId: clan.id, userId: m.id })} className="text-amber-500 hover:text-amber-600 h-8" title="Remove Co-Leader" data-testid={`button-demote-${m.id}`}>
+                      <ShieldMinus className="w-4 h-4" />
+                    </Button>
+                  )}
+                  {isLeader && m.id !== user?.id && !isMemberOwner && !(isCoLeader && isMemberCoLeader) && (
+                    <Button size="sm" variant="ghost" onClick={() => kickMutation.mutate({ clanId: clan.id, userId: m.id })} className="text-red-500 hover:text-red-600 h-8" data-testid={`button-kick-${m.id}`}>
+                      <UserMinus className="w-4 h-4" />
+                    </Button>
+                  )}
+                </div>
+              </Card>
+            );
+          })}
         </div>
       </div>
     );
