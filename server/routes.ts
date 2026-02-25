@@ -1796,10 +1796,9 @@ export async function registerRoutes(
     try {
       const { xp, coins, gems, level, badges, bossesDefeated, inventory, rebirthLevel } = req.body;
       const updates: any = {};
-      if (xp !== undefined) { updates.xp = xp; updates.level = computeLevel(xp); }
-      if (coins !== undefined) updates.coins = coins;
-      if (gems !== undefined) updates.gems = gems;
-      if (level !== undefined) updates.level = level;
+      if (xp !== undefined) { updates.xp = Number(xp); updates.level = computeLevel(Number(xp)); }
+      if (coins !== undefined) updates.coins = Number(coins);
+      if (gems !== undefined) updates.gems = Number(gems);
       if (badges !== undefined) updates.badges = badges;
       if (bossesDefeated !== undefined) updates.bossesDefeated = bossesDefeated;
       if (inventory !== undefined) updates.inventory = inventory;
@@ -2513,14 +2512,13 @@ export async function registerRoutes(
 }
 
 function computeLevel(xp: number): number {
-  let level = 1;
+  if (typeof xp !== 'number' || isNaN(xp)) return 1;
   let xpCheck = 0;
   for (let l = 1; l <= 100; l++) {
     xpCheck += l * 100 + (l - 1) * 50;
     if (xp < xpCheck) {
-      level = l;
-      break;
+      return l;
     }
   }
-  return level;
+  return 100;
 }
