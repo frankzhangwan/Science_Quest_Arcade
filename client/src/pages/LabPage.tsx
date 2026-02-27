@@ -809,6 +809,8 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
       const data = await res.json();
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       let desc = `You earned ${data.rewards.xp} XP and ${data.rewards.coins} coins!`;
+      const ups = data.rewards.activeUpgrades || [];
+      if (ups.includes("upgrade-lab-mastery")) desc += ` (Lab Mastery 3x boost!)`;
       if (data.rewards.badgesEarned && data.rewards.badgesEarned.length > 0) {
         desc += ` New badge earned: ${data.rewards.badgesEarned.join(", ")}!`;
       }

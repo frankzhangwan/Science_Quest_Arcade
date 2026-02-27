@@ -95,8 +95,12 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       queryClient.invalidateQueries({ queryKey: ["/api/daily-challenge"] });
       let desc = `You earned ${data.rewards.xp} XP and ${data.rewards.coins} coins!`;
+      const ups = data.rewards.activeUpgrades || [];
+      if (ups.includes("powerup-bonus-round")) desc += ` (includes +50 Bonus Round XP!)`;
+      if (ups.includes("powerup-comeback-king")) desc += ` (Comeback King +50% XP!)`;
       if (data.rewards.dailyBonus) {
         desc += ` Daily Challenge bonus: +${data.rewards.dailyBonus.xp} XP, +${data.rewards.dailyBonus.coins} coins!`;
+        if (ups.includes("powerup-daily-double")) desc += ` (Daily Double active!)`;
       }
       if (data.rewards.badgesEarned && data.rewards.badgesEarned.length > 0) {
         desc += ` New badge${data.rewards.badgesEarned.length > 1 ? "s" : ""} earned!`;
