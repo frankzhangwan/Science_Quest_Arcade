@@ -3,13 +3,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Trophy, Users, Loader2, ArrowLeft, Zap, Coins, Clock, CheckCircle,
-  Swords, Star, Medal, Timer, Play, ChevronRight, Crown, Lock
+  Swords, Star, Medal, Timer, Play, ChevronRight, Crown, Lock, Gem,
+  User, Target, Shield, Flame, FlaskConical, Atom, Layers
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
 
 interface TournamentQuestion {
@@ -32,25 +33,50 @@ interface Tournament {
   endTime: string;
   xpReward: number;
   coinReward: number;
+  gemReward: number;
   createdAt: string;
+  gameMode: string;
+  format: string;
+  scope: string;
+  currentRound: number;
+  maxRounds: number;
+  bracket: any[];
 }
 
 interface TournamentEntry {
   id: number;
   tournamentId: number;
-  teamId: number;
+  teamId: number | null;
   teamName: string;
+  userId: number | null;
   score: number;
   timeTaken: number;
   completed: boolean;
   playedBy: number[];
   submittedAt: string | null;
+  round: number;
+  eliminated: boolean;
 }
 
 const STATUS_STYLES: Record<string, { bg: string; text: string; label: string }> = {
   upcoming: { bg: "bg-blue-500/10", text: "text-blue-600 dark:text-blue-400", label: "Upcoming" },
   active: { bg: "bg-green-500/10", text: "text-green-600 dark:text-green-400", label: "Live Now!" },
   completed: { bg: "bg-gray-500/10", text: "text-gray-600 dark:text-gray-400", label: "Ended" },
+};
+
+const GAME_MODE_INFO: Record<string, { icon: any; color: string; label: string }> = {
+  "quiz": { icon: Star, color: "text-yellow-500", label: "Classic Quiz" },
+  "speed-round": { icon: Zap, color: "text-orange-500", label: "Speed Round" },
+  "survival": { icon: Shield, color: "text-red-500", label: "Survival" },
+  "boss-rush": { icon: Swords, color: "text-purple-500", label: "Boss Rush" },
+  "lab-challenge": { icon: FlaskConical, color: "text-green-500", label: "Lab Challenge" },
+  "element-hunt": { icon: Atom, color: "text-cyan-500", label: "Element Hunt" },
+};
+
+const FORMAT_INFO: Record<string, { label: string; color: string }> = {
+  "open": { label: "Open", color: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
+  "elimination": { label: "Elimination", color: "bg-red-500/10 text-red-600 dark:text-red-400" },
+  "round-robin": { label: "Round Robin", color: "bg-purple-500/10 text-purple-600 dark:text-purple-400" },
 };
 
 function formatTimeLeft(endTime: string): string {
@@ -68,8 +94,10 @@ export default function TournamentsPage() {
   const { toast } = useToast();
   const [viewingTournament, setViewingTournament] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [activeTab, setActiveTab] = useState<"all" | "individual" | "team">("all");
 
   const userTeamId = (user as any)?.teamId;
+  const userId = (user as any)?.id;
 
   const { data: tournaments = [], isLoading } = useQuery<Tournament[]>({
     queryKey: ["/api/tournaments"],
@@ -90,14 +118,20 @@ export default function TournamentsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tournaments"] });
       if (viewingTournament) queryClient.invalidateQueries({ queryKey: ["/api/tournaments", viewingTournament] });
-      toast({ title: "Team Registered!", description: "Your team has been entered into the tournament!" });
+      toast({ title: "Registered!", description: "You've been entered into the tournament!" });
     },
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
-  const active = tournaments.filter(t => t.status === "active");
-  const upcoming = tournaments.filter(t => t.status === "upcoming");
-  const completed = tournaments.filter(t => t.status === "completed");
+  const filtered = tournaments.filter(t => {
+    if (activeTab === "individual") return t.scope === "individual";
+    if (activeTab === "team") return t.scope === "team";
+    return true;
+  });
+
+  const active = filtered.filter(t => t.status === "active");
+  const upcoming = filtered.filter(t => t.status === "upcoming");
+  const completed = filtered.filter(t => t.status === "completed").slice(0, 10);
 
   if (playing && viewingTournament && tournamentDetail) {
     return (
@@ -107,7 +141,7 @@ export default function TournamentsPage() {
           setPlaying(false);
           queryClient.invalidateQueries({ queryKey: ["/api/tournaments", viewingTournament] });
         }}
-        userId={(user as any)?.id}
+        userId={userId}
       />
     );
   }
@@ -115,9 +149,21 @@ export default function TournamentsPage() {
   if (viewingTournament && tournamentDetail) {
     const { tournament, entries } = tournamentDetail;
     const style = STATUS_STYLES[tournament.status] || STATUS_STYLES.upcoming;
-    const myEntry = entries.find(e => e.teamId === userTeamId);
-    const hasPlayed = myEntry && Array.isArray(myEntry.playedBy) && myEntry.playedBy.includes((user as any)?.id);
+    const modeInfo = GAME_MODE_INFO[tournament.gameMode] || GAME_MODE_INFO.quiz;
+    const formatInfo = FORMAT_INFO[tournament.format] || FORMAT_INFO.open;
+    const ModeIcon = modeInfo.icon;
+
+    const isIndividual = tournament.scope === "individual";
+    const myEntry = isIndividual
+      ? entries.find(e => e.userId === userId)
+      : entries.find(e => e.teamId === userTeamId);
+    const hasPlayed = isIndividual
+      ? myEntry?.completed
+      : myEntry && Array.isArray(myEntry.playedBy) && myEntry.playedBy.includes(userId);
     const canPlay = tournament.status === "active" && myEntry && !hasPlayed;
+    const canJoin = tournament.status !== "completed" && !myEntry && (isIndividual || userTeamId);
+
+    const sortedEntries = [...entries].sort((a, b) => b.score - a.score);
 
     return (
       <div className="max-w-3xl mx-auto p-4 space-y-4">
@@ -128,50 +174,60 @@ export default function TournamentsPage() {
         <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-yellow-500 via-amber-500 to-orange-500 p-6 text-white">
           <div className="flex items-start gap-4">
             <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-              <Trophy className="w-8 h-8" />
+              <ModeIcon className="w-8 h-8" />
             </div>
             <div className="flex-1">
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex items-center gap-2 mb-1 flex-wrap">
                 <Badge className={`${style.bg} ${style.text} border-0 text-xs font-bold`}>{style.label}</Badge>
-                <Badge className="bg-white/20 text-white border-0 text-xs">{tournament.type === "community" ? "Community Pack" : "Official"}</Badge>
+                <Badge className="bg-white/20 text-white border-0 text-xs">{isIndividual ? "Solo" : "Team"}</Badge>
+                <Badge className={`${formatInfo.color} border-0 text-xs font-bold`}>{formatInfo.label}</Badge>
+                <Badge className="bg-white/20 text-white border-0 text-xs">{modeInfo.label}</Badge>
               </div>
               <h1 className="text-2xl font-black" data-testid="text-tournament-title">{tournament.title}</h1>
               {tournament.description && <p className="text-sm opacity-90 mt-1">{tournament.description}</p>}
-              <div className="flex items-center gap-4 mt-2 text-xs opacity-80">
+              <div className="flex items-center gap-4 mt-2 text-xs opacity-80 flex-wrap">
                 <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {formatTimeLeft(tournament.endTime)}</span>
-                <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {entries.length}/{tournament.maxTeams} teams</span>
+                <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {entries.length}/{tournament.maxTeams} {isIndividual ? "players" : "teams"}</span>
                 <span className="flex items-center gap-1"><Star className="w-3 h-3" /> {(tournament.questions as TournamentQuestion[]).length} questions</span>
+                {tournament.format === "elimination" && (
+                  <span className="flex items-center gap-1"><Layers className="w-3 h-3" /> Round {tournament.currentRound}/{tournament.maxRounds}</span>
+                )}
               </div>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-3">
           <Card className="p-4 text-center">
             <Zap className="w-5 h-5 mx-auto text-purple-500 mb-1" />
             <p className="text-lg font-black">{tournament.xpReward}</p>
-            <p className="text-[10px] text-muted-foreground">XP Reward (1st)</p>
+            <p className="text-[10px] text-muted-foreground">XP (1st)</p>
           </Card>
           <Card className="p-4 text-center">
             <Coins className="w-5 h-5 mx-auto text-yellow-500 mb-1" />
             <p className="text-lg font-black">{tournament.coinReward}</p>
-            <p className="text-[10px] text-muted-foreground">Coin Reward (1st)</p>
+            <p className="text-[10px] text-muted-foreground">Coins (1st)</p>
+          </Card>
+          <Card className="p-4 text-center">
+            <Gem className="w-5 h-5 mx-auto text-cyan-500 mb-1" />
+            <p className="text-lg font-black">{tournament.gemReward || 5}</p>
+            <p className="text-[10px] text-muted-foreground">Gems (1st)</p>
           </Card>
         </div>
 
-        {!userTeamId && (
+        {!isIndividual && !userTeamId && (
           <Card className="p-4 bg-amber-500/5 border-amber-500/20">
             <p className="text-sm text-center flex items-center justify-center gap-2">
               <Lock className="w-4 h-4 text-amber-500" />
-              You need to be on a <span className="font-bold">team</span> to join tournaments!
+              You need to be on a <span className="font-bold">team</span> to join team tournaments!
             </p>
           </Card>
         )}
 
-        {userTeamId && !myEntry && tournament.status !== "completed" && (
+        {canJoin && (
           <Button className="w-full gap-2 font-bold text-base py-6" onClick={() => joinMutation.mutate(tournament.id)} disabled={joinMutation.isPending} data-testid="button-join-tournament">
             {joinMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Swords className="w-5 h-5" />}
-            Enter Tournament
+            {isIndividual ? "Enter Tournament" : "Enter Team Tournament"}
           </Button>
         )}
 
@@ -189,18 +245,42 @@ export default function TournamentsPage() {
           </Card>
         )}
 
+        {tournament.format === "elimination" && (
+          <Card className="p-4">
+            <h3 className="font-bold flex items-center gap-2 mb-3">
+              <Target className="w-4 h-4 text-red-500" /> Elimination Bracket
+            </h3>
+            <p className="text-sm text-muted-foreground mb-2">
+              Round {tournament.currentRound} of {tournament.maxRounds}. Bottom half gets eliminated each round!
+            </p>
+            <div className="space-y-1">
+              {sortedEntries.map((entry, i) => {
+                const isEliminated = entry.eliminated;
+                return (
+                  <div key={entry.id} className={`flex items-center gap-2 p-2 rounded-lg text-xs ${isEliminated ? "opacity-40 line-through" : (entry.userId === userId || entry.teamId === userTeamId) ? "bg-primary/5 ring-1 ring-primary/20" : "bg-muted/30"}`}>
+                    <span className="font-bold w-5 text-center">{i + 1}</span>
+                    <span className="flex-1 font-medium truncate">{entry.teamName}</span>
+                    <span className="font-bold text-purple-500">{entry.score}</span>
+                    {isEliminated && <Badge variant="outline" className="text-[8px] px-1 py-0 text-red-500 border-red-500/30">OUT</Badge>}
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        )}
+
         <Card className="p-4">
           <h3 className="font-bold flex items-center gap-2 mb-3">
             <Medal className="w-4 h-4 text-yellow-500" /> Leaderboard
           </h3>
           {entries.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">No teams registered yet.</p>
+            <p className="text-sm text-muted-foreground text-center py-4">No {isIndividual ? "players" : "teams"} registered yet.</p>
           ) : (
             <div className="space-y-2">
-              {entries.map((entry, i) => (
+              {sortedEntries.map((entry, i) => (
                 <div
                   key={entry.id}
-                  className={`flex items-center gap-3 p-2.5 rounded-lg ${entry.teamId === userTeamId ? "bg-primary/5 ring-1 ring-primary/20" : "bg-muted/30"}`}
+                  className={`flex items-center gap-3 p-2.5 rounded-lg ${(entry.userId === userId || entry.teamId === userTeamId) ? "bg-primary/5 ring-1 ring-primary/20" : "bg-muted/30"}`}
                   data-testid={`entry-${entry.id}`}
                 >
                   <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black ${
@@ -210,11 +290,15 @@ export default function TournamentsPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-bold truncate flex items-center gap-1">
+                      {isIndividual && <User className="w-3 h-3 text-muted-foreground" />}
+                      {!isIndividual && <Users className="w-3 h-3 text-muted-foreground" />}
                       {entry.teamName}
-                      {entry.teamId === userTeamId && <Badge variant="outline" className="text-[9px] px-1 py-0">You</Badge>}
+                      {(entry.userId === userId || entry.teamId === userTeamId) && <Badge variant="outline" className="text-[9px] px-1 py-0">You</Badge>}
                     </p>
                     <p className="text-[10px] text-muted-foreground">
-                      {entry.completed ? "All members played" : `${(entry.playedBy || []).length} played`}
+                      {isIndividual
+                        ? (entry.completed ? "Completed" : "In progress")
+                        : (entry.completed ? "All members played" : `${(entry.playedBy || []).length} played`)}
                     </p>
                   </div>
                   <div className="text-right">
@@ -239,16 +323,34 @@ export default function TournamentsPage() {
 
       <Card className="p-4 bg-gradient-to-r from-yellow-500/5 to-orange-500/5 border-yellow-500/20">
         <p className="text-sm text-muted-foreground">
-          <span className="font-bold text-foreground">Team Tournaments</span> are timed science quiz competitions between teams. Register your team, answer questions, and compete for XP and coin rewards! Each team member plays individually and scores are combined.
+          <span className="font-bold text-foreground">Tournaments</span> are timed science competitions. Compete solo or with your team in different game modes for XP, coins, and gems! Winners of elimination rounds advance while others are knocked out.
         </p>
       </Card>
 
+      <div className="flex gap-2">
+        {(["all", "individual", "team"] as const).map(tab => (
+          <Button
+            key={tab}
+            variant={activeTab === tab ? "default" : "outline"}
+            size="sm"
+            className="gap-1 font-bold text-xs"
+            onClick={() => setActiveTab(tab)}
+            data-testid={`button-filter-${tab}`}
+          >
+            {tab === "all" && <Trophy className="w-3 h-3" />}
+            {tab === "individual" && <User className="w-3 h-3" />}
+            {tab === "team" && <Users className="w-3 h-3" />}
+            {tab === "all" ? "All" : tab === "individual" ? "Solo" : "Team"}
+          </Button>
+        ))}
+      </div>
+
       {isLoading ? (
         <div className="flex justify-center py-16"><Loader2 className="w-8 h-8 animate-spin text-muted-foreground" /></div>
-      ) : tournaments.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <Card className="p-8 text-center">
           <Trophy className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
-          <p className="text-muted-foreground font-medium">No tournaments yet!</p>
+          <p className="text-muted-foreground font-medium">No tournaments found!</p>
           <p className="text-sm text-muted-foreground">Check back soon for upcoming competitions.</p>
         </Card>
       ) : (
@@ -293,6 +395,10 @@ export default function TournamentsPage() {
 
 function TournamentCard({ tournament, onClick }: { tournament: Tournament; onClick: () => void }) {
   const style = STATUS_STYLES[tournament.status] || STATUS_STYLES.upcoming;
+  const modeInfo = GAME_MODE_INFO[tournament.gameMode] || GAME_MODE_INFO.quiz;
+  const formatInfo = FORMAT_INFO[tournament.format] || FORMAT_INFO.open;
+  const ModeIcon = modeInfo.icon;
+
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
       <Card
@@ -306,20 +412,23 @@ function TournamentCard({ tournament, onClick }: { tournament: Tournament; onCli
             tournament.status === "upcoming" ? "bg-gradient-to-br from-blue-500 to-cyan-500" :
             "bg-gradient-to-br from-gray-400 to-gray-500"
           }`}>
-            <Trophy className="w-5 h-5 text-white" />
+            <ModeIcon className="w-5 h-5 text-white" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-0.5">
+            <div className="flex items-center gap-2 mb-0.5 flex-wrap">
               <p className="text-sm font-bold truncate">{tournament.title}</p>
               <Badge className={`${style.bg} ${style.text} border-0 text-[9px] px-1.5 py-0`}>{style.label}</Badge>
-              {tournament.type === "community" && (
-                <Badge variant="outline" className="text-[9px] px-1 py-0">Community</Badge>
-              )}
+              <Badge className={`${formatInfo.color} border-0 text-[9px] px-1.5 py-0`}>{formatInfo.label}</Badge>
             </div>
-            <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+            <div className="flex items-center gap-3 text-[10px] text-muted-foreground flex-wrap">
+              <span className="flex items-center gap-0.5">
+                {tournament.scope === "individual" ? <User className="w-2.5 h-2.5" /> : <Users className="w-2.5 h-2.5" />}
+                {tournament.scope === "individual" ? "Solo" : "Team"}
+              </span>
               <span className="flex items-center gap-0.5"><Star className="w-2.5 h-2.5" /> {(tournament.questions as TournamentQuestion[]).length}Q</span>
               <span className="flex items-center gap-0.5"><Zap className="w-2.5 h-2.5" /> {tournament.xpReward} XP</span>
               <span className="flex items-center gap-0.5"><Coins className="w-2.5 h-2.5" /> {tournament.coinReward}</span>
+              {(tournament.gemReward || 0) > 0 && <span className="flex items-center gap-0.5"><Gem className="w-2.5 h-2.5 text-cyan-500" /> {tournament.gemReward}</span>}
               {tournament.status !== "completed" && <span>{formatTimeLeft(tournament.endTime)}</span>}
             </div>
           </div>
@@ -337,12 +446,15 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [answered, setAnswered] = useState<number | null>(null);
-  const [timeLeft, setTimeLeft] = useState(30);
+  const [timeLeft, setTimeLeft] = useState(tournament.gameMode === "speed-round" ? 15 : 30);
   const [totalTime, setTotalTime] = useState(0);
   const [finished, setFinished] = useState(false);
   const [shuffledOptions, setShuffledOptions] = useState<{ text: string; originalIndex: number }[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval>>();
   const startTimeRef = useRef(Date.now());
+
+  const maxTime = tournament.gameMode === "speed-round" ? 15 : 30;
+  const isSurvival = tournament.gameMode === "survival";
 
   useEffect(() => {
     if (questions[currentQ]) {
@@ -361,7 +473,7 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
       setTimeLeft(prev => {
         if (prev <= 1) {
           handleTimeout();
-          return 30;
+          return maxTime;
         }
         return prev - 1;
       });
@@ -370,6 +482,13 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
   }, []);
 
   const handleTimeout = () => {
+    if (isSurvival) {
+      clearInterval(timerRef.current);
+      const totalTimeTaken = Math.floor((Date.now() - startTimeRef.current) / 1000);
+      setTotalTime(totalTimeTaken);
+      setFinished(true);
+      return;
+    }
     setCombo(0);
     nextQuestion();
   };
@@ -380,9 +499,11 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
       return res.json();
     },
     onSuccess: (data) => {
+      const parts = [`${data.rewards.xp} XP`, `${data.rewards.coins} coins`];
+      if (data.rewards.gems > 0) parts.push(`${data.rewards.gems} gems`);
       toast({
         title: "Tournament Round Complete!",
-        description: `You scored ${score} points! Earned ${data.rewards.xp} XP and ${data.rewards.coins} coins.`,
+        description: `You scored ${score} points! Earned ${parts.join(", ")}.`,
       });
       onFinish();
     },
@@ -398,12 +519,20 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
     setAnswered(optionIndex);
     const correct = originalIndex === questions[currentQ].correctIndex;
     if (correct) {
-      const points = 15 + combo * 5;
+      const basePoints = tournament.gameMode === "speed-round" ? 25 : 15;
+      const points = basePoints + combo * 5;
       setScore(prev => prev + points);
       setCombo(prev => prev + 1);
-      setTimeLeft(prev => Math.min(prev + 3, 30));
+      setTimeLeft(prev => Math.min(prev + 3, maxTime));
     } else {
       setCombo(0);
+      if (isSurvival) {
+        clearInterval(timerRef.current);
+        const totalTimeTaken = Math.floor((Date.now() - startTimeRef.current) / 1000);
+        setTotalTime(totalTimeTaken);
+        setFinished(true);
+        return;
+      }
       setTimeLeft(prev => Math.max(prev - 3, 1));
     }
     setTimeout(() => nextQuestion(), 1200);
@@ -418,7 +547,7 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
       setFinished(true);
     } else {
       setCurrentQ(prev => prev + 1);
-      setTimeLeft(30);
+      setTimeLeft(maxTime);
     }
   };
 
@@ -430,14 +559,18 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
   }, [finished]);
 
   if (finished) {
+    const modeInfo = GAME_MODE_INFO[tournament.gameMode] || GAME_MODE_INFO.quiz;
+    const ModeIcon = modeInfo.icon;
     return (
       <div className="max-w-md mx-auto p-4">
         <Card className="p-8 text-center space-y-4">
-          <Trophy className="w-16 h-16 mx-auto text-yellow-500" />
-          <h2 className="text-2xl font-black">Tournament Complete!</h2>
+          <ModeIcon className={`w-16 h-16 mx-auto ${modeInfo.color}`} />
+          <h2 className="text-2xl font-black">
+            {isSurvival && currentQ < questions.length - 1 ? "Eliminated!" : "Tournament Complete!"}
+          </h2>
           <p className="text-3xl font-black text-purple-500">{score} pts</p>
           <p className="text-sm text-muted-foreground">
-            {questions.length} questions in {totalTime}s
+            {isSurvival ? `Survived ${currentQ} questions` : `${questions.length} questions`} in {totalTime}s
           </p>
           {submitMutation.isPending && (
             <p className="text-sm flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Submitting score...</p>
@@ -450,10 +583,15 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
   const q = questions[currentQ];
   if (!q) return null;
 
+  const modeInfo = GAME_MODE_INFO[tournament.gameMode] || GAME_MODE_INFO.quiz;
+
   return (
     <div className="max-w-lg mx-auto p-4 space-y-4">
       <div className="flex items-center justify-between">
-        <Badge variant="outline" className="font-bold">{currentQ + 1}/{questions.length}</Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant="outline" className="font-bold">{currentQ + 1}/{questions.length}</Badge>
+          <Badge variant="outline" className={`font-bold text-[9px] ${modeInfo.color}`}>{modeInfo.label}</Badge>
+        </div>
         <div className="flex items-center gap-2">
           <Badge variant="secondary" className="gap-1 font-bold"><Zap className="w-3 h-3" /> {score}</Badge>
           {combo > 1 && <Badge className="bg-orange-500 text-white text-xs gap-0.5">x{combo}</Badge>}
@@ -464,7 +602,7 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
         <motion.div
           className={`absolute inset-y-0 left-0 rounded-full ${timeLeft <= 5 ? "bg-red-500" : timeLeft <= 10 ? "bg-yellow-500" : "bg-green-500"}`}
           initial={false}
-          animate={{ width: `${(timeLeft / 30) * 100}%` }}
+          animate={{ width: `${(timeLeft / maxTime) * 100}%` }}
           transition={{ duration: 0.5 }}
         />
       </div>
@@ -472,6 +610,7 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
         <span className={`text-sm font-bold ${timeLeft <= 5 ? "text-red-500" : "text-muted-foreground"}`}>
           <Timer className="w-3.5 h-3.5 inline mr-1" />{timeLeft}s
         </span>
+        {isSurvival && <span className="text-xs text-red-500 ml-2 font-semibold">(1 wrong = eliminated!)</span>}
       </div>
 
       <Card className="p-5">

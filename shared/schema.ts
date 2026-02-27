@@ -65,6 +65,7 @@ export const clans = pgTable("clans", {
   totalGems: integer("total_gems").notNull().default(0),
   totalBadges: integer("total_badges").notNull().default(0),
   createdAt: text("created_at").notNull(),
+  election: jsonb("election"),
 });
 
 export const insertClanSchema = createInsertSchema(clans).omit({ id: true });
@@ -84,6 +85,7 @@ export const teams = pgTable("teams", {
   totalCoins: integer("total_coins").notNull().default(0),
   totalBadges: integer("total_badges").notNull().default(0),
   createdAt: text("created_at").notNull(),
+  election: jsonb("election"),
 });
 
 export const insertTeamSchema = createInsertSchema(teams).omit({ id: true });
@@ -319,8 +321,15 @@ export const tournaments = pgTable("tournaments", {
   endTime: text("end_time").notNull(),
   xpReward: integer("xp_reward").notNull().default(100),
   coinReward: integer("coin_reward").notNull().default(50),
+  gemReward: integer("gem_reward").notNull().default(0),
   createdBy: integer("created_by").notNull(),
   createdAt: text("created_at").notNull(),
+  gameMode: text("game_mode").notNull().default("quiz"),
+  format: text("format").notNull().default("open"),
+  scope: text("scope").notNull().default("team"),
+  currentRound: integer("current_round").notNull().default(1),
+  maxRounds: integer("max_rounds").notNull().default(1),
+  bracket: jsonb("bracket").notNull().default([]),
 });
 
 export const insertTournamentSchema = createInsertSchema(tournaments).omit({ id: true });
@@ -330,13 +339,16 @@ export type Tournament = typeof tournaments.$inferSelect;
 export const tournamentEntries = pgTable("tournament_entries", {
   id: serial("id").primaryKey(),
   tournamentId: integer("tournament_id").notNull(),
-  teamId: integer("team_id").notNull(),
+  teamId: integer("team_id"),
   teamName: text("team_name").notNull(),
+  userId: integer("user_id"),
   score: integer("score").notNull().default(0),
   timeTaken: integer("time_taken").notNull().default(0),
   completed: boolean("completed").notNull().default(false),
   playedBy: jsonb("played_by").notNull().default([]),
   submittedAt: text("submitted_at"),
+  round: integer("round").notNull().default(1),
+  eliminated: boolean("eliminated").notNull().default(false),
 });
 
 export const insertTournamentEntrySchema = createInsertSchema(tournamentEntries).omit({ id: true });
@@ -361,6 +373,28 @@ export const trades = pgTable("trades", {
 export const insertTradeSchema = createInsertSchema(trades).omit({ id: true });
 export type InsertTrade = z.infer<typeof insertTradeSchema>;
 export type Trade = typeof trades.$inferSelect;
+
+export const clanBattles = pgTable("clan_battles", {
+  id: serial("id").primaryKey(),
+  challengerClanId: integer("challenger_clan_id").notNull(),
+  challengerClanName: text("challenger_clan_name").notNull(),
+  defenderClanId: integer("defender_clan_id").notNull(),
+  defenderClanName: text("defender_clan_name").notNull(),
+  status: text("status").notNull().default("pending"),
+  matchups: jsonb("matchups").notNull().default([]),
+  challengerScore: integer("challenger_score").notNull().default(0),
+  defenderScore: integer("defender_score").notNull().default(0),
+  winnerId: integer("winner_id"),
+  winnerName: text("winner_name"),
+  gemReward: integer("gem_reward").notNull().default(10),
+  xpReward: integer("xp_reward").notNull().default(500),
+  createdAt: text("created_at").notNull(),
+  completedAt: text("completed_at"),
+});
+
+export const insertClanBattleSchema = createInsertSchema(clanBattles).omit({ id: true });
+export type InsertClanBattle = z.infer<typeof insertClanBattleSchema>;
+export type ClanBattle = typeof clanBattles.$inferSelect;
 
 export const chatMessages = pgTable("chat_messages", {
   id: serial("id").primaryKey(),

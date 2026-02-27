@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, type Team, type InsertTeam, type NewsPost, type InsertNewsPost, type NewsComment, type InsertNewsComment, type NewsReaction, type ChatMessage, type InsertChatMessage, type Tournament, type InsertTournament, type TournamentEntry, type InsertTournamentEntry, type Trade, type InsertTrade, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans, teams, newsPosts, newsComments, newsReactions, chatMessages, tournaments, tournamentEntries, trades } from "@shared/schema";
+import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, type Team, type InsertTeam, type NewsPost, type InsertNewsPost, type NewsComment, type InsertNewsComment, type NewsReaction, type ChatMessage, type InsertChatMessage, type Tournament, type InsertTournament, type TournamentEntry, type InsertTournamentEntry, type Trade, type InsertTrade, type ClanBattle, type InsertClanBattle, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans, teams, newsPosts, newsComments, newsReactions, chatMessages, tournaments, tournamentEntries, trades, clanBattles } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq, desc, and, sql } from "drizzle-orm";
 import pg from "pg";
@@ -86,6 +86,12 @@ export interface IStorage {
   createTrade(trade: InsertTrade): Promise<Trade>;
   updateTrade(id: number, updates: Partial<InsertTrade>): Promise<Trade | undefined>;
   deleteTrade(id: number): Promise<boolean>;
+  getTournamentEntryByUser(tournamentId: number, userId: number): Promise<TournamentEntry | undefined>;
+  getClanBattles(): Promise<ClanBattle[]>;
+  getClanBattle(id: number): Promise<ClanBattle | undefined>;
+  createClanBattle(battle: InsertClanBattle): Promise<ClanBattle>;
+  updateClanBattle(id: number, updates: Partial<InsertClanBattle>): Promise<ClanBattle | undefined>;
+  getClanBattlesByClan(clanId: number): Promise<ClanBattle[]>;
   sessionStore: session.Store;
 }
 
@@ -478,6 +484,35 @@ export class DatabaseStorage implements IStorage {
   async deleteTrade(id: number): Promise<boolean> {
     const result = await db.delete(trades).where(eq(trades.id, id));
     return true;
+  }
+
+  async getTournamentEntryByUser(tournamentId: number, userId: number): Promise<TournamentEntry | undefined> {
+    const [entry] = await db.select().from(tournamentEntries).where(and(eq(tournamentEntries.tournamentId, tournamentId), eq(tournamentEntries.userId, userId)));
+    return entry;
+  }
+
+  async getClanBattles(): Promise<ClanBattle[]> {
+    return db.select().from(clanBattles).orderBy(desc(clanBattles.id));
+  }
+
+  async getClanBattle(id: number): Promise<ClanBattle | undefined> {
+    const [battle] = await db.select().from(clanBattles).where(eq(clanBattles.id, id));
+    return battle;
+  }
+
+  async createClanBattle(battle: InsertClanBattle): Promise<ClanBattle> {
+    const [created] = await db.insert(clanBattles).values(battle).returning();
+    return created;
+  }
+
+  async updateClanBattle(id: number, updates: Partial<InsertClanBattle>): Promise<ClanBattle | undefined> {
+    const [updated] = await db.update(clanBattles).set(updates).where(eq(clanBattles.id, id)).returning();
+    return updated;
+  }
+
+  async getClanBattlesByClan(clanId: number): Promise<ClanBattle[]> {
+    const all = await db.select().from(clanBattles).orderBy(desc(clanBattles.id));
+    return all.filter(b => b.challengerClanId === clanId || b.defenderClanId === clanId);
   }
 }
 

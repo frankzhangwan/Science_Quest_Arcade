@@ -9,7 +9,7 @@ import {
   Pencil, Save, Target, Scroll, Sparkles, UserCheck, X,
   Rocket, FlaskConical, Bot, Swords, Wand2, Flame, Bird, Diamond,
   ShieldPlus, ShieldMinus, ClipboardList, Check, Trash2, CirclePlus,
-  Snowflake, Orbit,
+  Snowflake, Orbit, Vote,
   type LucideIcon
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -23,6 +23,16 @@ interface JoinTestQuestion {
   question: string;
   options: string[];
   correctIndex: number;
+}
+
+interface ClanElection {
+  active: boolean;
+  candidates: { id: number; username: string; votes: number }[];
+  votes: Record<string, number>;
+  startedAt: string;
+  startedBy: number;
+  totalMembers: number;
+  winner?: { id: number; username: string; votes: number };
 }
 
 interface Clan {
@@ -46,6 +56,7 @@ interface Clan {
   totalCoins: number;
   totalGems: number;
   totalBadges: number;
+  election: ClanElection | null;
   createdAt: string;
 }
 
@@ -222,6 +233,32 @@ export default function ClansPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/clans"] });
       queryClient.invalidateQueries({ queryKey: ["/api/clans", vars.clanId] });
       toast({ title: "Demoted", description: "Member is no longer a co-leader" });
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const startElectionMutation = useMutation({
+    mutationFn: async (clanId: number) => {
+      const res = await apiRequest("POST", `/api/clans/${clanId}/election/start`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clans"] });
+      if (viewingClan) queryClient.invalidateQueries({ queryKey: ["/api/clans", viewingClan] });
+      toast({ title: "Election Started!", description: "Members can now vote for a new leader." });
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const voteElectionMutation = useMutation({
+    mutationFn: async ({ clanId, candidateId }: { clanId: number; candidateId: number }) => {
+      const res = await apiRequest("POST", `/api/clans/${clanId}/election/vote`, { candidateId });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clans"] });
+      if (viewingClan) queryClient.invalidateQueries({ queryKey: ["/api/clans", viewingClan] });
+      toast({ title: "Vote Cast!", description: "Your vote has been recorded." });
     },
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
@@ -588,6 +625,67 @@ export default function ClansPage() {
                 <Send className="w-4 h-4" />
               </Button>
             </div>
+          </Card>
+        )}
+
+        {isMember && (
+          <Card className="p-4 mb-6 border-border">
+            <h2 className="text-lg font-black mb-3 flex items-center gap-2">
+              <Vote className="w-5 h-5 text-indigo-500" /> Leadership Election
+            </h2>
+            {clan.election && clan.election.active ? (
+              <div>
+                <p className="text-sm text-muted-foreground mb-3">
+                  An election is in progress! Vote for your preferred candidate.
+                </p>
+                <div className="space-y-2 mb-3">
+                  {(clan.election.candidates || []).map((candidate) => {
+                    const hasVoted = clan.election?.votes ? String(user?.id) in (clan.election.votes as Record<string, number>) : false;
+                    return (
+                      <div key={candidate.id} className="flex items-center gap-3 p-3 bg-muted/30 rounded-lg" data-testid={`election-candidate-${candidate.id}`}>
+                        <div className="flex-1">
+                          <p className="font-bold text-sm">{candidate.username}</p>
+                          <p className="text-xs text-muted-foreground">{candidate.votes} vote{candidate.votes !== 1 ? "s" : ""}</p>
+                        </div>
+                        {!hasVoted && (
+                          <Button
+                            size="sm"
+                            onClick={() => voteElectionMutation.mutate({ clanId: clan.id, candidateId: candidate.id })}
+                            disabled={voteElectionMutation.isPending}
+                            className="gap-1 font-bold"
+                            data-testid={`button-vote-${candidate.id}`}
+                          >
+                            <Vote className="w-3 h-3" /> Vote
+                          </Button>
+                        )}
+                        {hasVoted && (
+                          <Badge variant="secondary" className="text-[10px]">Voted</Badge>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                {(clan.election.candidates || []).length === 0 && (
+                  <p className="text-sm text-muted-foreground italic">No candidates registered yet.</p>
+                )}
+              </div>
+            ) : (
+              <div>
+                <p className="text-sm text-muted-foreground mb-3">
+                  No election is currently active. Leaders can call an election to let members vote on new leadership.
+                </p>
+                {isLeader && (
+                  <Button
+                    onClick={() => startElectionMutation.mutate(clan.id)}
+                    disabled={startElectionMutation.isPending}
+                    className="gap-2 font-bold"
+                    data-testid="button-call-election"
+                  >
+                    <Vote className="w-4 h-4" /> Call Election
+                  </Button>
+                )}
+              </div>
+            )}
           </Card>
         )}
 

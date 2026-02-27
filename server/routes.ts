@@ -514,16 +514,14 @@ export async function registerRoutes(
         }
       }
 
-      const updates: any = {};
+      const updates: any = { bossesDefeated: updatedBosses };
       if (gemsEarned > 0) {
         updates.gems = (user.gems || 0) + gemsEarned;
       }
       if (itemsAwarded.length > 0) {
         updates.inventory = [...user.inventory, ...itemsAwarded];
       }
-      if (Object.keys(updates).length > 0) {
-        await storage.updateUser(user.id, updates);
-      }
+      await storage.updateUser(user.id, updates);
       
       res.json({ gemsEarned, itemsAwarded, bossXpMultiplier, bossCoinsMultiplier });
     } catch (error) {
@@ -2274,8 +2272,15 @@ export async function registerRoutes(
         endTime,
         xpReward: xpReward || 100,
         coinReward: coinReward || 50,
+        gemReward: req.body.gemReward || 0,
         createdBy: req.user!.id,
         createdAt: new Date().toISOString(),
+        gameMode: req.body.gameMode || "quiz",
+        format: req.body.format || "open",
+        scope: req.body.scope || "team",
+        currentRound: 1,
+        maxRounds: req.body.maxRounds || 1,
+        bracket: [],
       });
       res.json(tournament);
     } catch (error) {
@@ -2289,32 +2294,52 @@ export async function registerRoutes(
       const tournamentId = Number(req.params.id);
       const user = await storage.getUser(req.user!.id);
       if (!user) return res.status(404).json({ message: "User not found" });
-      if (!user.teamId) return res.status(400).json({ message: "You need to be on a team to join a tournament" });
 
       const tournament = await storage.getTournament(tournamentId);
       if (!tournament) return res.status(404).json({ message: "Tournament not found" });
       if (tournament.status === "completed") return res.status(400).json({ message: "This tournament has ended" });
 
-      const existing = await storage.getTournamentEntry(tournamentId, user.teamId);
-      if (existing) return res.status(400).json({ message: "Your team is already registered" });
-
       const entries = await storage.getTournamentEntries(tournamentId);
       if (entries.length >= tournament.maxTeams) return res.status(400).json({ message: "Tournament is full" });
 
-      const team = await storage.getTeam(user.teamId);
-      if (!team) return res.status(404).json({ message: "Team not found" });
-
-      const entry = await storage.createTournamentEntry({
-        tournamentId,
-        teamId: user.teamId,
-        teamName: team.name,
-        score: 0,
-        timeTaken: 0,
-        completed: false,
-        playedBy: [],
-        submittedAt: null,
-      });
-      res.json(entry);
+      if (tournament.scope === "individual") {
+        const existing = await storage.getTournamentEntryByUser(tournamentId, user.id);
+        if (existing) return res.status(400).json({ message: "You are already registered" });
+        const entry = await storage.createTournamentEntry({
+          tournamentId,
+          teamId: null,
+          teamName: user.username,
+          userId: user.id,
+          score: 0,
+          timeTaken: 0,
+          completed: false,
+          playedBy: [],
+          submittedAt: null,
+          round: 1,
+          eliminated: false,
+        });
+        res.json(entry);
+      } else {
+        if (!user.teamId) return res.status(400).json({ message: "You need to be on a team to join a team tournament" });
+        const existing = await storage.getTournamentEntry(tournamentId, user.teamId);
+        if (existing) return res.status(400).json({ message: "Your team is already registered" });
+        const team = await storage.getTeam(user.teamId);
+        if (!team) return res.status(404).json({ message: "Team not found" });
+        const entry = await storage.createTournamentEntry({
+          tournamentId,
+          teamId: user.teamId,
+          teamName: team.name,
+          userId: null,
+          score: 0,
+          timeTaken: 0,
+          completed: false,
+          playedBy: [],
+          submittedAt: null,
+          round: 1,
+          eliminated: false,
+        });
+        res.json(entry);
+      }
     } catch (error) {
       res.status(500).json({ message: "Failed to join tournament" });
     }
@@ -2327,42 +2352,88 @@ export async function registerRoutes(
       const { score, timeTaken } = req.body;
       const user = await storage.getUser(req.user!.id);
       if (!user) return res.status(404).json({ message: "User not found" });
-      if (!user.teamId) return res.status(400).json({ message: "You need to be on a team" });
 
       const tournament = await storage.getTournament(tournamentId);
       if (!tournament) return res.status(404).json({ message: "Tournament not found" });
       if (tournament.status !== "active") return res.status(400).json({ message: "Tournament is not currently active" });
 
-      const entry = await storage.getTournamentEntry(tournamentId, user.teamId);
-      if (!entry) return res.status(400).json({ message: "Your team hasn't joined this tournament" });
+      let entry: any;
+      if (tournament.scope === "individual") {
+        entry = await storage.getTournamentEntryByUser(tournamentId, user.id);
+        if (!entry) return res.status(400).json({ message: "You haven't joined this tournament" });
+        if (entry.completed) return res.status(400).json({ message: "You already completed this tournament" });
 
-      const alreadyPlayed = Array.isArray(entry.playedBy) && (entry.playedBy as number[]).includes(user.id);
-      if (alreadyPlayed) return res.status(400).json({ message: "You already played in this tournament" });
+        const updated = await storage.updateTournamentEntry(entry.id, {
+          score: (score || 0),
+          timeTaken: (timeTaken || 0),
+          playedBy: [user.id] as any,
+          completed: true,
+          submittedAt: new Date().toISOString(),
+        } as any);
 
-      const newScore = entry.score + (score || 0);
-      const newTimeTaken = entry.timeTaken + (timeTaken || 0);
-      const newPlayedBy = [...(Array.isArray(entry.playedBy) ? entry.playedBy as number[] : []), user.id];
+        const xpEarned = Math.floor((score || 0) / 5);
+        const coinsEarned = Math.floor((score || 0) / 10);
+        let gemsEarned = 0;
 
-      const team = await storage.getTeam(user.teamId);
-      const teamMembers = team ? await storage.getTeamMembers(user.teamId) : [];
-      const allPlayed = teamMembers.length > 0 && teamMembers.every(m => newPlayedBy.includes(m.id));
+        const allEntries = await storage.getTournamentEntries(tournamentId);
+        const completedEntries = allEntries.filter(e => e.completed || e.id === entry.id);
+        const sorted = completedEntries.sort((a, b) => {
+          const sa = a.id === entry.id ? (score || 0) : a.score;
+          const sb = b.id === entry.id ? (score || 0) : b.score;
+          return sb - sa;
+        });
+        const rank = sorted.findIndex(e => e.id === entry.id) + 1;
+        if (rank === 1 && completedEntries.length >= 2) {
+          gemsEarned = tournament.gemReward || 5;
+        }
 
-      const updated = await storage.updateTournamentEntry(entry.id, {
-        score: newScore,
-        timeTaken: newTimeTaken,
-        playedBy: newPlayedBy as any,
-        completed: allPlayed,
-        submittedAt: new Date().toISOString(),
-      } as any);
+        const userUpdates: any = { xp: user.xp + xpEarned, coins: user.coins + coinsEarned };
+        if (gemsEarned > 0) userUpdates.gems = (user.gems || 0) + gemsEarned;
+        await storage.updateUser(user.id, userUpdates);
 
-      const xpEarned = Math.floor((score || 0) / 5);
-      const coinsEarned = Math.floor((score || 0) / 10);
-      await storage.updateUser(user.id, {
-        xp: user.xp + xpEarned,
-        coins: user.coins + coinsEarned,
-      } as any);
+        res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned, gems: gemsEarned } });
+      } else {
+        if (!user.teamId) return res.status(400).json({ message: "You need to be on a team" });
+        entry = await storage.getTournamentEntry(tournamentId, user.teamId);
+        if (!entry) return res.status(400).json({ message: "Your team hasn't joined this tournament" });
 
-      res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned } });
+        const alreadyPlayed = Array.isArray(entry.playedBy) && (entry.playedBy as number[]).includes(user.id);
+        if (alreadyPlayed) return res.status(400).json({ message: "You already played in this tournament" });
+
+        const newScore = entry.score + (score || 0);
+        const newTimeTaken = entry.timeTaken + (timeTaken || 0);
+        const newPlayedBy = [...(Array.isArray(entry.playedBy) ? entry.playedBy as number[] : []), user.id];
+
+        const team = await storage.getTeam(user.teamId);
+        const teamMembers = team ? await storage.getTeamMembers(user.teamId) : [];
+        const allPlayed = teamMembers.length > 0 && teamMembers.every(m => newPlayedBy.includes(m.id));
+
+        const updated = await storage.updateTournamentEntry(entry.id, {
+          score: newScore,
+          timeTaken: newTimeTaken,
+          playedBy: newPlayedBy as any,
+          completed: allPlayed,
+          submittedAt: new Date().toISOString(),
+        } as any);
+
+        const xpEarned = Math.floor((score || 0) / 5);
+        const coinsEarned = Math.floor((score || 0) / 10);
+        let gemsEarned = 0;
+
+        if (allPlayed) {
+          const allEntries = await storage.getTournamentEntries(tournamentId);
+          const sorted = [...allEntries].sort((a, b) => b.score - a.score);
+          if (sorted[0]?.id === entry.id && sorted.length >= 2) {
+            gemsEarned = tournament.gemReward || 5;
+          }
+        }
+
+        const userUpdates: any = { xp: user.xp + xpEarned, coins: user.coins + coinsEarned };
+        if (gemsEarned > 0) userUpdates.gems = (user.gems || 0) + gemsEarned;
+        await storage.updateUser(user.id, userUpdates);
+
+        res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned, gems: gemsEarned } });
+      }
     } catch (error) {
       res.status(500).json({ message: "Failed to submit score" });
     }
@@ -2777,6 +2848,343 @@ export async function registerRoutes(
       res.status(500).json({ message: "Failed to send gift" });
     }
   });
+
+  // === ELECTION ROUTES ===
+  async function handleElectionStart(type: "clan" | "team", entityId: number, userId: number, res: any) {
+    const entity = type === "clan" ? await storage.getClan(entityId) : await storage.getTeam(entityId);
+    if (!entity) return res.status(404).json({ message: `${type} not found` });
+    const user = await storage.getUser(userId);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    if (type === "clan" && user.clanId !== entityId) return res.status(403).json({ message: "You're not in this clan" });
+    if (type === "team" && user.teamId !== entityId) return res.status(403).json({ message: "You're not on this team" });
+
+    const election = entity.election as any;
+    if (election?.active) return res.status(400).json({ message: "An election is already running" });
+
+    const members = type === "clan" ? await storage.getClanMembers(entityId) : await storage.getTeamMembers(entityId);
+    if (members.length < 2) return res.status(400).json({ message: "Need at least 2 members for an election" });
+
+    const candidates = members.map(m => ({ id: m.id, username: m.username, votes: 0 }));
+    const newElection = { active: true, candidates, votes: {} as Record<string, number>, startedAt: new Date().toISOString(), startedBy: userId, totalMembers: members.length };
+
+    if (type === "clan") {
+      await storage.updateClan(entityId, { election: newElection } as any);
+    } else {
+      await storage.updateTeam(entityId, { election: newElection } as any);
+    }
+    res.json({ message: "Election started! All members can now vote.", election: newElection });
+  }
+
+  async function handleElectionVote(type: "clan" | "team", entityId: number, userId: number, candidateId: number, res: any) {
+    const entity = type === "clan" ? await storage.getClan(entityId) : await storage.getTeam(entityId);
+    if (!entity) return res.status(404).json({ message: `${type} not found` });
+    const user = await storage.getUser(userId);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    if (type === "clan" && user.clanId !== entityId) return res.status(403).json({ message: "You're not in this clan" });
+    if (type === "team" && user.teamId !== entityId) return res.status(403).json({ message: "You're not on this team" });
+
+    const election = entity.election as any;
+    if (!election?.active) return res.status(400).json({ message: "No active election" });
+
+    if (election.votes[String(userId)]) return res.status(400).json({ message: "You already voted" });
+
+    election.votes[String(userId)] = candidateId;
+    const candidate = election.candidates.find((c: any) => c.id === candidateId);
+    if (!candidate) return res.status(400).json({ message: "Invalid candidate" });
+    candidate.votes += 1;
+
+    const totalVotes = Object.keys(election.votes).length;
+    const members = type === "clan" ? await storage.getClanMembers(entityId) : await storage.getTeamMembers(entityId);
+
+    if (totalVotes >= members.length) {
+      const winner = [...election.candidates].sort((a: any, b: any) => b.votes - a.votes)[0];
+      election.active = false;
+      election.winner = winner;
+      if (type === "clan") {
+        await storage.updateClan(entityId, { election, leaderId: winner.id, leaderName: winner.username } as any);
+      } else {
+        await storage.updateTeam(entityId, { election, leaderId: winner.id, leaderName: winner.username } as any);
+      }
+      return res.json({ message: `Election complete! ${winner.username} is the new leader!`, election, resolved: true });
+    }
+
+    if (type === "clan") {
+      await storage.updateClan(entityId, { election } as any);
+    } else {
+      await storage.updateTeam(entityId, { election } as any);
+    }
+    res.json({ message: "Vote recorded!", election, resolved: false, votesRemaining: members.length - totalVotes });
+  }
+
+  app.post("/api/clans/:id/election/start", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try { await handleElectionStart("clan", Number(req.params.id), req.user!.id, res); } catch { res.status(500).json({ message: "Failed to start election" }); }
+  });
+
+  app.post("/api/clans/:id/election/vote", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try { await handleElectionVote("clan", Number(req.params.id), req.user!.id, req.body.candidateId, res); } catch { res.status(500).json({ message: "Failed to vote" }); }
+  });
+
+  app.post("/api/teams/:id/election/start", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try { await handleElectionStart("team", Number(req.params.id), req.user!.id, res); } catch { res.status(500).json({ message: "Failed to start election" }); }
+  });
+
+  app.post("/api/teams/:id/election/vote", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try { await handleElectionVote("team", Number(req.params.id), req.user!.id, req.body.candidateId, res); } catch { res.status(500).json({ message: "Failed to vote" }); }
+  });
+
+  // === CLAN BATTLES ===
+  app.get("/api/clan-battles", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const user = await storage.getUser(req.user!.id);
+      if (!user || !user.clanId) return res.json([]);
+      const battles = await storage.getClanBattlesByClan(user.clanId);
+      res.json(battles);
+    } catch { res.status(500).json({ message: "Failed to fetch clan battles" }); }
+  });
+
+  app.get("/api/clan-battles/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const battle = await storage.getClanBattle(Number(req.params.id));
+      if (!battle) return res.status(404).json({ message: "Battle not found" });
+      res.json(battle);
+    } catch { res.status(500).json({ message: "Failed to fetch battle" }); }
+  });
+
+  app.post("/api/clan-battles/challenge", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const user = await storage.getUser(req.user!.id);
+      if (!user || !user.clanId) return res.status(400).json({ message: "You need to be in a clan" });
+
+      const myClan = await storage.getClan(user.clanId);
+      if (!myClan) return res.status(404).json({ message: "Your clan not found" });
+      if (myClan.leaderId !== user.id && !(Array.isArray(myClan.coLeaders) && (myClan.coLeaders as number[]).includes(user.id))) {
+        return res.status(403).json({ message: "Only leaders and co-leaders can challenge" });
+      }
+
+      const { defenderClanId } = req.body;
+      if (!defenderClanId || defenderClanId === user.clanId) return res.status(400).json({ message: "Invalid target clan" });
+
+      const defender = await storage.getClan(defenderClanId);
+      if (!defender) return res.status(404).json({ message: "Target clan not found" });
+
+      const existing = await storage.getClanBattlesByClan(user.clanId);
+      const activeBattle = existing.find(b => (b.status === "pending" || b.status === "active") && (b.defenderClanId === defenderClanId || b.challengerClanId === defenderClanId));
+      if (activeBattle) return res.status(400).json({ message: "There's already an active battle with this clan" });
+
+      const challengerMembers = await storage.getClanMembers(user.clanId);
+      const defenderMembers = await storage.getClanMembers(defenderClanId);
+      const matchCount = Math.min(challengerMembers.length, defenderMembers.length, 5);
+
+      const matchups = Array.from({ length: matchCount }).map((_, i) => ({
+        round: i + 1,
+        challengerUserId: challengerMembers[i]?.id || null,
+        challengerUsername: challengerMembers[i]?.username || "TBD",
+        defenderUserId: defenderMembers[i]?.id || null,
+        defenderUsername: defenderMembers[i]?.username || "TBD",
+        challengerScore: 0,
+        defenderScore: 0,
+        completed: false,
+      }));
+
+      const battle = await storage.createClanBattle({
+        challengerClanId: user.clanId,
+        challengerClanName: myClan.name,
+        defenderClanId,
+        defenderClanName: defender.name,
+        status: "pending",
+        matchups,
+        challengerScore: 0,
+        defenderScore: 0,
+        winnerId: null,
+        winnerName: null,
+        gemReward: 10,
+        xpReward: 500,
+        createdAt: new Date().toISOString(),
+        completedAt: null,
+      });
+      res.json(battle);
+    } catch { res.status(500).json({ message: "Failed to create clan battle" }); }
+  });
+
+  app.post("/api/clan-battles/:id/accept", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const battle = await storage.getClanBattle(Number(req.params.id));
+      if (!battle) return res.status(404).json({ message: "Battle not found" });
+      if (battle.status !== "pending") return res.status(400).json({ message: "Battle already started or completed" });
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user || user.clanId !== battle.defenderClanId) return res.status(403).json({ message: "Only the defending clan can accept" });
+
+      const defClan = await storage.getClan(battle.defenderClanId);
+      if (!defClan) return res.status(404).json({ message: "Clan not found" });
+      if (defClan.leaderId !== user.id && !(Array.isArray(defClan.coLeaders) && (defClan.coLeaders as number[]).includes(user.id))) {
+        return res.status(403).json({ message: "Only leaders and co-leaders can accept challenges" });
+      }
+
+      await storage.updateClanBattle(battle.id, { status: "active" } as any);
+      res.json({ message: "Challenge accepted! Battle is now active." });
+    } catch { res.status(500).json({ message: "Failed to accept battle" }); }
+  });
+
+  app.post("/api/clan-battles/:id/submit-score", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const battle = await storage.getClanBattle(Number(req.params.id));
+      if (!battle) return res.status(404).json({ message: "Battle not found" });
+      if (battle.status !== "active") return res.status(400).json({ message: "Battle is not active" });
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const { roundIndex, score } = req.body;
+      const matchups = battle.matchups as any[];
+      if (roundIndex < 0 || roundIndex >= matchups.length) return res.status(400).json({ message: "Invalid round" });
+
+      const matchup = matchups[roundIndex];
+      if (matchup.completed) return res.status(400).json({ message: "This round is already completed" });
+
+      const isChallenger = user.id === matchup.challengerUserId;
+      const isDefender = user.id === matchup.defenderUserId;
+      if (!isChallenger && !isDefender) return res.status(403).json({ message: "You're not a participant in this round" });
+
+      if (isChallenger) {
+        if (matchup.challengerScore > 0) return res.status(400).json({ message: "You already submitted a score" });
+        matchup.challengerScore = score || 0;
+      } else {
+        if (matchup.defenderScore > 0) return res.status(400).json({ message: "You already submitted a score" });
+        matchup.defenderScore = score || 0;
+      }
+
+      if (matchup.challengerScore > 0 && matchup.defenderScore > 0) {
+        matchup.completed = true;
+      }
+
+      let challengerTotal = 0, defenderTotal = 0;
+      for (const m of matchups) {
+        challengerTotal += m.challengerScore || 0;
+        defenderTotal += m.defenderScore || 0;
+      }
+
+      const allDone = matchups.every((m: any) => m.completed);
+      const updates: any = { matchups, challengerScore: challengerTotal, defenderScore: defenderTotal };
+
+      if (allDone) {
+        updates.status = "completed";
+        updates.completedAt = new Date().toISOString();
+        if (challengerTotal > defenderTotal) {
+          updates.winnerId = battle.challengerClanId;
+          updates.winnerName = battle.challengerClanName;
+        } else if (defenderTotal > challengerTotal) {
+          updates.winnerId = battle.defenderClanId;
+          updates.winnerName = battle.defenderClanName;
+        }
+
+        if (updates.winnerId) {
+          const winningMembers = updates.winnerId === battle.challengerClanId
+            ? await storage.getClanMembers(battle.challengerClanId)
+            : await storage.getClanMembers(battle.defenderClanId);
+          for (const member of winningMembers) {
+            await storage.updateUser(member.id, {
+              xp: member.xp + (battle.xpReward || 500),
+              gems: (member.gems || 0) + (battle.gemReward || 10),
+            } as any);
+          }
+        }
+      }
+
+      await storage.updateClanBattle(battle.id, updates);
+      res.json({ message: allDone ? "Battle complete!" : "Score submitted!", matchups, allDone, challengerTotal, defenderTotal });
+    } catch { res.status(500).json({ message: "Failed to submit score" }); }
+  });
+
+  app.post("/api/clan-battles/:id/decline", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const battle = await storage.getClanBattle(Number(req.params.id));
+      if (!battle) return res.status(404).json({ message: "Battle not found" });
+      if (battle.status !== "pending") return res.status(400).json({ message: "Can only decline pending battles" });
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user || user.clanId !== battle.defenderClanId) return res.status(403).json({ message: "Only the defending clan can decline" });
+
+      await storage.updateClanBattle(battle.id, { status: "declined" } as any);
+      res.json({ message: "Challenge declined." });
+    } catch { res.status(500).json({ message: "Failed to decline battle" }); }
+  });
+
+  // === AUTO-SEED TOURNAMENTS ===
+  async function seedTournaments() {
+    const existing = await storage.getTournaments();
+    const activeOrUpcoming = existing.filter(t => t.status === "upcoming" || t.status === "active");
+    if (activeOrUpcoming.length >= 4) return;
+
+    const scienceQuestions = [
+      { question: "What is the powerhouse of the cell?", options: ["Nucleus", "Mitochondria", "Ribosome", "Cell membrane"], correctIndex: 1, explanation: "Mitochondria produce energy (ATP) for the cell." },
+      { question: "What planet is closest to the Sun?", options: ["Venus", "Earth", "Mercury", "Mars"], correctIndex: 2, explanation: "Mercury orbits closest to the Sun." },
+      { question: "What gas do plants absorb from the atmosphere?", options: ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"], correctIndex: 2, explanation: "Plants use CO2 in photosynthesis." },
+      { question: "What is the chemical symbol for water?", options: ["O2", "H2O", "CO2", "NaCl"], correctIndex: 1, explanation: "Water is two hydrogen atoms and one oxygen atom." },
+      { question: "What force pulls objects toward Earth?", options: ["Magnetism", "Friction", "Gravity", "Inertia"], correctIndex: 2, explanation: "Gravity attracts objects with mass toward each other." },
+      { question: "What is the largest organ in the human body?", options: ["Heart", "Brain", "Liver", "Skin"], correctIndex: 3, explanation: "Skin covers the entire body and is the largest organ." },
+      { question: "How many bones does an adult human have?", options: ["106", "206", "306", "406"], correctIndex: 1, explanation: "Adults have 206 bones." },
+      { question: "What type of rock is formed from cooled lava?", options: ["Sedimentary", "Metamorphic", "Igneous", "Limestone"], correctIndex: 2, explanation: "Igneous rocks form when molten rock solidifies." },
+      { question: "What is the speed of light?", options: ["300,000 km/s", "150,000 km/s", "500,000 km/s", "1,000 km/s"], correctIndex: 0, explanation: "Light travels at approximately 300,000 kilometers per second." },
+      { question: "What element has the atomic number 1?", options: ["Helium", "Oxygen", "Hydrogen", "Carbon"], correctIndex: 2, explanation: "Hydrogen is the simplest element with atomic number 1." },
+    ];
+
+    const modes = [
+      { gameMode: "speed-round", title: "Speed Round Blitz", desc: "Answer as fast as you can! Speed is key!" },
+      { gameMode: "survival", title: "Survival Challenge", desc: "How long can you last? Wrong answers eliminate you!" },
+      { gameMode: "boss-rush", title: "Boss Rush Tournament", desc: "Face wave after wave of tough science questions!" },
+      { gameMode: "lab-challenge", title: "Lab Challenge Cup", desc: "Prove your experimental knowledge!" },
+      { gameMode: "quiz", title: "Classic Quiz Showdown", desc: "The ultimate science quiz competition!" },
+      { gameMode: "element-hunt", title: "Element Hunt", desc: "Find and identify elements faster than anyone!" },
+    ];
+
+    const formats = ["open", "elimination", "round-robin"];
+    const scopes = ["team", "individual", "individual"];
+
+    const now = Date.now();
+    const toCreate = 4 - activeOrUpcoming.length;
+
+    for (let i = 0; i < toCreate; i++) {
+      const mode = modes[(existing.length + i) % modes.length];
+      const formatIdx = (existing.length + i) % formats.length;
+      const shuffledQs = [...scienceQuestions].sort(() => Math.random() - 0.5).slice(0, 8);
+
+      await storage.createTournament({
+        title: mode.title,
+        description: mode.desc,
+        type: "admin",
+        status: "active",
+        packId: null,
+        questions: shuffledQs,
+        maxTeams: 50,
+        startTime: new Date(now - 3600000).toISOString(),
+        endTime: new Date(now + 86400000 * 2).toISOString(),
+        xpReward: 200 + (i * 50),
+        coinReward: 100 + (i * 25),
+        gemReward: 5 + i,
+        createdBy: 1,
+        createdAt: new Date().toISOString(),
+        gameMode: mode.gameMode,
+        format: formats[formatIdx],
+        scope: scopes[formatIdx],
+        currentRound: 1,
+        maxRounds: formats[formatIdx] === "elimination" ? 3 : 1,
+        bracket: [],
+      });
+    }
+  }
+
+  seedTournaments().catch(() => {});
 
   return httpServer;
 }

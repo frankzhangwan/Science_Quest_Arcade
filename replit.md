@@ -29,6 +29,17 @@ The application is built with a modern web stack:
     - **Leaderboard**: Displays user rankings, visible on profile pages.
     - **Multiplayer**: Features a multiplayer lobby with bot opponents.
     - **Administrative Tools**: Includes admin controls for user management (kick/ban), badge editing, and community pack approval.
+    - **Tournaments**: Individual and team tournaments with multiple game modes (quiz, speed-round, survival, boss-rush, lab-challenge, element-hunt), formats (open, elimination, round-robin), gem/coin/XP rewards. Auto-seeds 4 active tournaments. Route: `/tournaments`.
+    - **Clan Battles**: Clan vs clan matchup system with challenge/accept/decline flow, individual round scoring, gem + XP rewards for winning clan. Route: `/clan-battles`. Page: `ClanBattlePage.tsx`.
+    - **Leader Elections**: Election system for clans and teams. Any member can call an election, all members vote, auto-resolves when all members have voted. Election data stored as jsonb on clans/teams tables.
+    - **Boss Mutation System**: Bosses have mutation levels (0-2). Defeating omega form (level 2) awards 5 gems + Omega Slayer Title. `bossesDefeated` properly persisted to DB.
+
+## Key Technical Notes
+- Tournament schema fields: `gameMode`, `format`, `scope`, `gemReward`, `currentRound`, `maxRounds`, `bracket`
+- Clan battle schema: `clan_battles` table with matchups jsonb
+- Election schema: `election` jsonb field on clans and teams tables (structure: `{ active, candidates: [{id, username, votes}], votes: {userId: candidateId}, startedAt, startedBy, totalMembers, winner? }`)
+- Trade Center uses escrow system (items/coins removed from seller on listing, returned on cancel)
+- Reward items (titles, badges earned from gameplay) are blocked from trading/gifting
 
 ## External Dependencies
 - **PostgreSQL**: Primary database for application data.

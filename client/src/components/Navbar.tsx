@@ -26,6 +26,7 @@ const NAV_ITEMS = [
   { path: "/badges", label: "Badges", icon: Award },
   { path: "/news", label: "News", icon: Newspaper },
   { path: "/teams", label: "Teams", icon: UsersRound },
+  { path: "/clan-battles", label: "Clan Wars", icon: Swords },
   { path: "/tournaments", label: "Tournaments", icon: Medal },
   { path: "/rebirth", label: "Rebirth", icon: RefreshCw },
   { path: "/potions", label: "Potions", icon: Beaker },

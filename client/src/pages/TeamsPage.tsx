@@ -6,7 +6,7 @@ import {
   Users, Star, Award, Crown, Loader2, Plus, LogOut, UserMinus,
   ArrowLeft, Coins, Copy, Check, Link2, Trophy, Zap, MessageCircle, Send, Pencil, Save,
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond,
-  Snowflake, Orbit, Shield,
+  Snowflake, Orbit, Shield, Vote,
   type LucideIcon
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -190,6 +190,30 @@ export default function TeamsPage() {
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
+  const startElectionMutation = useMutation({
+    mutationFn: async (teamId: number) => {
+      const res = await apiRequest("POST", `/api/teams/${teamId}/election/start`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams"] });
+      toast({ title: "Election Started!", description: "All team members can now vote for the new leader." });
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const voteElectionMutation = useMutation({
+    mutationFn: async ({ teamId, candidateId }: { teamId: number; candidateId: number }) => {
+      const res = await apiRequest("POST", `/api/teams/${teamId}/election/vote`, { candidateId });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams"] });
+      toast({ title: "Vote Cast!", description: "Your vote has been recorded." });
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
   const copyInviteLink = (code: string) => {
     const url = `${window.location.origin}/teams?invite=${code}`;
     navigator.clipboard.writeText(url);
@@ -365,6 +389,90 @@ export default function TeamsPage() {
               );
             })}
           </div>
+
+          {isMember && (() => {
+            const election = (team as any).election;
+            const hasActiveElection = election?.active === true;
+            const hasWinner = election?.winner;
+            const userVotedFor = election?.votes?.[(user as any)?.id?.toString()];
+            return (
+              <Card className="mt-4 p-4 space-y-3">
+                <h3 className="text-sm font-bold flex items-center gap-2">
+                  <Vote className="w-4 h-4 text-indigo-500" /> Leader Election
+                </h3>
+
+                {!hasActiveElection && !hasWinner && (
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground">Start an election to vote for a new team leader. All members become candidates.</p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="gap-1"
+                      onClick={() => startElectionMutation.mutate(team.id)}
+                      disabled={startElectionMutation.isPending}
+                      data-testid="button-call-election"
+                    >
+                      {startElectionMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Vote className="w-3.5 h-3.5" />}
+                      Call Election
+                    </Button>
+                  </div>
+                )}
+
+                {hasActiveElection && !hasWinner && (
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground">Vote for who you want as the new team leader!</p>
+                    <div className="space-y-1.5">
+                      {(election.candidates || []).map((candidate: { id: number; username: string; votes: number }) => {
+                        const isVotedFor = userVotedFor === candidate.id;
+                        return (
+                          <div key={candidate.id} className="flex items-center gap-2 bg-muted/30 rounded-lg p-2" data-testid={`election-candidate-${candidate.id}`}>
+                            <div className="flex-1 min-w-0">
+                              <span className="text-xs font-bold">{candidate.username}</span>
+                            </div>
+                            <Badge variant="secondary" className="text-[10px] gap-1">
+                              <Vote className="w-3 h-3" /> {candidate.votes}
+                            </Badge>
+                            <Button
+                              size="sm"
+                              variant={isVotedFor ? "default" : "outline"}
+                              className="text-xs gap-1"
+                              onClick={() => voteElectionMutation.mutate({ teamId: team.id, candidateId: candidate.id })}
+                              disabled={voteElectionMutation.isPending}
+                              data-testid={`button-vote-${candidate.id}`}
+                            >
+                              {voteElectionMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Vote className="w-3 h-3" />}
+                              {isVotedFor ? "Voted" : "Vote"}
+                            </Button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {hasWinner && (
+                  <div className="space-y-2">
+                    <div className="bg-muted/30 rounded-lg p-3 text-center space-y-1">
+                      <Crown className="w-6 h-6 mx-auto text-yellow-500" />
+                      <p className="text-sm font-bold">{election.winner.username}</p>
+                      <p className="text-xs text-muted-foreground">Won the election with {election.winner.votes} vote{election.winner.votes !== 1 ? "s" : ""}!</p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="gap-1 w-full"
+                      onClick={() => startElectionMutation.mutate(team.id)}
+                      disabled={startElectionMutation.isPending}
+                      data-testid="button-new-election"
+                    >
+                      {startElectionMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Vote className="w-3.5 h-3.5" />}
+                      Call New Election
+                    </Button>
+                  </div>
+                )}
+              </Card>
+            );
+          })()}
 
           {isMember && (
             <Button variant="outline" size="sm" className="w-full mt-4 text-red-500 gap-1" onClick={() => leaveMutation.mutate(team.id)} data-testid="button-leave-team">
