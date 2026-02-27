@@ -82,11 +82,45 @@ const FORMAT_INFO: Record<string, { label: string; color: string }> = {
 function formatTimeLeft(endTime: string): string {
   const diff = new Date(endTime).getTime() - Date.now();
   if (diff <= 0) return "Ended";
-  const hours = Math.floor(diff / 3600000);
+  const days = Math.floor(diff / 86400000);
+  const hours = Math.floor((diff % 86400000) / 3600000);
   const mins = Math.floor((diff % 3600000) / 60000);
-  if (hours > 24) return `${Math.floor(hours / 24)}d ${hours % 24}h left`;
+  if (days > 0) return `${days}d ${hours}h left`;
   if (hours > 0) return `${hours}h ${mins}m left`;
   return `${mins}m left`;
+}
+
+function formatCountdown(startTime: string): string {
+  const diff = new Date(startTime).getTime() - Date.now();
+  if (diff <= 0) return "Starting now!";
+  const days = Math.floor(diff / 86400000);
+  const hours = Math.floor((diff % 86400000) / 3600000);
+  const mins = Math.floor((diff % 3600000) / 60000);
+  const secs = Math.floor((diff % 60000) / 1000);
+  if (days > 0) return `${days}d ${hours}h ${mins}m`;
+  if (hours > 0) return `${hours}h ${mins}m ${secs}s`;
+  return `${mins}m ${secs}s`;
+}
+
+function useCountdown(targetTime: string) {
+  const [timeStr, setTimeStr] = useState(() => formatCountdown(targetTime));
+  const [isStarted, setIsStarted] = useState(() => new Date(targetTime).getTime() <= Date.now());
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const diff = new Date(targetTime).getTime() - Date.now();
+      if (diff <= 0) {
+        setTimeStr("Starting now!");
+        setIsStarted(true);
+        clearInterval(interval);
+      } else {
+        setTimeStr(formatCountdown(targetTime));
+      }
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [targetTime]);
+
+  return { timeStr, isStarted };
 }
 
 export default function TournamentsPage() {
@@ -115,10 +149,15 @@ export default function TournamentsPage() {
       const res = await apiRequest("POST", `/api/tournaments/${tournamentId}/join`);
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (_data, tournamentId) => {
       queryClient.invalidateQueries({ queryKey: ["/api/tournaments"] });
       if (viewingTournament) queryClient.invalidateQueries({ queryKey: ["/api/tournaments", viewingTournament] });
-      toast({ title: "Registered!", description: "You've been entered into the tournament!" });
+      const t = tournaments.find(x => x.id === tournamentId);
+      if (t?.status === "upcoming") {
+        toast({ title: "Enrolled!", description: "You're signed up! Come back when the tournament starts." });
+      } else {
+        toast({ title: "Registered!", description: "You've been entered into the tournament!" });
+      }
     },
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
@@ -161,7 +200,9 @@ export default function TournamentsPage() {
       ? myEntry?.completed
       : myEntry && Array.isArray(myEntry.playedBy) && myEntry.playedBy.includes(userId);
     const canPlay = tournament.status === "active" && myEntry && !hasPlayed;
-    const canJoin = tournament.status !== "completed" && !myEntry && (isIndividual || userTeamId);
+    const canEnroll = tournament.status === "upcoming" && !myEntry && (isIndividual || userTeamId);
+    const canJoin = tournament.status === "active" && !myEntry && (isIndividual || userTeamId);
+    const isEnrolled = tournament.status === "upcoming" && !!myEntry;
 
     const sortedEntries = [...entries].sort((a, b) => b.score - a.score);
 
@@ -186,7 +227,12 @@ export default function TournamentsPage() {
               <h1 className="text-2xl font-black" data-testid="text-tournament-title">{tournament.title}</h1>
               {tournament.description && <p className="text-sm opacity-90 mt-1">{tournament.description}</p>}
               <div className="flex items-center gap-4 mt-2 text-xs opacity-80 flex-wrap">
-                <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {formatTimeLeft(tournament.endTime)}</span>
+                {tournament.status === "upcoming" && (
+                  <LiveCountdownSpan startTime={tournament.startTime} />
+                )}
+                {tournament.status === "active" && (
+                  <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {formatTimeLeft(tournament.endTime)}</span>
+                )}
                 <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {entries.length}/{tournament.maxTeams} {isIndividual ? "players" : "teams"}</span>
                 <span className="flex items-center gap-1"><Star className="w-3 h-3" /> {(tournament.questions as TournamentQuestion[]).length} questions</span>
                 {tournament.format === "elimination" && (
@@ -220,6 +266,25 @@ export default function TournamentsPage() {
             <p className="text-sm text-center flex items-center justify-center gap-2">
               <Lock className="w-4 h-4 text-amber-500" />
               You need to be on a <span className="font-bold">team</span> to join team tournaments!
+            </p>
+          </Card>
+        )}
+
+        {tournament.status === "upcoming" && (
+          <CountdownBanner startTime={tournament.startTime} />
+        )}
+
+        {canEnroll && (
+          <Button className="w-full gap-2 font-bold text-base py-6 bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white" onClick={() => joinMutation.mutate(tournament.id)} disabled={joinMutation.isPending} data-testid="button-enroll-tournament">
+            {joinMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Medal className="w-5 h-5" />}
+            {isIndividual ? "Enroll Now" : "Enroll Team"}
+          </Button>
+        )}
+
+        {isEnrolled && (
+          <Card className="p-4 bg-blue-500/5 border-blue-500/20">
+            <p className="text-sm text-center flex items-center justify-center gap-2 text-blue-600 dark:text-blue-400 font-bold">
+              <CheckCircle className="w-4 h-4" /> You're enrolled! Come back when the tournament starts to play.
             </p>
           </Card>
         )}
@@ -323,7 +388,7 @@ export default function TournamentsPage() {
 
       <Card className="p-4 bg-gradient-to-r from-yellow-500/5 to-orange-500/5 border-yellow-500/20">
         <p className="text-sm text-muted-foreground">
-          <span className="font-bold text-foreground">Tournaments</span> are timed science competitions. Compete solo or with your team in different game modes for XP, coins, and gems! Winners of elimination rounds advance while others are knocked out.
+          <span className="font-bold text-foreground">Tournaments</span> are timed science competitions. Enroll before the countdown ends, then compete when it starts! Compete solo or with your team in different game modes for XP, coins, and gems!
         </p>
       </Card>
 
@@ -429,13 +494,55 @@ function TournamentCard({ tournament, onClick }: { tournament: Tournament; onCli
               <span className="flex items-center gap-0.5"><Zap className="w-2.5 h-2.5" /> {tournament.xpReward} XP</span>
               <span className="flex items-center gap-0.5"><Coins className="w-2.5 h-2.5" /> {tournament.coinReward}</span>
               {(tournament.gemReward || 0) > 0 && <span className="flex items-center gap-0.5"><Gem className="w-2.5 h-2.5 text-cyan-500" /> {tournament.gemReward}</span>}
-              {tournament.status !== "completed" && <span>{formatTimeLeft(tournament.endTime)}</span>}
+              {tournament.status === "upcoming" && <span className="flex items-center gap-0.5"><Timer className="w-2.5 h-2.5" /> Starts {formatCountdown(tournament.startTime)}</span>}
+              {tournament.status === "active" && <span>{formatTimeLeft(tournament.endTime)}</span>}
             </div>
           </div>
           <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
         </div>
       </Card>
     </motion.div>
+  );
+}
+
+function LiveCountdownSpan({ startTime }: { startTime: string }) {
+  const { timeStr } = useCountdown(startTime);
+  return (
+    <span className="flex items-center gap-1"><Timer className="w-3 h-3" /> Starts in: {timeStr}</span>
+  );
+}
+
+function CountdownBanner({ startTime }: { startTime: string }) {
+  const { timeStr, isStarted } = useCountdown(startTime);
+
+  useEffect(() => {
+    if (isStarted) {
+      queryClient.invalidateQueries({ queryKey: ["/api/tournaments"] });
+    }
+  }, [isStarted]);
+
+  if (isStarted) {
+    return (
+      <Card className="p-4 bg-green-500/5 border-green-500/20" data-testid="banner-tournament-started">
+        <p className="text-sm text-center flex items-center justify-center gap-2 text-green-600 dark:text-green-400 font-bold">
+          <Play className="w-4 h-4" /> Tournament is starting! Refresh to play.
+        </p>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="p-5 bg-gradient-to-r from-blue-500/5 to-cyan-500/5 border-blue-500/20" data-testid="banner-countdown">
+      <div className="text-center">
+        <p className="text-xs font-bold uppercase tracking-wider text-blue-500 dark:text-blue-400 mb-1 flex items-center justify-center gap-1">
+          <Timer className="w-3 h-3" /> Tournament Starts In
+        </p>
+        <p className="text-3xl font-black text-blue-600 dark:text-blue-300" data-testid="text-countdown">
+          {timeStr}
+        </p>
+        <p className="text-xs text-muted-foreground mt-1">Enroll now to secure your spot!</p>
+      </div>
+    </Card>
   );
 }
 

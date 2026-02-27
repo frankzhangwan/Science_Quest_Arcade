@@ -3129,8 +3129,11 @@ export async function registerRoutes(
   // === AUTO-SEED TOURNAMENTS ===
   async function seedTournaments() {
     const existing = await storage.getTournaments();
-    const activeOrUpcoming = existing.filter(t => t.status === "upcoming" || t.status === "active");
-    if (activeOrUpcoming.length >= 4) return;
+    const activeTournaments = existing.filter(t => t.status === "active");
+    const upcomingTournaments = existing.filter(t => t.status === "upcoming");
+    const activeOrUpcoming = [...activeTournaments, ...upcomingTournaments];
+    if (activeOrUpcoming.length >= 4 && upcomingTournaments.length >= 1) return;
+    if (activeOrUpcoming.length >= 6) return;
 
     const scienceQuestions = [
       { question: "What is the powerhouse of the cell?", options: ["Nucleus", "Mitochondria", "Ribosome", "Cell membrane"], correctIndex: 1, explanation: "Mitochondria produce energy (ATP) for the cell." },
@@ -3158,23 +3161,45 @@ export async function registerRoutes(
     const scopes = ["team", "individual", "individual"];
 
     const now = Date.now();
-    const toCreate = 4 - activeOrUpcoming.length;
+    const needsUpcoming = upcomingTournaments.length < 2;
+    const toCreate = needsUpcoming ? Math.max(2 - upcomingTournaments.length, 0) : Math.max(4 - activeOrUpcoming.length, 0);
+    if (toCreate === 0) return;
+
+    const enrollmentConfigs = needsUpcoming
+      ? [
+          { enrollDays: 10, durationDays: 3, isUpcoming: true },
+          { enrollDays: 5, durationDays: 2, isUpcoming: true },
+        ]
+      : [
+          { enrollDays: 0, durationDays: 2, isUpcoming: false },
+          { enrollDays: 10, durationDays: 3, isUpcoming: true },
+          { enrollDays: 5, durationDays: 2, isUpcoming: true },
+          { enrollDays: 0, durationDays: 2, isUpcoming: false },
+        ];
 
     for (let i = 0; i < toCreate; i++) {
       const mode = modes[(existing.length + i) % modes.length];
       const formatIdx = (existing.length + i) % formats.length;
       const shuffledQs = [...scienceQuestions].sort(() => Math.random() - 0.5).slice(0, 8);
+      const config = enrollmentConfigs[i % enrollmentConfigs.length];
+
+      const startTime = config.isUpcoming
+        ? new Date(now + config.enrollDays * 86400000 + 5 * 60000).toISOString()
+        : new Date(now - 3600000).toISOString();
+      const endTime = config.isUpcoming
+        ? new Date(now + (config.enrollDays + config.durationDays) * 86400000 + 5 * 60000).toISOString()
+        : new Date(now + config.durationDays * 86400000).toISOString();
 
       await storage.createTournament({
         title: mode.title,
         description: mode.desc,
         type: "admin",
-        status: "active",
+        status: config.isUpcoming ? "upcoming" : "active",
         packId: null,
         questions: shuffledQs,
         maxTeams: 50,
-        startTime: new Date(now - 3600000).toISOString(),
-        endTime: new Date(now + 86400000 * 2).toISOString(),
+        startTime,
+        endTime,
         xpReward: 200 + (i * 50),
         coinReward: 100 + (i * 25),
         gemReward: 5 + i,
