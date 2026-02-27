@@ -567,7 +567,7 @@ export default function TeamsPage() {
               {joinMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Join"}
             </Button>
           </div>
-          {userTeamId && <p className="text-xs text-amber-500 font-semibold">You need to leave your current team before joining another one.</p>}
+          {userTeamId && <p className="text-xs text-amber-600 dark:text-amber-400 font-semibold">You need to leave your current team before joining another one.</p>}
         </Card>
       )}
 

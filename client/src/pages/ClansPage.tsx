@@ -382,7 +382,7 @@ export default function ClansPage() {
               <Textarea value={editFields.plans} onChange={e => setEditFields(f => ({ ...f, plans: e.target.value }))} maxLength={500} placeholder="What are your clan's upcoming plans? e.g. Weekly science challenges, Boss battle events..." rows={3} data-testid="input-edit-plans" />
             </div>
             <div>
-              <label className="text-xs font-bold mb-1 block flex items-center gap-1"><Sparkles className="w-3.5 h-3.5 text-amber-500" /> Attributes</label>
+              <label className="text-xs font-bold mb-1 block flex items-center gap-1"><Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> Attributes</label>
               <Textarea value={editFields.attributes} onChange={e => setEditFields(f => ({ ...f, attributes: e.target.value }))} maxLength={500} placeholder="What makes your clan special? e.g. Friendly, Competitive, Helpful, Active daily..." rows={3} data-testid="input-edit-attributes" />
             </div>
             <div className="flex items-center gap-3">
@@ -510,7 +510,7 @@ export default function ClansPage() {
               <p className="text-[10px] text-muted-foreground">Total XP</p>
             </div>
             <div className="text-center p-2 bg-muted/50 rounded-lg">
-              <Coins className="w-4 h-4 mx-auto mb-1 text-amber-500" />
+              <Coins className="w-4 h-4 mx-auto mb-1 text-amber-600 dark:text-amber-400" />
               <p className="font-black text-lg">{clan.totalCoins.toLocaleString()}</p>
               <p className="text-[10px] text-muted-foreground">Total Coins</p>
             </div>
@@ -633,7 +633,7 @@ export default function ClansPage() {
                     </Button>
                   )}
                   {isOwner && isMemberCoLeader && (
-                    <Button size="sm" variant="ghost" onClick={() => demoteMutation.mutate({ clanId: clan.id, userId: m.id })} className="text-amber-500 hover:text-amber-600 h-8" title="Remove Co-Leader" data-testid={`button-demote-${m.id}`}>
+                    <Button size="sm" variant="ghost" onClick={() => demoteMutation.mutate({ clanId: clan.id, userId: m.id })} className="text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 h-8" title="Remove Co-Leader" data-testid={`button-demote-${m.id}`}>
                       <ShieldMinus className="w-4 h-4" />
                     </Button>
                   )}

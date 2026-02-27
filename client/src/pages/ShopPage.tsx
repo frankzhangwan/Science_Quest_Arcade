@@ -252,7 +252,7 @@ export default function ShopPage() {
                       {item.rarity.toUpperCase()}
                     </Badge>
                     {isReward ? (
-                      <Badge variant="outline" className="text-xs font-semibold text-amber-500 border-amber-500/30 gap-1">
+                      <Badge variant="outline" className="text-xs font-semibold text-amber-600 dark:text-amber-400 border-amber-500/30 gap-1">
                         <Gift className="w-3 h-3" /> Reward
                       </Badge>
                     ) : (
@@ -263,7 +263,7 @@ export default function ShopPage() {
                   </div>
 
                   <div className={`w-16 h-16 rounded-xl flex items-center justify-center mx-auto mb-3 relative ${isReward ? "bg-gradient-to-br from-amber-500/20 to-orange-500/20" : "bg-gradient-to-br from-purple-500/20 to-blue-500/20"}`}>
-                    <IconComp className={`w-8 h-8 ${isReward ? "text-amber-500" : "text-purple-500"}`} />
+                    <IconComp className={`w-8 h-8 ${isReward ? "text-amber-600 dark:text-amber-400" : "text-purple-500"}`} />
                     {anyLocked && (
                       <div className="absolute inset-0 rounded-xl bg-background/60 flex items-center justify-center">
                         <Lock className="w-5 h-5 text-muted-foreground" />
@@ -309,7 +309,7 @@ export default function ShopPage() {
 
                   <div className="flex items-center justify-between">
                     {isReward ? (
-                      <span className="flex items-center gap-1 font-bold text-amber-500">
+                      <span className="flex items-center gap-1 font-bold text-amber-600 dark:text-amber-400">
                         <Gift className="w-4 h-4" /> Free
                       </span>
                     ) : (
@@ -322,7 +322,7 @@ export default function ShopPage() {
                       <div className="flex items-center gap-1.5">
                         {item.category === "avatar" ? (
                           userAvatarId === item.id ? (
-                            <Badge variant="default" className="font-bold gap-1 bg-green-600">
+                            <Badge variant="default" className="font-bold gap-1 bg-green-600 dark:bg-green-700">
                               <Check className="w-3 h-3" /> Equipped
                             </Badge>
                           ) : (
@@ -357,7 +357,7 @@ export default function ShopPage() {
                               <Button
                                 size="sm"
                                 variant="secondary"
-                                className="font-bold text-xs bg-green-600/20 border-green-600/40 text-green-600 dark:text-green-400"
+                                className="font-bold text-xs bg-green-600/20 dark:bg-green-600/30 border-green-600/40 text-green-600 dark:text-green-400"
                                 disabled={equipCosmeticMutation.isPending}
                                 onClick={() => equipCosmeticMutation.mutate({ itemId: item.id, category: item.category })}
                                 data-testid={`button-unequip-${item.id}`}
@@ -410,7 +410,7 @@ export default function ShopPage() {
                         )}
                       </div>
                     ) : isReward ? (
-                      <Badge variant="secondary" className="font-bold gap-1 text-xs text-amber-500">
+                      <Badge variant="secondary" className="font-bold gap-1 text-xs text-amber-600 dark:text-amber-400">
                         <Gift className="w-3 h-3" /> Earn It!
                       </Badge>
                     ) : (

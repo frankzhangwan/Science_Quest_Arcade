@@ -157,6 +157,18 @@ const ALL_THEME_CLASSES = [
   "theme-volcanic", "reward-planet-theme", "reward-circuit-theme",
 ];
 
+function DarkModeInitializer() {
+  useEffect(() => {
+    const saved = localStorage.getItem("theme");
+    if (saved === "dark") {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+  }, []);
+  return null;
+}
+
 function ThemeApplier() {
   const { user } = useAuth();
   const equippedTheme = (user as any)?.equippedTheme;
@@ -178,6 +190,7 @@ function App() {
       <AuthProvider>
         <TooltipProvider>
           <Toaster />
+          <DarkModeInitializer />
           <ThemeApplier />
           <Router />
         </TooltipProvider>

@@ -180,7 +180,7 @@ function PacksTab() {
               </div>
               <div className="flex gap-2">
                 {!pack.approved && (
-                  <Button size="sm" onClick={() => approve.mutate(pack.id)} className="gap-1 bg-green-600 hover:bg-green-700" data-testid={`button-approve-${pack.id}`}>
+                  <Button size="sm" onClick={() => approve.mutate(pack.id)} className="gap-1 bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600" data-testid={`button-approve-${pack.id}`}>
                     <CheckCircle className="w-3 h-3" /> Approve
                   </Button>
                 )}
