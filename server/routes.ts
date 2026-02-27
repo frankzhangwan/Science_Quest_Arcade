@@ -2811,9 +2811,9 @@ export async function registerRoutes(
       const user = await storage.getUser(req.user!.id);
       if (!user) return res.status(404).json({ message: "User not found" });
 
-      const { recipientUsername, itemId, coins } = req.body;
+      const { recipientUsername, itemId, coins, gems } = req.body;
       if (!recipientUsername) return res.status(400).json({ message: "Recipient username required" });
-      if (!itemId && (!coins || coins <= 0)) return res.status(400).json({ message: "Must gift an item or coins" });
+      if (!itemId && (!coins || coins <= 0) && (!gems || gems <= 0)) return res.status(400).json({ message: "Must gift an item, coins, or gems" });
 
       const recipient = await storage.getUserByUsername(recipientUsername);
       if (!recipient) return res.status(404).json({ message: "Player not found" });
@@ -2841,6 +2841,12 @@ export async function registerRoutes(
         if (coins > user.coins) return res.status(400).json({ message: "Not enough coins" });
         await storage.updateUser(user.id, { coins: user.coins - coins });
         await storage.updateUser(recipient.id, { coins: recipient.coins + coins });
+      }
+
+      if (gems && gems > 0) {
+        if (gems > user.gems) return res.status(400).json({ message: "Not enough gems" });
+        await storage.updateUser(user.id, { gems: user.gems - gems });
+        await storage.updateUser(recipient.id, { gems: recipient.gems + gems });
       }
 
       res.json({ message: `Gift sent to ${recipientUsername}!` });

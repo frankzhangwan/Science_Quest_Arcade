@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  ArrowLeftRight, Gift, Plus, X, Coins, Check, Loader2, ArrowRight, PackageOpen, Search, Trash2, ShoppingBag
+  ArrowLeftRight, Gift, Plus, X, Coins, Check, Loader2, ArrowRight, PackageOpen, Search, Trash2, ShoppingBag, Gem
 } from "lucide-react";
 import { motion } from "framer-motion";
 import type { Trade, ShopItem } from "@shared/schema";
@@ -24,10 +24,12 @@ export default function TradePage() {
   const [giftRecipient, setGiftRecipient] = useState("");
   const [giftItem, setGiftItem] = useState("");
   const [giftCoins, setGiftCoins] = useState(0);
+  const [giftGems, setGiftGems] = useState(0);
   const [searchFilter, setSearchFilter] = useState("");
 
   const userInventory: string[] = (user as any)?.inventory || [];
   const userCoins: number = (user as any)?.coins || 0;
+  const userGems: number = (user as any)?.gems || 0;
 
   const { data: trades = [], isLoading: tradesLoading } = useQuery<Trade[]>({
     queryKey: ["/api/trades"],
@@ -99,6 +101,7 @@ export default function TradePage() {
         recipientUsername: giftRecipient,
         itemId: giftItem || undefined,
         coins: giftCoins > 0 ? giftCoins : undefined,
+        gems: giftGems > 0 ? giftGems : undefined,
       });
       return res.json();
     },
@@ -108,6 +111,7 @@ export default function TradePage() {
       setGiftRecipient("");
       setGiftItem("");
       setGiftCoins(0);
+      setGiftGems(0);
     },
     onError: (err: any) => {
       toast({ title: "Error", description: err.message || "Failed to send gift", variant: "destructive" });
@@ -359,7 +363,7 @@ export default function TradePage() {
             <Gift className="w-6 h-6" /> Send a Gift
           </h3>
           <p className="text-sm text-muted-foreground mb-4">
-            Send an item or coins to another player. Gifts are one-way and can't be undone!
+            Send items, coins, or gems to another player. Gifts are one-way and can't be undone!
           </p>
 
           <div className="space-y-4">
@@ -413,9 +417,26 @@ export default function TradePage() {
               </div>
             </div>
 
+            <div>
+              <label className="text-sm font-semibold mb-1 block">Gems to Gift</label>
+              <div className="flex items-center gap-2">
+                <Gem className="w-4 h-4 text-cyan-500" />
+                <Input
+                  type="number"
+                  min={0}
+                  max={userGems}
+                  value={giftGems}
+                  onChange={e => setGiftGems(Math.max(0, Math.min(userGems, parseInt(e.target.value) || 0)))}
+                  className="w-32 font-bold"
+                  data-testid="input-gift-gems"
+                />
+                <span className="text-xs text-muted-foreground">/ {userGems}</span>
+              </div>
+            </div>
+
             <Button
               className="w-full font-bold gap-2 bg-gradient-to-r from-pink-500 to-rose-500 text-white"
-              disabled={!giftRecipient || (!giftItem && giftCoins <= 0) || giftMutation.isPending}
+              disabled={!giftRecipient || (!giftItem && giftCoins <= 0 && giftGems <= 0) || giftMutation.isPending}
               onClick={() => giftMutation.mutate()}
               data-testid="button-send-gift"
             >
