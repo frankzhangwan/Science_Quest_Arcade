@@ -601,14 +601,16 @@ export async function registerRoutes(
   app.patch("/api/user/progress", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
-      const allowedFields = [
-        "avatarId", "isMuted", "badges", "equippedTheme", "bossesDefeated", "yearLevel", "coins", "gems", "xp", "level",
-        "gameScores", "totalGamesPlayed", "currentStreak", "longestStreak", "lastPlayDate"
-      ];
-      const safeUpdates: Record<string, any> = {};
-      for (const key of allowedFields) {
-        if (key in req.body) {
-          safeUpdates[key] = req.body[key];
+      const allowedFields: Record<string, boolean> = {
+        avatarId: true, isMuted: true, badges: true, equippedTheme: true, bossesDefeated: true,
+        yearLevel: true, coins: true, gems: true, xp: true, level: true,
+        gameScores: true, totalGamesPlayed: true, currentStreak: true, longestStreak: true, lastPlayDate: true,
+      };
+      const body = req.body as Record<string, unknown>;
+      const safeUpdates: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(body)) {
+        if (Object.prototype.hasOwnProperty.call(allowedFields, key) && allowedFields[key]) {
+          safeUpdates[key] = value;
         }
       }
       const updated = await storage.updateUser(req.user!.id, safeUpdates);
