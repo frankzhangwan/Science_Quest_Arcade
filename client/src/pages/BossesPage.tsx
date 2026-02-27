@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -539,7 +539,7 @@ function getBossForm(boss: BossBattle, defeatCount: number): { name: string; tit
   return { name: mut.name, title: mut.title, description: mut.description, icon: mut.icon, gradient: mut.gradient, phases: mut.phases, difficulty: mut.difficulty, reward: mut.reward, badgeId: mut.badgeId, mutationLevel: mutIdx + 1 };
 }
 
-function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay = false, hasBossInsight = false }: { boss: BossBattle; bossForm: ReturnType<typeof getBossForm>; onComplete: (won: boolean) => void; onBack: () => void; yearLevel?: number; isReplay?: boolean; hasBossInsight?: boolean }) {
+function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay = false, hasBossInsight = false, hasLuckyAnswer = false, hasScienceScanner = false }: { boss: BossBattle; bossForm: ReturnType<typeof getBossForm>; onComplete: (won: boolean) => void; onBack: () => void; yearLevel?: number; isReplay?: boolean; hasBossInsight?: boolean; hasLuckyAnswer?: boolean; hasScienceScanner?: boolean }) {
   const questionsRef = useRef<BossQ[] | null>(null);
   if (!questionsRef.current) {
     const allQuestions = getBossQuestions(boss.id, yearLevel, bossForm.mutationLevel);
@@ -559,6 +559,15 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
   const [lockedQuestion, setLockedQuestion] = useState<BossQ | null>(null);
   const [insightUsed, setInsightUsed] = useState(false);
   const [eliminatedOptions, setEliminatedOptions] = useState<number[]>([]);
+
+  useEffect(() => {
+    if (hasLuckyAnswer && selected === null && currentQ < questions.length) {
+      const currentQuestion = questions[currentQ];
+      const wrongIndices = currentQuestion.options.map((_, i) => i).filter(i => i !== currentQuestion.correct);
+      const randomWrong = wrongIndices[Math.floor(Math.random() * wrongIndices.length)];
+      setEliminatedOptions(prev => prev.length === 0 || prev.every(e => e !== randomWrong) ? [randomWrong] : prev);
+    }
+  }, [currentQ, hasLuckyAnswer]);
 
   const wrongDamage = bossForm.mutationLevel === 0 ? 25 : bossForm.mutationLevel === 1 ? 30 : 35;
 
@@ -747,6 +756,11 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
               )}
             </div>
             <h2 className="text-lg font-bold">{q.question}</h2>
+            {hasScienceScanner && (
+              <Badge variant="outline" className="mt-2 text-[10px] font-bold gap-1 text-purple-500 border-purple-500/30">
+                <FlaskConical className="w-3 h-3" /> {bossForm.title.replace(/^(Mutated |Omega )/, "").replace(/ Boss$/, "")}
+              </Badge>
+            )}
           </Card>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -803,6 +817,8 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
   const rebirthLevel = user?.rebirthLevel || 0;
   const hasBossInsight = user?.inventory?.includes("upgrade-boss-insight") ?? false;
   const hasBossRush = user?.inventory?.includes("upgrade-boss-rush") ?? false;
+  const hasLuckyAnswer = user?.inventory?.includes("powerup-lucky-answer") ?? false;
+  const hasScienceScanner = user?.inventory?.includes("powerup-science-scanner") ?? false;
   const [fightingBoss, setFightingBoss] = useState<BossBattle | null>(null);
   const [fightingForm, setFightingForm] = useState<ReturnType<typeof getBossForm> | null>(null);
   const [isReplay, setIsReplay] = useState(false);
@@ -830,6 +846,8 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
         yearLevel={yearLevel}
         isReplay={isReplay}
         hasBossInsight={hasBossInsight}
+        hasLuckyAnswer={hasLuckyAnswer}
+        hasScienceScanner={hasScienceScanner}
         onBack={() => { setFightingBoss(null); setFightingForm(null); setIsReplay(false); }}
         onComplete={(won) => {
           if (won && !isReplay) {

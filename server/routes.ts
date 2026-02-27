@@ -94,9 +94,9 @@ export async function registerRoutes(
           { id: "follower-comet", name: "Comet Tail", description: "A glowing comet chases your cursor across the screen", category: "follower", price: 900, icon: "Star", rarity: "rare", requiredLevel: 9, requiredRebirth: 0, requiredXp: 1500, rewardSource: null },
           { id: "follower-dna", name: "DNA Helix", description: "A spinning DNA strand follows your mouse", category: "follower", price: 1300, icon: "Dna", rarity: "epic", requiredLevel: 11, requiredRebirth: 1, requiredXp: 0, rewardSource: null },
           { id: "follower-lightning", name: "Lightning Bolt", description: "Bolts of lightning connect to your cursor", category: "follower", price: 1800, icon: "Zap", rarity: "legendary", requiredLevel: 14, requiredRebirth: 2, requiredXp: 3000, rewardSource: null },
-          { id: "powerup-2x-xp", name: "2x XP Boost", description: "Double XP for your next 3 games", category: "powerup", price: 150, icon: "Zap", rarity: "common", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
-          { id: "powerup-2x-coins", name: "2x Coin Boost", description: "Double coins for your next 3 games", category: "powerup", price: 150, icon: "Coins", rarity: "common", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
-          { id: "powerup-shield", name: "Extra Life Shield", description: "Get an extra life in games", category: "powerup", price: 200, icon: "Shield", rarity: "uncommon", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "powerup-lucky-answer", name: "Lucky Answer", description: "Eliminates one wrong answer in quiz and boss battles, giving you better odds", category: "powerup", price: 150, icon: "Eye", rarity: "common", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "powerup-bonus-round", name: "Bonus Round", description: "Earn +50 bonus XP at the end of every game you play", category: "powerup", price: 200, icon: "Gift", rarity: "uncommon", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "powerup-daily-double", name: "Daily Double", description: "Double the XP and coin rewards from daily challenges", category: "powerup", price: 250, icon: "Rocket", rarity: "uncommon", requiredLevel: 2, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
           { id: "theme-forest", name: "Forest Theme", description: "Natural green forest colors", category: "theme", price: 300, icon: "TreePine", rarity: "uncommon", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
           { id: "theme-ocean", name: "Ocean Theme", description: "Cool blue ocean color scheme", category: "theme", price: 300, icon: "Waves", rarity: "uncommon", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
           { id: "theme-fire", name: "Fire Theme", description: "Hot red and orange fire colors", category: "theme", price: 500, icon: "Flame", rarity: "rare", requiredLevel: 5, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
@@ -120,8 +120,8 @@ export async function registerRoutes(
           { id: "theme-volcanic", name: "Volcanic Theme", description: "Fiery red lava and dark obsidian", category: "theme", price: 900, icon: "Flame", rarity: "rare", requiredLevel: 9, requiredRebirth: 0, requiredXp: 1500, rewardSource: null },
           { id: "badge-neon", name: "Neon Badges", description: "Badges glow with bright neon outlines", category: "badge_style", price: 800, icon: "Zap", rarity: "rare", requiredLevel: 8, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
           { id: "badge-hologram", name: "Hologram Badges", description: "Badges display as floating holograms", category: "badge_style", price: 2000, icon: "Eye", rarity: "legendary", requiredLevel: 15, requiredRebirth: 3, requiredXp: 8000, rewardSource: null },
-          { id: "powerup-magnet", name: "Score Magnet", description: "Automatically collect nearby bonuses in games", category: "powerup", price: 300, icon: "Magnet", rarity: "uncommon", requiredLevel: 3, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
-          { id: "powerup-freeze", name: "Time Freeze", description: "Pause the timer for 5 seconds in any game", category: "powerup", price: 400, icon: "Timer", rarity: "rare", requiredLevel: 5, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "powerup-comeback-king", name: "Comeback King", description: "Earn +50% XP when you lose a game, turning failures into learning", category: "powerup", price: 350, icon: "Swords", rarity: "rare", requiredLevel: 4, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "powerup-science-scanner", name: "Science Scanner", description: "Shows the science topic for each question in games and boss battles", category: "powerup", price: 450, icon: "FlaskConical", rarity: "rare", requiredLevel: 6, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
           { id: "reward-storm-crown", name: "Storm Crown", description: "A crackling crown of lightning awarded to those who tamed The Chaos Storm", category: "decoration", price: 0, icon: "Crown", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:chaos-storm" },
           { id: "reward-circuit-aura", name: "Circuit Aura", description: "An electric aura earned by shutting down Dr. Blackout", category: "decoration", price: 0, icon: "Zap", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:dr-blackout" },
           { id: "reward-gene-cloak", name: "Gene Cloak", description: "A shifting DNA cloak for defeating The Mutation Master", category: "decoration", price: 0, icon: "Dna", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:mutation-master" },
@@ -142,14 +142,23 @@ export async function registerRoutes(
         for (const item of items) {
           await db.insert(shopItems).values(item).onConflictDoNothing();
         }
-        const { eq } = await import("drizzle-orm");
+        const { eq, notInArray } = await import("drizzle-orm");
         for (const item of items) {
           await db.update(shopItems).set({
+            name: item.name,
+            description: item.description,
+            category: item.category,
+            price: item.price,
+            icon: item.icon,
+            rarity: item.rarity,
+            requiredLevel: item.requiredLevel,
             requiredRebirth: item.requiredRebirth,
             requiredXp: item.requiredXp,
             rewardSource: item.rewardSource,
           }).where(eq(shopItems.id, item.id));
         }
+        const validIds = items.map(i => i.id);
+        await db.delete(shopItems).where(notInArray(shopItems.id, validIds));
         console.log(`Seeded/updated ${items.length} shop items`);
       }
     } catch (e) {
@@ -287,6 +296,14 @@ export async function registerRoutes(
         coinsEarned = Math.floor(coinsEarned * 1.25);
         activeUpgrades.push("upgrade-coin-magnet");
       }
+      if (!won && user.inventory.includes("powerup-comeback-king")) {
+        xpEarned = Math.floor(xpEarned * 1.5);
+        activeUpgrades.push("powerup-comeback-king");
+      }
+      if (user.inventory.includes("powerup-bonus-round")) {
+        xpEarned += 50;
+        activeUpgrades.push("powerup-bonus-round");
+      }
 
       const existingScore = ((user.gameScores as Record<string, number>)?.[gameId]) || 0;
       const newScores = { ...(user.gameScores as Record<string, number>), [gameId]: Math.max(existingScore, score) };
@@ -324,6 +341,10 @@ export async function registerRoutes(
       if (challenge && challenge.gameId === gameId && score >= challenge.targetScore && user.lastDailyChallengeDate !== today) {
         dailyBonusXP = challenge.xpReward;
         dailyBonusCoins = 25;
+        if (user.inventory.includes("powerup-daily-double")) {
+          dailyBonusXP *= 2;
+          dailyBonusCoins *= 2;
+        }
         dailyChallengesCompleted = user.dailyChallengesCompleted + 1;
         lastDailyChallengeDate = today;
       }
