@@ -7,7 +7,7 @@ import {
   Volume2, VolumeX, Menu, X, LogOut, Users, UsersRound, ShoppingBag, Trophy, Coins, Globe, Gem,
   MessageCircle, Shield, Award, Sun, Moon, Settings, ChevronLeft, ChevronRight, Newspaper,
   Zap, Rocket, Bot, Sparkles, Wand2, Flame, Bird, Diamond, Star, RefreshCw, Beaker, Medal,
-  Snowflake, Orbit, Crown,
+  Snowflake, Orbit, Crown, ArrowLeftRight,
   type LucideIcon
 } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -29,6 +29,7 @@ const NAV_ITEMS = [
   { path: "/tournaments", label: "Tournaments", icon: Medal },
   { path: "/rebirth", label: "Rebirth", icon: RefreshCw },
   { path: "/potions", label: "Potions", icon: Beaker },
+  { path: "/trade", label: "Trade", icon: ArrowLeftRight },
   { path: "/feedback", label: "Feedback", icon: MessageCircle },
   { path: "/settings", label: "Settings", icon: Settings },
 ];

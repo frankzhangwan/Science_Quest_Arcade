@@ -192,7 +192,7 @@ export default function ShopPage() {
           <Badge variant="secondary" className="text-lg font-bold px-4 py-2 gap-2">
             <Coins className="w-5 h-5 text-yellow-500" /> {userCoins.toLocaleString()} Coins
           </Badge>
-          <Badge variant="secondary" className="text-lg font-bold px-4 py-2 gap-2 bg-orange-500/10 border-orange-500/30">
+          <Badge variant="secondary" className="text-lg font-bold px-4 py-2 gap-2 bg-orange-500/10 border-orange-500/30 text-orange-600 dark:text-orange-300">
             <Gem className="w-5 h-5 text-orange-400" /> {userGems.toLocaleString()} Gems
           </Badge>
           <Badge variant="outline" className="text-sm font-bold px-3 py-2 gap-1.5">

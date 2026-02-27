@@ -33,20 +33,20 @@ interface DecoConfig {
 }
 
 const DECORATION_CONFIGS: Record<string, DecoConfig> = {
-  "deco-stars":      { type: "emoji-drift", emojis: ["⭐", "✨"], count: 6, minSize: 10, maxSize: 16, speed: 0.12, maxOpacity: 0.3 },
-  "deco-bubbles":    { type: "snow", colors: ["#a78bfa", "#60a5fa", "#34d399"], count: 20, minSize: 4, maxSize: 12, speed: 0.3, maxOpacity: 0.25 },
-  "deco-lightning":  { type: "border-glow", colors: ["#facc15", "#f59e0b", "#fbbf24"], intensity: 0.8 },
-  "deco-fireworks":  { type: "fireflies", colors: ["#f97316", "#ef4444", "#eab308", "#ec4899"], count: 15, speed: 0.5, maxOpacity: 0.6 },
-  "deco-aurora":     { type: "aurora-css", colors: ["#a78bfa", "#34d399", "#60a5fa", "#f472b6"], intensity: 0.4 },
-  "deco-galaxy":     { type: "particle-field", colors: ["#c084fc", "#818cf8", "#f9a8d4", "#67e8f9"], count: 40, minSize: 1, maxSize: 3, speed: 0.15, maxOpacity: 0.5 },
-  "deco-molecules":  { type: "grid-pulse", colors: ["#22d3ee", "#a78bfa", "#34d399"], intensity: 0.3 },
-  "deco-dna-rain":   { type: "matrix-rain", colors: ["#22c55e", "#4ade80", "#86efac"], count: 25, speed: 1.5, maxOpacity: 0.15 },
-  "deco-nebula":     { type: "vignette", colors: ["#7c3aed", "#db2777", "#2563eb"], intensity: 0.5 },
-  "reward-storm-crown":  { type: "plasma-border", colors: ["#facc15", "#f59e0b", "#fbbf24", "#eab308"], intensity: 0.7 },
-  "reward-circuit-aura": { type: "scanlines", colors: ["#22d3ee", "#06b6d4"], intensity: 0.12 },
-  "reward-gene-cloak":   { type: "shimmer-edge", colors: ["#22c55e", "#4ade80", "#10b981"], intensity: 0.5 },
-  "reward-gravity-wings": { type: "light-rays", colors: ["#c084fc", "#818cf8", "#a78bfa"], intensity: 0.3 },
-  "reward-paradox-clock": { type: "hologram-lines", colors: ["#67e8f9", "#22d3ee", "#a78bfa"], intensity: 0.2 },
+  "deco-stars":      { type: "emoji-drift", emojis: ["⭐", "✨"], count: 8, minSize: 14, maxSize: 22, speed: 0.15, maxOpacity: 0.55 },
+  "deco-bubbles":    { type: "snow", colors: ["#a78bfa", "#60a5fa", "#34d399"], count: 25, minSize: 5, maxSize: 14, speed: 0.35, maxOpacity: 0.45 },
+  "deco-lightning":  { type: "border-glow", colors: ["#facc15", "#f59e0b", "#fbbf24"], intensity: 1.0 },
+  "deco-fireworks":  { type: "fireflies", colors: ["#f97316", "#ef4444", "#eab308", "#ec4899"], count: 20, speed: 0.5, maxOpacity: 0.8 },
+  "deco-aurora":     { type: "aurora-css", colors: ["#a78bfa", "#34d399", "#60a5fa", "#f472b6"], intensity: 0.6 },
+  "deco-galaxy":     { type: "particle-field", colors: ["#c084fc", "#818cf8", "#f9a8d4", "#67e8f9"], count: 50, minSize: 1, maxSize: 4, speed: 0.15, maxOpacity: 0.7 },
+  "deco-molecules":  { type: "grid-pulse", colors: ["#22d3ee", "#a78bfa", "#34d399"], intensity: 0.5 },
+  "deco-dna-rain":   { type: "matrix-rain", colors: ["#22c55e", "#4ade80", "#86efac"], count: 30, speed: 1.5, maxOpacity: 0.3 },
+  "deco-nebula":     { type: "vignette", colors: ["#7c3aed", "#db2777", "#2563eb"], intensity: 0.7 },
+  "reward-storm-crown":  { type: "plasma-border", colors: ["#facc15", "#f59e0b", "#fbbf24", "#eab308"], intensity: 0.9 },
+  "reward-circuit-aura": { type: "scanlines", colors: ["#22d3ee", "#06b6d4"], intensity: 0.2 },
+  "reward-gene-cloak":   { type: "shimmer-edge", colors: ["#22c55e", "#4ade80", "#10b981"], intensity: 0.7 },
+  "reward-gravity-wings": { type: "light-rays", colors: ["#c084fc", "#818cf8", "#a78bfa"], intensity: 0.5 },
+  "reward-paradox-clock": { type: "hologram-lines", colors: ["#67e8f9", "#22d3ee", "#a78bfa"], intensity: 0.35 },
 };
 
 interface FloatingParticle {

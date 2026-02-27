@@ -534,7 +534,11 @@ function getBossForm(boss: BossBattle, defeatCount: number): { name: string; tit
   if (defeatCount === 0 || boss.mutations.length === 0) {
     return { name: boss.name, title: boss.title, description: boss.description, icon: boss.icon, gradient: boss.gradient, phases: boss.phases, difficulty: boss.difficulty, reward: boss.reward, badgeId: boss.badgeId, mutationLevel: 0 };
   }
-  const mutIdx = Math.min(defeatCount - 1, boss.mutations.length - 1);
+  if (defeatCount > boss.mutations.length) {
+    const lastMut = boss.mutations[boss.mutations.length - 1];
+    return { name: boss.name, title: "Conquered!", description: `You have completely mastered ${boss.name}! All ${boss.mutations.length + 1} forms defeated. You are a true science champion!`, icon: lastMut.icon, gradient: lastMut.gradient, phases: lastMut.phases, difficulty: "Mastered", reward: lastMut.reward, badgeId: lastMut.badgeId, mutationLevel: boss.mutations.length };
+  }
+  const mutIdx = defeatCount - 1;
   const mut = boss.mutations[mutIdx];
   return { name: mut.name, title: mut.title, description: mut.description, icon: mut.icon, gradient: mut.gradient, phases: mut.phases, difficulty: mut.difficulty, reward: mut.reward, badgeId: mut.badgeId, mutationLevel: mutIdx + 1 };
 }
@@ -868,17 +872,18 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
             if (allDefeated) onEarnBadge("boss-slayer");
             apiRequest("POST", "/api/daily-challenge/complete", { challengeType: "boss-challenge" }).catch(() => {});
             
-            if (fightingForm.mutationLevel === 2) {
-              apiRequest("POST", "/api/boss/defeat", { bossId: fightingBoss.id, mutationLevel: fightingForm.mutationLevel })
-                .then(() => {
-                  toast({
-                    title: "Gems Earned!",
-                    description: "You earned 5 gems from defeating the omega boss!",
-                  });
-                  queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-                })
-                .catch(() => {});
-            }
+            apiRequest("POST", "/api/boss/defeat", { bossId: fightingBoss.id, mutationLevel: fightingForm.mutationLevel })
+              .then(async (r) => {
+                const data = await r.json();
+                const parts: string[] = [];
+                if (data.gemsEarned > 0) parts.push(`${data.gemsEarned} gems`);
+                if (data.itemsAwarded?.length > 0) parts.push(`${data.itemsAwarded.length} reward item${data.itemsAwarded.length > 1 ? "s" : ""}`);
+                if (parts.length > 0) {
+                  toast({ title: "Boss Rewards!", description: `You earned ${parts.join(" and ")}!` });
+                }
+                queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+              })
+              .catch(() => {});
           }
           setFightingBoss(null);
           setFightingForm(null);

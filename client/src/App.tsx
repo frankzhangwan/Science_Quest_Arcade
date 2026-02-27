@@ -29,6 +29,7 @@ import TeamsPage from "@/pages/TeamsPage";
 import RebirthPage from "@/pages/RebirthPage";
 import PotionsPage from "@/pages/PotionsPage";
 import TournamentsPage from "@/pages/TournamentsPage";
+import TradePage from "@/pages/TradePage";
 import { useLocalProgress } from "@/lib/useLocalProgress";
 import { useAuth } from "@/hooks/use-auth";
 import MouseFollower from "@/components/MouseFollower";
@@ -106,6 +107,7 @@ function Router() {
         <Route path="/tournaments" component={TournamentsPage} />
         <Route path="/rebirth" component={RebirthPage} />
         <Route path="/potions" component={PotionsPage} />
+        <Route path="/trade" component={TradePage} />
         <Route path="/settings">
           <SettingsPage isMuted={progress.isMuted} onToggleMute={toggleMute} />
         </Route>

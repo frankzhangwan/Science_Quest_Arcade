@@ -343,6 +343,25 @@ export const insertTournamentEntrySchema = createInsertSchema(tournamentEntries)
 export type InsertTournamentEntry = z.infer<typeof insertTournamentEntrySchema>;
 export type TournamentEntry = typeof tournamentEntries.$inferSelect;
 
+export const trades = pgTable("trades", {
+  id: serial("id").primaryKey(),
+  sellerId: integer("seller_id").notNull(),
+  sellerName: text("seller_name").notNull(),
+  offerItems: text("offer_items").array().notNull().default(sql`ARRAY[]::text[]`),
+  offerCoins: integer("offer_coins").notNull().default(0),
+  wantItems: text("want_items").array().notNull().default(sql`ARRAY[]::text[]`),
+  wantCoins: integer("want_coins").notNull().default(0),
+  status: text("status").notNull().default("open"),
+  buyerId: integer("buyer_id"),
+  buyerName: text("buyer_name"),
+  createdAt: text("created_at").notNull(),
+  completedAt: text("completed_at"),
+});
+
+export const insertTradeSchema = createInsertSchema(trades).omit({ id: true });
+export type InsertTrade = z.infer<typeof insertTradeSchema>;
+export type Trade = typeof trades.$inferSelect;
+
 export const chatMessages = pgTable("chat_messages", {
   id: serial("id").primaryKey(),
   channelType: text("channel_type").notNull(),

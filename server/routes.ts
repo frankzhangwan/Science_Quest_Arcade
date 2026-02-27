@@ -2580,6 +2580,204 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/trades", async (req, res) => {
+    try {
+      const allTrades = await storage.getTrades();
+      res.json(allTrades);
+    } catch {
+      res.status(500).json({ message: "Failed to fetch trades" });
+    }
+  });
+
+  app.post("/api/trades", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const { offerItems, offerCoins, wantItems, wantCoins } = req.body;
+      const safeOfferItems: string[] = offerItems || [];
+      const safeOfferCoins: number = Math.max(0, Math.floor(offerCoins || 0));
+      const safeWantItems: string[] = wantItems || [];
+      const safeWantCoins: number = Math.max(0, Math.floor(wantCoins || 0));
+
+      if (safeOfferItems.length === 0 && safeOfferCoins <= 0) {
+        return res.status(400).json({ message: "You must offer at least one item or some coins" });
+      }
+      if (safeWantItems.length === 0 && safeWantCoins <= 0) {
+        return res.status(400).json({ message: "You must want at least one item or some coins" });
+      }
+
+      const allShopItems = await storage.getShopItems();
+      const shopMap = new Map(allShopItems.map(i => [i.id, i]));
+      for (const itemId of safeOfferItems) {
+        if (!user.inventory.includes(itemId)) {
+          return res.status(400).json({ message: `You don't own ${itemId}` });
+        }
+        const si = shopMap.get(itemId);
+        if (si?.rewardSource) {
+          return res.status(400).json({ message: `${si.name} is a reward item and can't be traded` });
+        }
+      }
+      for (const itemId of safeWantItems) {
+        const si = shopMap.get(itemId);
+        if (!si) return res.status(400).json({ message: `Unknown item: ${itemId}` });
+        if (si.rewardSource) return res.status(400).json({ message: `${si.name} is a reward item and can't be traded` });
+      }
+      if (safeOfferCoins > user.coins) {
+        return res.status(400).json({ message: "Not enough coins to offer" });
+      }
+
+      let escrowInventory = [...user.inventory];
+      for (const itemId of safeOfferItems) {
+        const idx = escrowInventory.indexOf(itemId);
+        if (idx !== -1) escrowInventory.splice(idx, 1);
+      }
+      await storage.updateUser(user.id, {
+        inventory: escrowInventory,
+        coins: user.coins - safeOfferCoins,
+      });
+
+      const trade = await storage.createTrade({
+        sellerId: user.id,
+        sellerName: user.username,
+        offerItems: safeOfferItems,
+        offerCoins: safeOfferCoins,
+        wantItems: safeWantItems,
+        wantCoins: safeWantCoins,
+        status: "open",
+        createdAt: new Date().toISOString(),
+      });
+
+      res.json(trade);
+    } catch {
+      res.status(500).json({ message: "Failed to create trade" });
+    }
+  });
+
+  app.post("/api/trades/:id/accept", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const tradeId = parseInt(req.params.id);
+      const trade = await storage.getTrade(tradeId);
+      if (!trade) return res.status(404).json({ message: "Trade not found" });
+      if (trade.status !== "open") return res.status(400).json({ message: "Trade is no longer available" });
+
+      const buyer = await storage.getUser(req.user!.id);
+      if (!buyer) return res.status(404).json({ message: "User not found" });
+      if (buyer.id === trade.sellerId) return res.status(400).json({ message: "You can't accept your own trade" });
+
+      for (const itemId of trade.wantItems) {
+        if (!buyer.inventory.includes(itemId)) {
+          return res.status(400).json({ message: `You don't own the required item: ${itemId}` });
+        }
+      }
+      if (trade.wantCoins > buyer.coins) {
+        return res.status(400).json({ message: "You don't have enough coins" });
+      }
+
+      const seller = await storage.getUser(trade.sellerId);
+      if (!seller) return res.status(400).json({ message: "Seller no longer exists" });
+
+      let sellerInventory = [...seller.inventory];
+      let buyerInventory = [...buyer.inventory];
+
+      buyerInventory.push(...trade.offerItems);
+
+      for (const itemId of trade.wantItems) {
+        const idx = buyerInventory.indexOf(itemId);
+        if (idx !== -1) buyerInventory.splice(idx, 1);
+        sellerInventory.push(itemId);
+      }
+
+      const sellerCoins = seller.coins + trade.wantCoins;
+      const buyerCoins = buyer.coins - trade.wantCoins + trade.offerCoins;
+
+      await storage.updateUser(seller.id, { inventory: sellerInventory, coins: sellerCoins });
+      await storage.updateUser(buyer.id, { inventory: buyerInventory, coins: buyerCoins });
+
+      await storage.updateTrade(tradeId, {
+        status: "completed",
+        buyerId: buyer.id,
+        buyerName: buyer.username,
+        completedAt: new Date().toISOString(),
+      });
+
+      res.json({ message: "Trade completed!" });
+    } catch {
+      res.status(500).json({ message: "Failed to complete trade" });
+    }
+  });
+
+  app.delete("/api/trades/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const tradeId = parseInt(req.params.id);
+      const trade = await storage.getTrade(tradeId);
+      if (!trade) return res.status(404).json({ message: "Trade not found" });
+      if (trade.sellerId !== req.user!.id) return res.status(403).json({ message: "Not your trade" });
+      if (trade.status !== "open") return res.status(400).json({ message: "Can only cancel open trades" });
+
+      const seller = await storage.getUser(trade.sellerId);
+      if (seller) {
+        const returnedInventory = [...seller.inventory, ...trade.offerItems];
+        await storage.updateUser(seller.id, {
+          inventory: returnedInventory,
+          coins: seller.coins + trade.offerCoins,
+        });
+      }
+
+      await storage.deleteTrade(tradeId);
+      res.json({ message: "Trade cancelled" });
+    } catch {
+      res.status(500).json({ message: "Failed to cancel trade" });
+    }
+  });
+
+  app.post("/api/gift", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const { recipientUsername, itemId, coins } = req.body;
+      if (!recipientUsername) return res.status(400).json({ message: "Recipient username required" });
+      if (!itemId && (!coins || coins <= 0)) return res.status(400).json({ message: "Must gift an item or coins" });
+
+      const recipient = await storage.getUserByUsername(recipientUsername);
+      if (!recipient) return res.status(404).json({ message: "Player not found" });
+      if (recipient.id === user.id) return res.status(400).json({ message: "Can't gift to yourself" });
+
+      if (itemId) {
+        if (!user.inventory.includes(itemId)) {
+          return res.status(400).json({ message: "You don't own that item" });
+        }
+        const allShopItems = await storage.getShopItems();
+        const si = allShopItems.find(i => i.id === itemId);
+        if (si?.rewardSource) {
+          return res.status(400).json({ message: `${si.name} is a reward item and can't be gifted` });
+        }
+        const newSenderInv = [...user.inventory];
+        const idx = newSenderInv.indexOf(itemId);
+        if (idx !== -1) newSenderInv.splice(idx, 1);
+        const newRecipientInv = [...recipient.inventory, itemId];
+
+        await storage.updateUser(user.id, { inventory: newSenderInv });
+        await storage.updateUser(recipient.id, { inventory: newRecipientInv });
+      }
+
+      if (coins && coins > 0) {
+        if (coins > user.coins) return res.status(400).json({ message: "Not enough coins" });
+        await storage.updateUser(user.id, { coins: user.coins - coins });
+        await storage.updateUser(recipient.id, { coins: recipient.coins + coins });
+      }
+
+      res.json({ message: `Gift sent to ${recipientUsername}!` });
+    } catch {
+      res.status(500).json({ message: "Failed to send gift" });
+    }
+  });
+
   return httpServer;
 }
 
