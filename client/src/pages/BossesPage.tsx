@@ -638,9 +638,19 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
               </Badge>
             )}
             {won && !isReplay && bossForm.mutationLevel < boss.mutations.length && (
-              <p className="text-sm font-bold text-orange-500 mb-4">
+              <p className="text-sm font-bold text-orange-500 dark:text-orange-400 mb-4">
                 The boss is mutating... A stronger form awaits!
               </p>
+            )}
+            {won && !isReplay && bossForm.mutationLevel >= boss.mutations.length && bossForm.mutationLevel > 0 && (
+              <div className="mb-4">
+                <p className="text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-amber-500 to-orange-500 mb-1">
+                  ULTIMATE VICTORY!
+                </p>
+                <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                  You conquered every form of {boss.name}! You are a true science master!
+                </p>
+              </div>
             )}
             <div className="flex gap-3 justify-center mt-4">
               <Button variant="outline" onClick={onBack} className="gap-2 font-bold" data-testid="button-back-bosses">

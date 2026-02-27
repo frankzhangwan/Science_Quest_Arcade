@@ -14,10 +14,7 @@ const FOLLOWER_CONFIGS: Record<string, { emoji: string; count: number; fadeTime:
   "reward-void-shadow": { emoji: "👻", count: 6, fadeTime: 800, size: 20 },
 };
 
-const UPGRADE_TRAIL_CONFIGS: Record<string, { emoji: string; count: number; fadeTime: number; size: number }> = {
-  "upgrade-star-trail": { emoji: "⭐", count: 4, fadeTime: 400, size: 12 },
-  "upgrade-rainbow-trail": { emoji: "🌈", count: 3, fadeTime: 500, size: 14 },
-};
+const UPGRADE_TRAIL_CONFIGS: Record<string, { emoji: string; count: number; fadeTime: number; size: number }> = {};
 
 interface Particle {
   id: number;

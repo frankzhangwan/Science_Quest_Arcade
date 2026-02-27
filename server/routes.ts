@@ -294,10 +294,24 @@ export async function registerRoutes(
       const today = new Date().toISOString().split("T")[0];
       let streak = user.currentStreak;
       let longest = user.longestStreak;
+      let streakShielded = false;
       if (user.lastPlayDate !== today) {
         const yesterday = new Date();
         yesterday.setDate(yesterday.getDate() - 1);
-        streak = user.lastPlayDate === yesterday.toISOString().split("T")[0] ? streak + 1 : 1;
+        const isConsecutive = user.lastPlayDate === yesterday.toISOString().split("T")[0];
+        if (isConsecutive) {
+          streak = streak + 1;
+        } else if (user.inventory.includes("upgrade-streak-shield") && streak > 1) {
+          const lastShieldUsed = user.lastStreakShieldDate || "";
+          const daysSinceShield = lastShieldUsed ? Math.floor((Date.now() - new Date(lastShieldUsed).getTime()) / 86400000) : 999;
+          if (daysSinceShield >= 7) {
+            streakShielded = true;
+          } else {
+            streak = 1;
+          }
+        } else {
+          streak = 1;
+        }
         longest = Math.max(longest, streak);
       }
 
@@ -408,6 +422,7 @@ export async function registerRoutes(
         dailyChallengesCompleted,
         lastDailyChallengeDate,
         ...(newInventory ? { inventory: newInventory } : {}),
+        ...(streakShielded ? { lastStreakShieldDate: today } : {}),
       });
 
       const { password: _, ...safeUser } = updated as any;
@@ -513,6 +528,10 @@ export async function registerRoutes(
       let xpEarned = 25;
       let coinsEarned = 10;
 
+      if (user.inventory.includes("upgrade-lab-mastery")) {
+        xpEarned = Math.floor(xpEarned * 3);
+        coinsEarned = Math.floor(coinsEarned * 3);
+      }
       if (user.inventory.includes("upgrade-xp-boost")) {
         xpEarned = Math.floor(xpEarned * 2);
       }
@@ -1545,11 +1564,11 @@ export async function registerRoutes(
     "upgrade-coin-magnet": 8,
     "upgrade-extra-time": 5,
     "upgrade-golden-profile": 15,
-    "upgrade-star-trail": 6,
+    "upgrade-streak-shield": 6,
     "upgrade-boss-insight": 12,
     "upgrade-double-coins": 20,
     "upgrade-boss-rush": 25,
-    "upgrade-rainbow-trail": 30,
+    "upgrade-lab-mastery": 30,
   };
 
   app.post("/api/shop/buy-upgrade", async (req, res) => {

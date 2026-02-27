@@ -66,11 +66,11 @@ const GEM_UPGRADES: { id: string; name: string; description: string; icon: strin
   { id: "upgrade-coin-magnet", name: "Coin Magnet", description: "Earn +25% coins from boss battles!", icon: "Coins", price: 8, rarity: "rare" },
   { id: "upgrade-extra-time", name: "Time Extender", description: "+10 seconds on all timed games!", icon: "Shield", price: 5, rarity: "uncommon" },
   { id: "upgrade-golden-profile", name: "Golden Profile", description: "Your profile shines with a golden border!", icon: "Crown", price: 15, rarity: "legendary" },
-  { id: "upgrade-star-trail", name: "Star Trail", description: "Leave sparkling stars behind your cursor!", icon: "Sparkles", price: 6, rarity: "rare" },
+  { id: "upgrade-streak-shield", name: "Streak Shield", description: "Protects your daily streak once per week if you miss a day!", icon: "Shield", price: 6, rarity: "rare" },
   { id: "upgrade-boss-insight", name: "Boss Insight", description: "See a hint during boss battles!", icon: "Atom", price: 12, rarity: "epic" },
   { id: "upgrade-double-coins", name: "Double Coins", description: "Earn 2x coins from all games!", icon: "Coins", price: 20, rarity: "legendary", requiredLevel: 15 },
   { id: "upgrade-boss-rush", name: "Boss Rush Mode", description: "Unlock a special Boss Rush mode that chains all bosses!", icon: "Swords", price: 25, rarity: "legendary", requiredLevel: 20 },
-  { id: "upgrade-rainbow-trail", name: "Rainbow Trail", description: "A magnificent rainbow follows your cursor everywhere!", icon: "Rainbow", price: 30, rarity: "legendary", requiredLevel: 25 },
+  { id: "upgrade-lab-mastery", name: "Lab Mastery", description: "Earn 3x XP and coins from all lab experiments!", icon: "FlaskConical", price: 30, rarity: "legendary", requiredLevel: 25 },
 ];
 
 export default function ShopPage() {
@@ -145,7 +145,9 @@ export default function ShopPage() {
       const aReward = (a as any).rewardSource ? 1 : 0;
       const bReward = (b as any).rewardSource ? 1 : 0;
       if (aReward !== bReward) return aReward - bReward;
-      return a.price - b.price;
+      const RARITY_ORDER: Record<string, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 };
+      if (a.price !== b.price) return a.price - b.price;
+      return (RARITY_ORDER[a.rarity] || 0) - (RARITY_ORDER[b.rarity] || 0);
     });
 
   const buyUpgradeMutation = useMutation({
@@ -442,9 +444,9 @@ export default function ShopPage() {
           </p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[...GEM_UPGRADES].sort((a, b) => {
-              const aSecret = a.requiredLevel ? 1 : 0;
-              const bSecret = b.requiredLevel ? 1 : 0;
-              return aSecret - bSecret;
+              const RARITY_ORDER: Record<string, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 };
+              if (a.price !== b.price) return a.price - b.price;
+              return (RARITY_ORDER[a.rarity] || 0) - (RARITY_ORDER[b.rarity] || 0);
             }).map((upgrade, i) => {
               const owned = userInventory.includes(upgrade.id);
               const canAfford = userGems >= upgrade.price;
