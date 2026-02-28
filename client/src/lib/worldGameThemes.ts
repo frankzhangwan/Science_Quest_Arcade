@@ -236,6 +236,30 @@ export const RUNNER_THEMES: Record<string, RunnerTheme> = {
     collectibleName: "quanta",
     obstacleName: "collapsed waves",
   },
+  "blizzard-runner": {
+    bgGradient: ["#e0f2fe", "#bae6fd"],
+    groundColor: "#cbd5e1",
+    playerColor: "#0284c7",
+    obstacleColor: "#94a3b8",
+    obstacleAccent: "#64748b",
+    collectibleColor: "#06b6d4",
+    collectibleAccent: "#a5f3fc",
+    label: "🌨️ Blizzard Runner",
+    collectibleName: "thermometers",
+    obstacleName: "ice walls",
+  },
+  "asteroid-dodge": {
+    bgGradient: ["#0f172a", "#1e1b4b"],
+    groundColor: "#1e293b",
+    playerColor: "#a78bfa",
+    obstacleColor: "#6b7280",
+    obstacleAccent: "#4b5563",
+    collectibleColor: "#c084fc",
+    collectibleAccent: "#e9d5ff",
+    label: "🚀 Asteroid Dodge",
+    collectibleName: "cosmic samples",
+    obstacleName: "asteroids",
+  },
 };
 
 export const MEMORY_THEMES: Record<string, MemoryTheme> = {
@@ -249,6 +273,12 @@ export const MEMORY_THEMES: Record<string, MemoryTheme> = {
     emojis: ["🦴", "🦷", "🐚", "🌿", "🪨", "🦶", "🐾", "💀"],
     instruction: "Find matching fossil specimen pairs!",
     matchedColor: "border-amber-500 bg-amber-500/20",
+    flippedColor: "border-orange-500 bg-orange-500/20",
+  },
+  "magma-memory": {
+    emojis: ["🌋", "🔥", "🪨", "💎", "⚫", "🟤", "🧱", "♨️"],
+    instruction: "Find matching igneous rock pairs beneath the magma!",
+    matchedColor: "border-red-500 bg-red-500/20",
     flippedColor: "border-orange-500 bg-orange-500/20",
   },
 };
@@ -272,6 +302,16 @@ export const WORD_SCRAMBLE_THEMES: Record<string, WordScrambleTheme> = {
       { word: "algorithm", cat: "Computer Science" }, { word: "cache", cat: "Memory" }, { word: "stack", cat: "Data" },
       { word: "logic", cat: "Programming" }, { word: "robot", cat: "AI" }, { word: "cyber", cat: "Security" },
       { word: "data", cat: "Computer Science" }, { word: "hash", cat: "Security" }, { word: "node", cat: "Network" },
+    ],
+  },
+  "vine-scramble": {
+    words: [
+      { word: "fern", cat: "Plant" }, { word: "vine", cat: "Plant" }, { word: "moss", cat: "Plant" },
+      { word: "orchid", cat: "Flower" }, { word: "canopy", cat: "Ecology" }, { word: "parrot", cat: "Bird" },
+      { word: "toucan", cat: "Bird" }, { word: "jaguar", cat: "Mammal" }, { word: "monkey", cat: "Mammal" },
+      { word: "epiphyte", cat: "Botany" }, { word: "symbiosis", cat: "Ecology" }, { word: "tropical", cat: "Climate" },
+      { word: "humid", cat: "Climate" }, { word: "sloth", cat: "Mammal" }, { word: "bromeliad", cat: "Plant" },
+      { word: "fungus", cat: "Biology" }, { word: "lichen", cat: "Biology" }, { word: "bamboo", cat: "Plant" },
     ],
   },
 };
@@ -352,6 +392,13 @@ export const DEFENSE_THEMES: Record<string, DefenseTheme> = {
     bgGradient: "from-green-100 to-teal-100",
     bgGradientDark: "from-green-950 to-teal-950",
     instruction: "Click malware before it reaches the mainframe!",
+  },
+  "deep-sea-defense": {
+    enemies: ["🦑", "🪼", "🐡", "🦈"],
+    centerEmoji: "🛟",
+    bgGradient: "from-blue-200 to-indigo-200",
+    bgGradientDark: "from-blue-950 to-indigo-950",
+    instruction: "Click deep-sea creatures before they reach your submarine!",
   },
 };
 

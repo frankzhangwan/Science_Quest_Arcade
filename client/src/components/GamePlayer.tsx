@@ -15,6 +15,7 @@ import {
   WORD_SCRAMBLE_THEMES, REACTION_TAP_THEMES, CLICKER_THEMES,
   CATCH_FALLING_THEMES, DEFENSE_THEMES, SLIDER_MATCH_THEMES,
 } from "@/lib/worldGameThemes";
+import { WORLDS } from "@/lib/gameData";
 
 interface GamePlayerProps {
   game: GameMode;
@@ -45,60 +46,175 @@ export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7, au
     setGameOver(true);
   }, []);
 
+  const worldInfo = game.world ? WORLDS.find(w => w.id === game.world) : null;
+
+  const WORLD_EMOJIS: Record<string, string> = {
+    "ocean-depths": "🌊", "volcanic-core": "🌋", "frozen-tundra": "❄️",
+    "jungle-canopy": "🌿", "space-station": "🚀", "crystal-caverns": "💎",
+    "storm-citadel": "⛈️", "cyber-grid": "🤖", "dino-valley": "🦕", "quantum-realm": "⚛️",
+  };
+
+  const WORLD_FLAVOR: Record<string, string> = {
+    "ocean-depths": "Dive deep into the abyss...",
+    "volcanic-core": "Feel the heat of the Earth's core...",
+    "frozen-tundra": "Brave the freezing winds...",
+    "jungle-canopy": "Navigate the living canopy...",
+    "space-station": "Explore the cosmos...",
+    "crystal-caverns": "Discover hidden minerals...",
+    "storm-citadel": "Harness the lightning...",
+    "cyber-grid": "Enter the digital frontier...",
+    "dino-valley": "Walk among ancient giants...",
+    "quantum-realm": "Bend the laws of physics...",
+  };
+
   if (phase === "intro") {
+    const isWorldGame = !!worldInfo;
+    const worldEmoji = game.world ? WORLD_EMOJIS[game.world] || "🌍" : "";
+    const worldFlavor = game.world ? WORLD_FLAVOR[game.world] || "" : "";
+
     return (
-      <div className="min-h-screen max-w-4xl mx-auto px-4 py-8">
-        <Button variant="ghost" onClick={onBack} className="gap-2 mb-4 font-semibold" data-testid="button-back">
-          <ArrowLeft className="w-4 h-4" /> Back
+      <div className={`min-h-screen ${isWorldGame ? '' : 'max-w-4xl mx-auto'} px-4 py-8`}>
+        <Button variant="ghost" onClick={onBack} className="gap-2 mb-4 font-semibold text-white/90 hover:text-white hover:bg-white/10" data-testid="button-back">
+          <ArrowLeft className="w-4 h-4" /> {isWorldGame ? worldInfo.name : "Back"}
         </Button>
-        <Card className={`p-8 bg-gradient-to-br ${game.gradient} text-white border-0`}>
-          <Badge variant="secondary" className="mb-3 bg-white/20 text-white border-white/20 text-xs font-bold">
-            {game.category}
-          </Badge>
-          <h1 className="text-3xl font-black mb-3">{game.name}</h1>
-          <p className="text-white/90 mb-4">{game.description}</p>
-          <div className="bg-white/10 rounded-lg p-4 mb-6">
-            <h3 className="font-bold mb-2">How to Play:</h3>
-            <p className="text-white/80 text-sm">{game.howToPlay}</p>
-          </div>
-          <div className="mb-6">
-            <h3 className="font-bold mb-3 text-sm uppercase tracking-wider text-white/70">Select Difficulty:</h3>
-            <div className="flex gap-2 flex-wrap">
-              <Button
-                variant="outline"
-                className={`font-bold border-2 transition-all ${difficulty === 'easy' ? 'bg-green-500 text-white border-green-400 shadow-lg scale-105' : 'bg-green-500/20 text-green-100 border-green-400/40 hover:bg-green-500/40'}`}
-                onClick={() => setDifficulty('easy')}
-                data-testid="button-difficulty-easy"
-              >
-                Easy
-              </Button>
-              <Button
-                variant="outline"
-                className={`font-bold border-2 transition-all ${difficulty === 'medium' ? 'bg-amber-500 text-white border-amber-400 shadow-lg scale-105' : 'bg-amber-500/20 text-amber-100 border-amber-400/40 hover:bg-amber-500/40'}`}
-                onClick={() => setDifficulty('medium')}
-                data-testid="button-difficulty-medium"
-              >
-                Medium
-              </Button>
-              <Button
-                variant="outline"
-                className={`font-bold border-2 transition-all ${difficulty === 'hard' ? 'bg-red-500 text-white border-red-400 shadow-lg scale-105' : 'bg-red-500/20 text-red-100 border-red-400/40 hover:bg-red-500/40'}`}
-                onClick={() => setDifficulty('hard')}
-                data-testid="button-difficulty-hard"
-              >
-                Hard
-              </Button>
-            </div>
-          </div>
-          <Button
-            size="lg"
-            className="gap-2 font-bold bg-white text-gray-900 hover:bg-white/90"
-            onClick={() => setPhase("playing")}
-            data-testid="button-start-game"
+
+        {isWorldGame ? (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
           >
-            <Play className="w-5 h-5" /> Start Game
-          </Button>
-        </Card>
+            <div className="text-center mb-6">
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 200, delay: 0.1 }}
+                className="text-6xl mb-3"
+              >
+                {worldEmoji}
+              </motion.div>
+              <p className="text-white/60 italic text-sm">{worldFlavor}</p>
+            </div>
+
+            <Card className={`p-8 bg-black/30 backdrop-blur-md text-white border border-white/10 shadow-2xl max-w-2xl mx-auto`}>
+              <div className="flex items-center gap-3 mb-4">
+                <Badge variant="secondary" className="bg-white/20 text-white border-white/20 text-xs font-bold">
+                  {worldInfo.name}
+                </Badge>
+                <Badge variant="secondary" className="bg-white/10 text-white/80 border-white/10 text-xs">
+                  {game.category}
+                </Badge>
+              </div>
+
+              <h1 className="text-3xl font-black mb-2" data-testid="text-game-title">{game.name}</h1>
+              <p className="text-white/80 mb-5 leading-relaxed">{game.description}</p>
+
+              <div className="bg-white/5 rounded-xl p-4 mb-5 border border-white/10">
+                <h3 className="font-bold mb-2 text-sm uppercase tracking-wider text-white/60">How to Play</h3>
+                <p className="text-white/70 text-sm leading-relaxed">{game.howToPlay}</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 mb-5 text-sm">
+                <div className="bg-white/5 rounded-lg p-3 border border-white/10">
+                  <p className="text-white/50 text-xs mb-1">Scoring</p>
+                  <p className="text-white/90 font-medium">{game.scoring}</p>
+                </div>
+                <div className="bg-white/5 rounded-lg p-3 border border-white/10">
+                  <p className="text-white/50 text-xs mb-1">Science</p>
+                  <p className="text-white/90 font-medium">{game.scienceConcept?.split(",")[0] || game.category}</p>
+                </div>
+              </div>
+
+              <div className="mb-6">
+                <h3 className="font-bold mb-3 text-xs uppercase tracking-wider text-white/50">Difficulty</h3>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    className={`font-bold border-2 transition-all capitalize flex-1 ${difficulty === 'easy' ? 'bg-green-500 text-white border-green-400 shadow-lg scale-105' : 'bg-green-500/20 text-green-100 border-green-400/40 hover:bg-green-500/40'}`}
+                    onClick={() => setDifficulty('easy')}
+                    data-testid="button-difficulty-easy"
+                  >
+                    Easy
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className={`font-bold border-2 transition-all capitalize flex-1 ${difficulty === 'medium' ? 'bg-amber-500 text-white border-amber-400 shadow-lg scale-105' : 'bg-amber-500/20 text-amber-100 border-amber-400/40 hover:bg-amber-500/40'}`}
+                    onClick={() => setDifficulty('medium')}
+                    data-testid="button-difficulty-medium"
+                  >
+                    Medium
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className={`font-bold border-2 transition-all capitalize flex-1 ${difficulty === 'hard' ? 'bg-red-500 text-white border-red-400 shadow-lg scale-105' : 'bg-red-500/20 text-red-100 border-red-400/40 hover:bg-red-500/40'}`}
+                    onClick={() => setDifficulty('hard')}
+                    data-testid="button-difficulty-hard"
+                  >
+                    Hard
+                  </Button>
+                </div>
+              </div>
+
+              <Button
+                size="lg"
+                className="w-full gap-2 font-bold bg-white text-gray-900 hover:bg-white/90 text-lg h-14 shadow-lg"
+                onClick={() => setPhase("playing")}
+                data-testid="button-start-game"
+              >
+                <Play className="w-6 h-6" /> Enter {game.name}
+              </Button>
+            </Card>
+          </motion.div>
+        ) : (
+          <Card className={`p-8 bg-gradient-to-br ${game.gradient} text-white border-0`}>
+            <Badge variant="secondary" className="mb-3 bg-white/20 text-white border-white/20 text-xs font-bold">
+              {game.category}
+            </Badge>
+            <h1 className="text-3xl font-black mb-3" data-testid="text-game-title">{game.name}</h1>
+            <p className="text-white/90 mb-4">{game.description}</p>
+            <div className="bg-white/10 rounded-lg p-4 mb-6">
+              <h3 className="font-bold mb-2">How to Play:</h3>
+              <p className="text-white/80 text-sm">{game.howToPlay}</p>
+            </div>
+            <div className="mb-6">
+              <h3 className="font-bold mb-3 text-sm uppercase tracking-wider text-white/70">Select Difficulty:</h3>
+              <div className="flex gap-2 flex-wrap">
+                <Button
+                  variant="outline"
+                  className={`font-bold border-2 transition-all ${difficulty === 'easy' ? 'bg-green-500 text-white border-green-400 shadow-lg scale-105' : 'bg-green-500/20 text-green-100 border-green-400/40 hover:bg-green-500/40'}`}
+                  onClick={() => setDifficulty('easy')}
+                  data-testid="button-difficulty-easy"
+                >
+                  Easy
+                </Button>
+                <Button
+                  variant="outline"
+                  className={`font-bold border-2 transition-all ${difficulty === 'medium' ? 'bg-amber-500 text-white border-amber-400 shadow-lg scale-105' : 'bg-amber-500/20 text-amber-100 border-amber-400/40 hover:bg-amber-500/40'}`}
+                  onClick={() => setDifficulty('medium')}
+                  data-testid="button-difficulty-medium"
+                >
+                  Medium
+                </Button>
+                <Button
+                  variant="outline"
+                  className={`font-bold border-2 transition-all ${difficulty === 'hard' ? 'bg-red-500 text-white border-red-400 shadow-lg scale-105' : 'bg-red-500/20 text-red-100 border-red-400/40 hover:bg-red-500/40'}`}
+                  onClick={() => setDifficulty('hard')}
+                  data-testid="button-difficulty-hard"
+                >
+                  Hard
+                </Button>
+              </div>
+            </div>
+            <Button
+              size="lg"
+              className="gap-2 font-bold bg-white text-gray-900 hover:bg-white/90"
+              onClick={() => setPhase("playing")}
+              data-testid="button-start-game"
+            >
+              <Play className="w-5 h-5" /> Start Game
+            </Button>
+          </Card>
+        )}
       </div>
     );
   }
