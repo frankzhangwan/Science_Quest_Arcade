@@ -144,6 +144,13 @@ export async function registerRoutes(
           { id: "reward-nano-companion", name: "Nano Companion", description: "A tiny nanobot swarm follows your cursor - from defeating The Nano Swarm", category: "follower", price: 0, icon: "Bug", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:nano-swarm" },
           { id: "reward-quantum-glitch", name: "Quantum Glitch", description: "Reality glitches around your screen edges - from defeating The Quantum Computer", category: "decoration", price: 0, icon: "Cpu", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:quantum-computer" },
           { id: "reward-all-bosses", name: "Boss Slayer Avatar", description: "The ultimate avatar awarded for defeating all 8 regular bosses", category: "avatar", price: 0, icon: "Swords", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:all-regular" },
+          { id: "title-leaderboard-1st", name: "#1 Player", description: "You are the #1 ranked player on the leaderboard! This title is yours while you hold the top spot.", category: "title", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
+          { id: "title-clan-1st", name: "#1 Clan Leader", description: "Your clan is ranked #1! This title is yours while your clan holds the top spot.", category: "title", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:clan" },
+          { id: "title-team-1st", name: "#1 Team Captain", description: "Your team is ranked #1! This title is yours while your team holds the top spot.", category: "title", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:team" },
+          { id: "reward-tournament-champion", name: "Tournament Champion Aura", description: "A golden glow for winning a tournament - decoration that shows your champion status", category: "decoration", price: 0, icon: "Trophy", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "tournament:winner" },
+          { id: "reward-tournament-title", name: "Tournament Champion", description: "Awarded for winning 1st place in any tournament", category: "title", price: 0, icon: "Trophy", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "tournament:winner" },
+          { id: "reward-clan-warrior", name: "Clan Warrior Follower", description: "A tiny shield follows your cursor - awarded for winning a clan battle", category: "follower", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "clan-battle:winner" },
+          { id: "reward-clan-champion", name: "Clan Champion", description: "Awarded for winning a clan battle", category: "title", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "clan-battle:winner" },
         ];
         for (const item of items) {
           await db.insert(shopItems).values(item).onConflictDoNothing();
@@ -823,6 +830,73 @@ export async function registerRoutes(
   app.get("/api/leaderboard", async (_req, res) => {
     try {
       const leaders = await storage.getLeaderboard(50);
+      if (leaders.length > 0) {
+        const top = leaders[0];
+        const TITLE_ID = "title-leaderboard-1st";
+        if (!top.inventory.includes(TITLE_ID)) {
+          await storage.updateUser(top.id, { inventory: [...top.inventory, TITLE_ID] } as any);
+          top.inventory = [...top.inventory, TITLE_ID];
+        }
+        for (let i = 1; i < leaders.length; i++) {
+          if (leaders[i].inventory.includes(TITLE_ID)) {
+            const filtered = leaders[i].inventory.filter((x: string) => x !== TITLE_ID);
+            await storage.updateUser(leaders[i].id, { inventory: filtered } as any);
+            leaders[i].inventory = filtered;
+            const cosmetics = leaders[i].equippedCosmetics as any || {};
+            if (cosmetics.title === TITLE_ID) {
+              await storage.updateUser(leaders[i].id, { equippedCosmetics: { ...cosmetics, title: null } } as any);
+            }
+          }
+        }
+      }
+      const allClans = await storage.getAllClans();
+      if (allClans.length > 0) {
+        const sortedClans = [...allClans].sort((a, b) => b.totalXP - a.totalXP);
+        const topClanMembers = await storage.getClanMembers(sortedClans[0].id);
+        const CLAN_TITLE = "title-clan-1st";
+        for (const m of topClanMembers) {
+          if (!m.inventory.includes(CLAN_TITLE)) {
+            await storage.updateUser(m.id, { inventory: [...m.inventory, CLAN_TITLE] } as any);
+          }
+        }
+        for (let i = 1; i < sortedClans.length; i++) {
+          const members = await storage.getClanMembers(sortedClans[i].id);
+          for (const m of members) {
+            if (m.inventory.includes(CLAN_TITLE)) {
+              const filtered = m.inventory.filter((x: string) => x !== CLAN_TITLE);
+              await storage.updateUser(m.id, { inventory: filtered } as any);
+              const cosmetics = m.equippedCosmetics as any || {};
+              if (cosmetics.title === CLAN_TITLE) {
+                await storage.updateUser(m.id, { equippedCosmetics: { ...cosmetics, title: null } } as any);
+              }
+            }
+          }
+        }
+      }
+      const allTeams = await storage.getAllTeams();
+      if (allTeams.length > 0) {
+        const sortedTeams = [...allTeams].sort((a, b) => b.totalXP - a.totalXP);
+        const topTeamMembers = await storage.getTeamMembers(sortedTeams[0].id);
+        const TEAM_TITLE = "title-team-1st";
+        for (const m of topTeamMembers) {
+          if (!m.inventory.includes(TEAM_TITLE)) {
+            await storage.updateUser(m.id, { inventory: [...m.inventory, TEAM_TITLE] } as any);
+          }
+        }
+        for (let i = 1; i < sortedTeams.length; i++) {
+          const members = await storage.getTeamMembers(sortedTeams[i].id);
+          for (const m of members) {
+            if (m.inventory.includes(TEAM_TITLE)) {
+              const filtered = m.inventory.filter((x: string) => x !== TEAM_TITLE);
+              await storage.updateUser(m.id, { inventory: filtered } as any);
+              const cosmetics = m.equippedCosmetics as any || {};
+              if (cosmetics.title === TEAM_TITLE) {
+                await storage.updateUser(m.id, { equippedCosmetics: { ...cosmetics, title: null } } as any);
+              }
+            }
+          }
+        }
+      }
       const safe = leaders.map(({ password, ...u }) => u);
       res.json(safe);
     } catch (error) {
@@ -2391,15 +2465,27 @@ export async function registerRoutes(
           return sb - sa;
         });
         const rank = sorted.findIndex(e => e.id === entry.id) + 1;
+        const itemsAwarded: string[] = [];
         if (rank === 1 && completedEntries.length >= 2) {
           gemsEarned = tournament.gemReward || 5;
+          const allShopItems = await storage.getShopItems();
+          const tournamentRewards = allShopItems.filter(i => i.rewardSource === "tournament:winner");
+          for (const ri of tournamentRewards) {
+            if (!user.inventory.includes(ri.id)) {
+              itemsAwarded.push(ri.id);
+            }
+          }
+          if (!user.badges.includes("tournament-champion")) {
+            await storage.updateUser(user.id, { badges: [...user.badges, "tournament-champion"] } as any);
+          }
         }
 
         const userUpdates: any = { xp: user.xp + xpEarned, coins: user.coins + coinsEarned };
         if (gemsEarned > 0) userUpdates.gems = (user.gems || 0) + gemsEarned;
+        if (itemsAwarded.length > 0) userUpdates.inventory = [...user.inventory, ...itemsAwarded];
         await storage.updateUser(user.id, userUpdates);
 
-        res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned, gems: gemsEarned } });
+        res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned, gems: gemsEarned, items: itemsAwarded } });
       } else {
         if (!user.teamId) return res.status(400).json({ message: "You need to be on a team" });
         entry = await storage.getTournamentEntry(tournamentId, user.teamId);
@@ -2428,19 +2514,38 @@ export async function registerRoutes(
         const coinsEarned = Math.floor((score || 0) / 10);
         let gemsEarned = 0;
 
+        const itemsAwarded: string[] = [];
         if (allPlayed) {
           const allEntries = await storage.getTournamentEntries(tournamentId);
           const sorted = [...allEntries].sort((a, b) => b.score - a.score);
           if (sorted[0]?.id === entry.id && sorted.length >= 2) {
             gemsEarned = tournament.gemReward || 5;
+            const allShopItems = await storage.getShopItems();
+            const tournamentRewards = allShopItems.filter(i => i.rewardSource === "tournament:winner");
+            const teamMembers = await storage.getTeamMembers(user.teamId);
+            for (const member of teamMembers) {
+              const memberUser = await storage.getUser(member.id);
+              if (memberUser) {
+                const memberItems: string[] = [];
+                for (const ri of tournamentRewards) {
+                  if (!memberUser.inventory.includes(ri.id)) memberItems.push(ri.id);
+                }
+                const memberBadges = [...memberUser.badges];
+                if (!memberBadges.includes("tournament-champion")) memberBadges.push("tournament-champion");
+                await storage.updateUser(member.id, {
+                  gems: (memberUser.gems || 0) + (gemsEarned || 0),
+                  inventory: [...memberUser.inventory, ...memberItems],
+                  badges: memberBadges,
+                } as any);
+              }
+            }
           }
         }
 
         const userUpdates: any = { xp: user.xp + xpEarned, coins: user.coins + coinsEarned };
-        if (gemsEarned > 0) userUpdates.gems = (user.gems || 0) + gemsEarned;
         await storage.updateUser(user.id, userUpdates);
 
-        res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned, gems: gemsEarned } });
+        res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned, gems: gemsEarned, items: itemsAwarded } });
       }
     } catch (error) {
       res.status(500).json({ message: "Failed to submit score" });
@@ -3105,10 +3210,20 @@ export async function registerRoutes(
           const winningMembers = updates.winnerId === battle.challengerClanId
             ? await storage.getClanMembers(battle.challengerClanId)
             : await storage.getClanMembers(battle.defenderClanId);
+          const allShopItems = await storage.getShopItems();
+          const clanBattleRewards = allShopItems.filter(i => i.rewardSource === "clan-battle:winner");
           for (const member of winningMembers) {
+            const memberItems: string[] = [];
+            for (const ri of clanBattleRewards) {
+              if (!member.inventory.includes(ri.id)) memberItems.push(ri.id);
+            }
+            const memberBadges = [...member.badges];
+            if (!memberBadges.includes("clan-battle-champion")) memberBadges.push("clan-battle-champion");
             await storage.updateUser(member.id, {
               xp: member.xp + (battle.xpReward || 500),
               gems: (member.gems || 0) + (battle.gemReward || 10),
+              inventory: [...member.inventory, ...memberItems],
+              badges: memberBadges,
             } as any);
           }
         }

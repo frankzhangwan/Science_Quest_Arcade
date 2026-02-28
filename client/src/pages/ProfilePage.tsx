@@ -26,6 +26,11 @@ const TITLE_DISPLAY: Record<string, string> = {
   "title-mastermind": "Mastermind",
   "reward-omega-title": "Omega Slayer",
   "reward-speed-title": "Speed Demon",
+  "title-leaderboard-1st": "#1 Player",
+  "title-clan-1st": "#1 Clan Leader",
+  "title-team-1st": "#1 Team Captain",
+  "reward-tournament-title": "Tournament Champion",
+  "reward-clan-champion": "Clan Champion",
 };
 
 function formatTitleId(id: string): string {
@@ -34,11 +39,12 @@ function formatTitleId(id: string): string {
 
 const AVATAR_ICONS: Record<string, any> = {
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond, Star,
+  Shield, Crown,
 };
 
 const BADGE_ICONS: Record<string, any> = {
   Star, Rocket, Dna, Zap, FlaskConical, Clock, Atom, TreePine, Puzzle,
-  CloudLightning, Shield, Microscope, Swords, Flame, Trophy, GraduationCap, Calendar,
+  CloudLightning, Shield, Microscope, Swords, Flame, Trophy, GraduationCap, Calendar, Crown,
 };
 
 function getBadgeStyleCSS(style: string, badgeColor: string): React.CSSProperties {

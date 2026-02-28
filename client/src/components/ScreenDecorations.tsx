@@ -47,6 +47,10 @@ const DECORATION_CONFIGS: Record<string, DecoConfig> = {
   "reward-gene-cloak":   { type: "shimmer-edge", colors: ["#22c55e", "#4ade80", "#10b981"], intensity: 0.7 },
   "reward-gravity-wings": { type: "light-rays", colors: ["#c084fc", "#818cf8", "#a78bfa"], intensity: 0.5 },
   "reward-paradox-clock": { type: "hologram-lines", colors: ["#67e8f9", "#22d3ee", "#a78bfa"], intensity: 0.35 },
+  "reward-tecton-tremor": { type: "grid-pulse", colors: ["#d97706", "#b45309", "#92400e"], intensity: 0.6 },
+  "reward-dark-matter-veil": { type: "vignette", colors: ["#1e1b4b", "#312e81", "#0f0a2e"], intensity: 0.8 },
+  "reward-quantum-glitch": { type: "scanlines", colors: ["#a855f7", "#7c3aed", "#6d28d9"], intensity: 0.3 },
+  "reward-tournament-champion": { type: "shimmer-edge", colors: ["#facc15", "#f59e0b", "#eab308"], intensity: 0.8 },
 };
 
 interface FloatingParticle {

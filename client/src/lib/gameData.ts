@@ -1071,6 +1071,17 @@ export const BADGES: BadgeInfo[] = [
   { id: "rebirth-veteran", name: "Rebirth Veteran", description: "Reach Rebirth Level 5", icon: "RotateCcw", color: "hsl(280, 85%, 55%)", requirement: "Rebirth 5 times" },
   { id: "rebirth-master", name: "Rebirth Master", description: "Reach Rebirth Level 10", icon: "RotateCcw", color: "hsl(330, 85%, 50%)", requirement: "Rebirth 10 times" },
   { id: "potion-brewer", name: "Potion Brewer", description: "Use 10 potions total", icon: "FlaskConical", color: "hsl(170, 70%, 45%)", requirement: "Use 10 potions" },
+  { id: "tournament-champion", name: "Tournament Champion", description: "Win 1st place in a tournament", icon: "Trophy", color: "hsl(45, 100%, 50%)", requirement: "Win any tournament" },
+  { id: "clan-battle-champion", name: "Clan Battle Champion", description: "Win a clan battle", icon: "Shield", color: "hsl(200, 85%, 50%)", requirement: "Win a clan battle" },
+  { id: "dark-warden", name: "Dark Warden", description: "Defeat Dark Matter", icon: "Moon", color: "hsl(240, 50%, 25%)", requirement: "Beat the cosmic horror boss" },
+  { id: "singularity-stopper-2", name: "Singularity Stopper", description: "Defeat The Singularity (mutated Dark Matter)", icon: "Moon", color: "hsl(260, 50%, 20%)", requirement: "Beat the mutated cosmic boss" },
+  { id: "universe-saver", name: "Universe Saver", description: "Defeat The Big Crunch (omega Dark Matter)", icon: "Moon", color: "hsl(280, 50%, 15%)", requirement: "Beat the omega cosmic boss" },
+  { id: "nano-tamer", name: "Nano Tamer", description: "Defeat The Nano Swarm", icon: "Bug", color: "hsl(160, 80%, 40%)", requirement: "Beat the nanotech boss" },
+  { id: "goo-buster", name: "Goo Buster", description: "Defeat The Grey Goo (mutated Nano Swarm)", icon: "Bug", color: "hsl(160, 80%, 25%)", requirement: "Beat the mutated nanotech boss" },
+  { id: "nano-destroyer", name: "Nano Destroyer", description: "Defeat The Nanoverse (omega Nano Swarm)", icon: "Bug", color: "hsl(160, 80%, 15%)", requirement: "Beat the omega nanotech boss" },
+  { id: "quantum-crusher", name: "Quantum Crusher", description: "Defeat The Quantum Computer", icon: "Cpu", color: "hsl(280, 85%, 50%)", requirement: "Beat the quantum AI boss" },
+  { id: "reality-anchor", name: "Reality Anchor", description: "Defeat The Qubit Storm (mutated Quantum Computer)", icon: "Cpu", color: "hsl(280, 85%, 35%)", requirement: "Beat the mutated quantum boss" },
+  { id: "loop-master", name: "Loop Master", description: "Defeat The Infinite Loop (omega Quantum Computer)", icon: "Cpu", color: "hsl(280, 85%, 20%)", requirement: "Beat the omega quantum boss" },
 ];
 
 export const AVATARS: AvatarInfo[] = [
@@ -1089,6 +1100,10 @@ export const SHOP_AVATARS: { id: string; name: string; icon: string }[] = [
   { id: "avatar-galaxy", name: "Galaxy Explorer", icon: "Star" },
   { id: "avatar-comet", name: "Comet Rider", icon: "Orbit" },
   { id: "avatar-frost", name: "Frost Scientist", icon: "Snowflake" },
+  { id: "reward-plague-mask", name: "Plague Mask", icon: "Shield" },
+  { id: "reward-element-crown", name: "Element Crown", icon: "Crown" },
+  { id: "reward-nebula-crown", name: "Nebula Crown", icon: "Star" },
+  { id: "reward-all-bosses", name: "Boss Slayer", icon: "Swords" },
 ];
 
 export function getXPForLevel(level: number): number {

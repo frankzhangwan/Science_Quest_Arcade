@@ -9,7 +9,7 @@ import {
   Pencil, Save, Target, Scroll, Sparkles, UserCheck, X,
   Rocket, FlaskConical, Bot, Swords, Wand2, Flame, Bird, Diamond,
   ShieldPlus, ShieldMinus, ClipboardList, Check, Trash2, CirclePlus,
-  Snowflake, Orbit, Vote,
+  Snowflake, Orbit, Vote, CheckCircle, Play,
   type LucideIcon
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -101,7 +101,39 @@ const TITLE_DISPLAY: Record<string, string> = {
   "title-mastermind": "Mastermind",
   "reward-omega-title": "Omega Slayer",
   "reward-speed-title": "Speed Demon",
+  "title-leaderboard-1st": "#1 Player",
+  "title-clan-1st": "#1 Clan Leader",
+  "title-team-1st": "#1 Team Captain",
+  "reward-tournament-title": "Tournament Champion",
+  "reward-clan-champion": "Clan Champion",
 };
+
+interface ClanBattle {
+  id: number;
+  challengerClanId: number;
+  challengerClanName: string;
+  defenderClanId: number;
+  defenderClanName: string;
+  status: string;
+  matchups: {
+    round: number;
+    challengerUserId: number | null;
+    challengerUsername: string;
+    defenderUserId: number | null;
+    defenderUsername: string;
+    challengerScore: number;
+    defenderScore: number;
+    completed: boolean;
+  }[];
+  challengerScore: number;
+  defenderScore: number;
+  winnerId: number | null;
+  winnerName: string | null;
+  gemReward: number;
+  xpReward: number;
+  createdAt: string;
+  completedAt: string | null;
+}
 
 const CLAN_COLORS = [
   "hsl(270, 85%, 55%)", "hsl(210, 85%, 55%)", "hsl(150, 70%, 45%)",
@@ -259,6 +291,69 @@ export default function ClansPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/clans"] });
       if (viewingClan) queryClient.invalidateQueries({ queryKey: ["/api/clans", viewingClan] });
       toast({ title: "Vote Cast!", description: "Your vote has been recorded." });
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const [viewingBattle, setViewingBattle] = useState<number | null>(null);
+  const [challengingClan, setChallengingClan] = useState(false);
+
+  const { data: clanBattles = [] } = useQuery<ClanBattle[]>({
+    queryKey: ["/api/clan-battles"],
+    enabled: !!(user as any)?.clanId,
+    refetchInterval: 15000,
+  });
+
+  const challengeMutation = useMutation({
+    mutationFn: async (defenderClanId: number) => {
+      const res = await apiRequest("POST", "/api/clan-battles/challenge", { defenderClanId });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clan-battles"] });
+      setChallengingClan(false);
+      toast({ title: "Challenge Sent!", description: "Waiting for the other clan to accept." });
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const acceptBattleMutation = useMutation({
+    mutationFn: async (battleId: number) => {
+      const res = await apiRequest("POST", `/api/clan-battles/${battleId}/accept`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clan-battles"] });
+      toast({ title: "Challenge Accepted!", description: "The battle is now active!" });
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const declineBattleMutation = useMutation({
+    mutationFn: async (battleId: number) => {
+      const res = await apiRequest("POST", `/api/clan-battles/${battleId}/decline`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clan-battles"] });
+      toast({ title: "Declined", description: "Challenge declined." });
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const submitBattleScoreMutation = useMutation({
+    mutationFn: async ({ battleId, roundIndex, score }: { battleId: number; roundIndex: number; score: number }) => {
+      const res = await apiRequest("POST", `/api/clan-battles/${battleId}/submit-score`, { roundIndex, score });
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clan-battles"] });
+      if (data.allDone) {
+        toast({ title: "Battle Complete!", description: `Final score: ${data.challengerTotal} - ${data.defenderTotal}` });
+        queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      } else {
+        toast({ title: "Score Submitted!", description: "Waiting for the opponent." });
+      }
     },
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
@@ -672,19 +767,193 @@ export default function ClansPage() {
             ) : (
               <div>
                 <p className="text-sm text-muted-foreground mb-3">
-                  No election is currently active. Leaders can call an election to let members vote on new leadership.
+                  No election is currently active. Any member can call an election to let everyone vote on new leadership.
                 </p>
-                {isLeader && (
-                  <Button
-                    onClick={() => startElectionMutation.mutate(clan.id)}
-                    disabled={startElectionMutation.isPending}
-                    className="gap-2 font-bold"
-                    data-testid="button-call-election"
-                  >
-                    <Vote className="w-4 h-4" /> Call Election
-                  </Button>
-                )}
+                <Button
+                  onClick={() => startElectionMutation.mutate(clan.id)}
+                  disabled={startElectionMutation.isPending}
+                  className="gap-2 font-bold"
+                  data-testid="button-call-election"
+                >
+                  <Vote className="w-4 h-4" /> Call Election
+                </Button>
               </div>
+            )}
+          </Card>
+        )}
+
+        {isMember && (
+          <Card className="p-4 mb-6 border-border">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-lg font-black flex items-center gap-2">
+                <Swords className="w-5 h-5 text-red-500" /> Clan Battles
+              </h2>
+              {isLeader && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1 font-bold"
+                  onClick={() => setChallengingClan(!challengingClan)}
+                  data-testid="button-challenge-clan"
+                >
+                  <Swords className="w-3.5 h-3.5" /> {challengingClan ? "Cancel" : "Challenge"}
+                </Button>
+              )}
+            </div>
+
+            {challengingClan && (
+              <div className="mb-4 space-y-2">
+                <p className="text-xs text-muted-foreground">Select a clan to challenge:</p>
+                <div className="max-h-48 overflow-y-auto space-y-1.5">
+                  {allClans.filter(c => c.id !== clan.id).map(c => (
+                    <div key={c.id} className="flex items-center gap-2 p-2 bg-muted/30 rounded-lg" data-testid={`challenge-target-${c.id}`}>
+                      <div className="w-8 h-8 rounded-lg flex items-center justify-center text-lg shrink-0" style={{ background: c.color }}>
+                        {CLAN_ICON_EMOJIS[c.icon] || "?"}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-bold truncate">[{c.tag}] {c.name}</p>
+                        <p className="text-[10px] text-muted-foreground">{c.memberCount} members</p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        className="gap-1 font-bold text-xs"
+                        onClick={() => challengeMutation.mutate(c.id)}
+                        disabled={challengeMutation.isPending}
+                        data-testid={`button-send-challenge-${c.id}`}
+                      >
+                        <Swords className="w-3 h-3" /> Challenge
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {clanBattles.length > 0 ? (
+              <div className="space-y-2">
+                {clanBattles.slice(0, 10).map(battle => {
+                  const isChallenger = battle.challengerClanId === clan.id;
+                  const opponentName = isChallenger ? battle.defenderClanName : battle.challengerClanName;
+                  const myScore = isChallenger ? battle.challengerScore : battle.defenderScore;
+                  const theirScore = isChallenger ? battle.defenderScore : battle.challengerScore;
+                  const won = battle.winnerId === clan.id;
+                  const lost = battle.winnerId !== null && battle.winnerId !== clan.id;
+                  const isPending = battle.status === "pending";
+                  const isActive = battle.status === "active";
+                  const needsAccept = isPending && !isChallenger;
+
+                  return (
+                    <div
+                      key={battle.id}
+                      className={`p-3 rounded-lg border cursor-pointer transition-colors hover:border-red-500/30 ${
+                        won ? "bg-green-500/5 border-green-500/20" :
+                        lost ? "bg-red-500/5 border-red-500/20" :
+                        isActive ? "bg-amber-500/5 border-amber-500/20" :
+                        "bg-muted/30 border-border"
+                      }`}
+                      onClick={() => setViewingBattle(viewingBattle === battle.id ? null : battle.id)}
+                      data-testid={`battle-card-${battle.id}`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-bold">vs {opponentName}</p>
+                            {isPending && <Badge className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-0 text-[9px]">Pending</Badge>}
+                            {isActive && <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-0 text-[9px]">Active</Badge>}
+                            {won && <Badge className="bg-green-500/10 text-green-600 dark:text-green-400 border-0 text-[9px]">Won!</Badge>}
+                            {lost && <Badge className="bg-red-500/10 text-red-600 dark:text-red-400 border-0 text-[9px]">Lost</Badge>}
+                            {battle.status === "declined" && <Badge className="bg-gray-500/10 text-gray-500 border-0 text-[9px]">Declined</Badge>}
+                          </div>
+                          {(isActive || battle.status === "completed") && (
+                            <p className="text-xs text-muted-foreground">{myScore} - {theirScore}</p>
+                          )}
+                        </div>
+                        {needsAccept && (
+                          <div className="flex gap-1">
+                            <Button
+                              size="sm"
+                              className="gap-1 font-bold text-xs"
+                              onClick={(e) => { e.stopPropagation(); acceptBattleMutation.mutate(battle.id); }}
+                              disabled={acceptBattleMutation.isPending}
+                              data-testid={`button-accept-battle-${battle.id}`}
+                            >
+                              <Check className="w-3 h-3" /> Accept
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="text-red-500 text-xs"
+                              onClick={(e) => { e.stopPropagation(); declineBattleMutation.mutate(battle.id); }}
+                              disabled={declineBattleMutation.isPending}
+                              data-testid={`button-decline-battle-${battle.id}`}
+                            >
+                              <X className="w-3 h-3" />
+                            </Button>
+                          </div>
+                        )}
+                        {isActive && <Badge variant="secondary" className="text-[10px]"><Gem className="w-3 h-3 mr-0.5 text-purple-500" /> {battle.gemReward}</Badge>}
+                      </div>
+
+                      {viewingBattle === battle.id && (isActive || battle.status === "completed") && (
+                        <div className="mt-3 space-y-2 border-t border-border pt-3" onClick={e => e.stopPropagation()}>
+                          <p className="text-xs font-bold text-muted-foreground">Matchups ({battle.matchups.length} rounds)</p>
+                          {battle.matchups.map((m, mi) => {
+                            const isMyRound = m.challengerUserId === user?.id || m.defenderUserId === user?.id;
+                            const iAmChallenger = m.challengerUserId === user?.id;
+                            const myRoundScore = iAmChallenger ? m.challengerScore : m.defenderScore;
+                            const canSubmit = isActive && isMyRound && !m.completed && myRoundScore === 0;
+
+                            return (
+                              <div key={mi} className={`p-2.5 rounded-lg text-xs ${isMyRound ? "bg-purple-500/10 border border-purple-500/20" : "bg-muted/30"}`}>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[10px] font-bold text-muted-foreground w-5">R{m.round}</span>
+                                  <div className="flex-1 flex items-center gap-1">
+                                    <span className={`font-bold ${m.completed && m.challengerScore > m.defenderScore ? "text-green-600 dark:text-green-400" : ""}`}>
+                                      {m.challengerUsername}
+                                    </span>
+                                    <span className="text-muted-foreground">
+                                      {m.challengerScore} - {m.defenderScore}
+                                    </span>
+                                    <span className={`font-bold ${m.completed && m.defenderScore > m.challengerScore ? "text-green-600 dark:text-green-400" : ""}`}>
+                                      {m.defenderUsername}
+                                    </span>
+                                  </div>
+                                  {m.completed && <CheckCircle className="w-3.5 h-3.5 text-green-500" />}
+                                  {canSubmit && (
+                                    <Button
+                                      size="sm"
+                                      className="h-6 text-[10px] gap-1 font-bold"
+                                      onClick={() => {
+                                        const score = Math.floor(Math.random() * 800) + 200;
+                                        submitBattleScoreMutation.mutate({ battleId: battle.id, roundIndex: mi, score });
+                                      }}
+                                      disabled={submitBattleScoreMutation.isPending}
+                                      data-testid={`button-battle-play-${battle.id}-${mi}`}
+                                    >
+                                      <Play className="w-2.5 h-2.5" /> Play
+                                    </Button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                          {battle.status === "completed" && battle.winnerName && (
+                            <div className="text-center py-2">
+                              <p className="text-xs font-bold text-green-600 dark:text-green-400">Winner: {battle.winnerName}</p>
+                              <p className="text-[10px] text-muted-foreground">+{battle.gemReward} Gems, +{battle.xpReward} XP to all members</p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No battles yet. Leaders and co-leaders can challenge other clans!
+              </p>
             )}
           </Card>
         )}

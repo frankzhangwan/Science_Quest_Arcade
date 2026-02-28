@@ -12,6 +12,10 @@ const FOLLOWER_CONFIGS: Record<string, { emoji: string; count: number; fadeTime:
   "follower-electron": { emoji: "⚡", count: 7, fadeTime: 500, size: 16 },
   "reward-meltdown-flask": { emoji: "🧪", count: 5, fadeTime: 650, size: 18 },
   "reward-void-shadow": { emoji: "👻", count: 6, fadeTime: 800, size: 20 },
+  "reward-gravity-follower": { emoji: "🌀", count: 6, fadeTime: 600, size: 18 },
+  "reward-architect-blueprint": { emoji: "📐", count: 5, fadeTime: 700, size: 18 },
+  "reward-nano-companion": { emoji: "🔬", count: 7, fadeTime: 500, size: 16 },
+  "reward-clan-warrior": { emoji: "🛡️", count: 5, fadeTime: 650, size: 18 },
 };
 
 const UPGRADE_TRAIL_CONFIGS: Record<string, { emoji: string; count: number; fadeTime: number; size: number }> = {};

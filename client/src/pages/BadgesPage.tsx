@@ -6,7 +6,8 @@ import {
   Award, CheckCircle, Lock, Star, Trophy, Swords, FlaskConical,
   Rocket, Dna, Zap, Atom, TreePine, Puzzle, Shield, Flame, Bird,
   CloudLightning, Bug, Orbit, Timer, Crown, Calendar, GraduationCap,
-  Sparkles, Pickaxe, Globe, Clock, Microscope
+  Sparkles, Pickaxe, Globe, Clock, Microscope, Moon, Cpu, Gamepad2,
+  ShoppingCart, RotateCcw, Coins, Mountain, Link, Settings
 } from "lucide-react";
 import { BADGES } from "@/lib/gameData";
 import { useAuth } from "@/hooks/use-auth";
@@ -16,6 +17,7 @@ const ICON_MAP: Record<string, any> = {
   Star, Rocket, Dna, Zap, Atom, TreePine, Puzzle, Shield, Flame, Bird,
   CloudLightning, Bug, Orbit, Timer, Crown, Calendar, GraduationCap,
   Trophy, Swords, FlaskConical, Sparkles, Pickaxe, Globe, Clock, Microscope,
+  Moon, Cpu, Gamepad2, ShoppingCart, RotateCcw, Coins, Mountain, Link, Settings,
 };
 
 type FilterType = "all" | "earned" | "locked";
@@ -86,6 +88,9 @@ const SECRET_BADGES = new Set([
   "paradox-solver", "loop-breaker",
   "element-king", "titan-tamer",
   "master-builder", "machine-breaker",
+  "dark-warden", "singularity-stopper-2", "universe-saver",
+  "nano-tamer", "goo-buster", "nano-destroyer",
+  "quantum-crusher", "reality-anchor", "loop-master",
   "atomic-ace", "bio-brain", "physics-phenom",
   "rocket-engineer-badge",
 ]);
@@ -101,6 +106,11 @@ function getBadgeCategory(badgeId: string): string {
     "boss-slayer", "void-vanquisher", "abyss-walker",
     "paradox-solver", "loop-breaker", "element-king", "titan-tamer",
     "master-builder", "machine-breaker",
+    "quake-stopper", "rift-closer", "world-saver",
+    "star-savior", "nova-tamer", "cosmic-champion",
+    "dark-warden", "singularity-stopper-2", "universe-saver",
+    "nano-tamer", "goo-buster", "nano-destroyer",
+    "quantum-crusher", "reality-anchor", "loop-master",
   ];
   const gameBadges = [
     "first-quest", "gravity-master", "gene-genius", "circuit-wizard",
@@ -108,9 +118,13 @@ function getBadgeCategory(badgeId: string): string {
     "escape-artist", "storm-chaser", "immune-hero", "eruption-expert",
     "world-builder", "space-pioneer", "quantum-explorer", "fossil-master",
     "atomic-ace", "bio-brain", "physics-phenom", "rocket-engineer-badge",
+    "plate-master", "cell-surgeon-badge", "star-mapper-badge",
+    "ph-master", "chain-champion",
   ];
+  const competitiveBadges = ["tournament-champion", "clan-battle-champion"];
   if (bossBadges.includes(badgeId)) return "boss";
   if (gameBadges.includes(badgeId)) return "game";
+  if (competitiveBadges.includes(badgeId)) return "special";
   return "special";
 }
 

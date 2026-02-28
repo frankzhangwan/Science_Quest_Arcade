@@ -61,6 +61,11 @@ const TITLE_DISPLAY: Record<string, string> = {
   "title-mastermind": "Mastermind",
   "reward-omega-title": "Omega Slayer",
   "reward-speed-title": "Speed Demon",
+  "title-leaderboard-1st": "#1 Player",
+  "title-clan-1st": "#1 Clan Leader",
+  "title-team-1st": "#1 Team Captain",
+  "reward-tournament-title": "Tournament Champion",
+  "reward-clan-champion": "Clan Champion",
 };
 
 function formatTitleId(id: string): string {
