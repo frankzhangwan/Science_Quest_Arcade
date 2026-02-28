@@ -84,7 +84,7 @@ function createParticle(id: number, config: DecoConfig, w: number, h: number): F
     return { id, content: "", size, phase, color, x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - 0.5) * speed * 0.5, vy: (Math.random() - 0.5) * speed * 0.5, opacity: 0, rotation: 0, rotationSpeed: 0 };
   }
   if (config.type === "matrix-rain") {
-    const chars = "ATCGACTGDNA01";
+    const chars = "ATCGATCGDNAHELIXGENE";
     return { id, content: chars[Math.floor(Math.random() * chars.length)], size: 10 + Math.random() * 6, phase, color, x: Math.random() * w, y: -20 - Math.random() * h * 0.5, vx: 0, vy: speed + Math.random() * 0.5, opacity: 0, rotation: 0, rotationSpeed: 0 };
   }
   if (config.type === "emoji-glow") {

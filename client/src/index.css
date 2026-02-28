@@ -329,8 +329,8 @@ body {
 .theme-gold {
   --primary: 42 90% 50%;
   --primary-foreground: 0 0% 10%;
-  --secondary: 50 85% 50%;
-  --secondary-foreground: 0 0% 10%;
+  --secondary: 40 30% 90%;
+  --secondary-foreground: 35 60% 25%;
   --accent: 38 85% 52%;
   --accent-foreground: 0 0% 10%;
   --ring: 42 90% 50%;
@@ -341,8 +341,8 @@ body {
 .dark.theme-gold {
   --primary: 42 90% 55%;
   --primary-foreground: 0 0% 10%;
-  --secondary: 50 85% 55%;
-  --secondary-foreground: 0 0% 10%;
+  --secondary: 40 25% 18%;
+  --secondary-foreground: 42 60% 75%;
   --accent: 38 85% 58%;
   --accent-foreground: 0 0% 10%;
   --ring: 42 90% 55%;

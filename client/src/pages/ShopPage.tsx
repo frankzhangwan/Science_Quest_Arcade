@@ -113,11 +113,11 @@ export default function ShopPage() {
       const res = await apiRequest("POST", "/api/shop/equip-cosmetic", { itemId, category });
       return res.json();
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: (data: any, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-      const cosmetics = (user as any)?.equippedCosmetics || {};
-      const wasEquipped = cosmetics[variables.category] === variables.itemId;
-      toast({ title: wasEquipped ? "Unequipped!" : "Equipped!", description: wasEquipped ? "Item has been unequipped." : "Your cosmetic is now active." });
+      const updatedCosmetics = data?.user?.equippedCosmetics || {};
+      const nowEquipped = updatedCosmetics[variables.category] === variables.itemId;
+      toast({ title: nowEquipped ? "Equipped!" : "Unequipped!", description: nowEquipped ? "Your cosmetic is now active." : "Item has been unequipped." });
     },
   });
 

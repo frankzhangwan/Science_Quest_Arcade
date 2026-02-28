@@ -153,11 +153,11 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
         <div className="ml-auto flex items-center gap-1">
           {user && (
             <div className="flex items-center gap-1">
-              <Badge variant="secondary" className="font-bold text-[10px] gap-0.5 px-1.5 py-0.5">
-                <Coins className="w-3 h-3 text-yellow-500" /> {userCoins.toLocaleString()}
+              <Badge variant="secondary" className="font-bold text-[10px] gap-0.5 px-1.5 py-0.5 border border-border/50">
+                <Coins className="w-3 h-3 text-yellow-600 dark:text-yellow-400 drop-shadow-sm" /> {userCoins.toLocaleString()}
               </Badge>
-              <Badge variant="secondary" className="font-bold text-[10px] gap-0.5 px-1.5 py-0.5">
-                <Gem className="w-3 h-3 text-orange-400" /> {userGems.toLocaleString()}
+              <Badge variant="secondary" className="font-bold text-[10px] gap-0.5 px-1.5 py-0.5 border border-border/50">
+                <Gem className="w-3 h-3 text-purple-500 dark:text-purple-400 drop-shadow-sm" /> {userGems.toLocaleString()}
               </Badge>
             </div>
           )}
@@ -254,10 +254,10 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
                       <Progress value={xpPercent} className="h-1 mt-0.5" />
                       <div className="flex items-center gap-1.5 mt-1">
                         <span className="flex items-center gap-0.5 text-[9px] font-bold text-muted-foreground">
-                          <Coins className="w-2.5 h-2.5 text-yellow-500" />{userCoins.toLocaleString()}
+                          <Coins className="w-2.5 h-2.5 text-yellow-600 dark:text-yellow-400" />{userCoins.toLocaleString()}
                         </span>
                         <span className="flex items-center gap-0.5 text-[9px] font-bold text-muted-foreground">
-                          <Gem className="w-2.5 h-2.5 text-orange-400" />{userGems.toLocaleString()}
+                          <Gem className="w-2.5 h-2.5 text-purple-500 dark:text-purple-400" />{userGems.toLocaleString()}
                         </span>
                       </div>
                     </div>
