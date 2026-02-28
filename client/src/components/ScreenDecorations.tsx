@@ -250,19 +250,14 @@ function CSSDecoration({ config, decoId }: { config: DecoConfig; decoId: string 
   if (config.type === "plasma-border") {
     const s1 = Math.sin(tick * 0.6);
     const s2 = Math.cos(tick * 0.4);
-    const gradient = `conic-gradient(from ${tick * 30}deg at 50% 50%, ${colors.map((c, i) => `${c}${Math.round(intensity * 200).toString(16).padStart(2, "0")} ${(i / colors.length) * 360}deg`).join(", ")}, ${colors[0]}${Math.round(intensity * 200).toString(16).padStart(2, "0")} 360deg)`;
+    const borderW = 6;
+    const gradient = `conic-gradient(from ${tick * 30}deg at 50% 50%, ${colors.map((c, i) => `${c} ${(i / colors.length) * 360}deg`).join(", ")}, ${colors[0]} 360deg)`;
     return (
       <div className="fixed inset-0 pointer-events-none z-[9998]" aria-hidden="true">
-        <div style={{
-          position: "absolute", inset: 0,
-          background: gradient,
-          maskImage: `linear-gradient(black, transparent 8px, transparent calc(100% - 8px), black), linear-gradient(90deg, black, transparent 8px, transparent calc(100% - 8px), black)`,
-          WebkitMaskImage: `linear-gradient(black, transparent 8px, transparent calc(100% - 8px), black), linear-gradient(90deg, black, transparent 8px, transparent calc(100% - 8px), black)`,
-          maskComposite: "intersect" as any,
-          WebkitMaskComposite: "source-in" as any,
-          filter: `blur(${3 + s1}px)`,
-          opacity: 0.7 + s2 * 0.15,
-        }} />
+        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: borderW, background: gradient, filter: `blur(${3 + s1}px)`, opacity: 0.8 + s2 * 0.15 }} />
+        <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: borderW, background: gradient, filter: `blur(${3 + s1}px)`, opacity: 0.8 + s2 * 0.15 }} />
+        <div style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: borderW, background: gradient, filter: `blur(${3 + s1}px)`, opacity: 0.8 + s2 * 0.15 }} />
+        <div style={{ position: "absolute", top: 0, bottom: 0, right: 0, width: borderW, background: gradient, filter: `blur(${3 + s1}px)`, opacity: 0.8 + s2 * 0.15 }} />
       </div>
     );
   }
