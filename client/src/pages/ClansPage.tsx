@@ -322,6 +322,15 @@ export default function ClansPage() {
 
   const [viewingBattle, setViewingBattle] = useState<number | null>(null);
   const [challengingClan, setChallengingClan] = useState(false);
+  const [battleQuiz, setBattleQuiz] = useState<{
+    battleId: number;
+    roundIndex: number;
+    questions: { question: string; options: string[]; correct: number }[];
+    currentQ: number;
+    score: number;
+    answers: number[];
+    finished: boolean;
+  } | null>(null);
 
   const { data: clanBattles = [] } = useQuery<ClanBattle[]>({
     queryKey: ["/api/clan-battles"],
