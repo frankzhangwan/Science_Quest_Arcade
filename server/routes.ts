@@ -150,6 +150,12 @@ export async function registerRoutes(
           { id: "theme-clan-champion", name: "Clan Champion Theme", description: "A cool steel-blue theme exclusive to members of the #1 ranked clan. Yours only while your clan holds the top spot.", category: "theme", price: 0, icon: "Palette", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:clan" },
           { id: "theme-team-champion", name: "Team Champion Theme", description: "A vibrant purple theme exclusive to members of the #1 ranked team. Yours only while your team holds the top spot.", category: "theme", price: 0, icon: "Palette", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:team" },
           { id: "theme-supreme-champion", name: "Supreme Champion Theme", description: "A blazing gold and fire theme exclusive to the #1 ranked player. The ultimate flex - yours only while you hold the top spot.", category: "theme", price: 0, icon: "Palette", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
+          { id: "avatar-clan-champion", name: "Clan Champion Avatar", description: "A shield-crested avatar for members of the #1 ranked clan. Yours only while your clan holds the top spot.", category: "avatar", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:clan" },
+          { id: "avatar-team-champion", name: "Team Champion Avatar", description: "A star-blazoned avatar for members of the #1 ranked team. Yours only while your team holds the top spot.", category: "avatar", price: 0, icon: "Star", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:team" },
+          { id: "avatar-supreme-champion", name: "Supreme Champion Avatar", description: "A golden crown avatar for the #1 ranked player. The rarest avatar in the game - yours only while you hold the top spot.", category: "avatar", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
+          { id: "deco-clan-champion", name: "Clan Champion Aura", description: "A subtle steel-blue border glow for members of the #1 ranked clan. Yours only while your clan holds the top spot.", category: "decoration", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:clan" },
+          { id: "deco-team-champion", name: "Team Champion Aura", description: "A pulsing purple shimmer for members of the #1 ranked team. Yours only while your team holds the top spot.", category: "decoration", price: 0, icon: "Star", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:team" },
+          { id: "deco-supreme-champion", name: "Supreme Champion Aura", description: "A blazing golden plasma border for the #1 ranked player. The most epic decoration in the game.", category: "decoration", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
           { id: "reward-tournament-champion", name: "Tournament Champion Aura", description: "A golden glow for winning a tournament - decoration that shows your champion status", category: "decoration", price: 0, icon: "Trophy", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "tournament:winner" },
           { id: "reward-tournament-title", name: "Tournament Champion", description: "Awarded for winning 1st place in any tournament", category: "title", price: 0, icon: "Trophy", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "tournament:winner" },
           { id: "reward-clan-warrior", name: "Clan Warrior Follower", description: "A tiny shield follows your cursor - awarded for winning a clan battle", category: "follower", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "clan-battle:winner" },
@@ -931,7 +937,9 @@ export async function registerRoutes(
         const top = leaders[0];
         const TITLE_ID = "title-leaderboard-1st";
         const THEME_ID = "theme-supreme-champion";
-        const itemsToGrant = [TITLE_ID, THEME_ID];
+        const AVATAR_ID = "avatar-supreme-champion";
+        const DECO_ID = "deco-supreme-champion";
+        const itemsToGrant = [TITLE_ID, THEME_ID, AVATAR_ID, DECO_ID];
         for (const item of itemsToGrant) {
           if (!top.inventory.includes(item)) {
             top.inventory = [...top.inventory, item];
