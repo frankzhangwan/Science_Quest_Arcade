@@ -509,7 +509,8 @@ function getBossQuestions(bossId: string, yearLevel: number, mutationLevel: numb
     }
     const extraQuestions = allTierQuestions.filter(q => !baseQuestions.includes(q));
     const shuffledExtra = extraQuestions.sort(() => Math.random() - 0.5);
-    const combined = [...baseQuestions, ...shuffledExtra.slice(0, mutationLevel * 2)];
+    const extraCount = mutationLevel === 1 ? 4 : 8;
+    const combined = [...baseQuestions, ...shuffledExtra.slice(0, extraCount)];
     return combined
       .sort(() => Math.random() - 0.5)
       .map(q => {
@@ -564,6 +565,47 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
   const [insightUsed, setInsightUsed] = useState(false);
   const [eliminatedOptions, setEliminatedOptions] = useState<number[]>([]);
 
+  const timerMax = bossForm.mutationLevel === 0 ? 0 : bossForm.mutationLevel === 1 ? 20 : 12;
+  const [timer, setTimer] = useState(timerMax);
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  const gameOverRef = useRef(gameOver);
+  gameOverRef.current = gameOver;
+
+  useEffect(() => {
+    if (timerMax <= 0 || selected !== null || gameOver) return;
+    setTimer(timerMax);
+    const interval = setInterval(() => {
+      if (selectedRef.current !== null || gameOverRef.current) {
+        clearInterval(interval);
+        return;
+      }
+      setTimer(prev => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [currentQ, timerMax, selected, gameOver]);
+
+  const timerFiredRef = useRef(false);
+  useEffect(() => {
+    timerFiredRef.current = false;
+  }, [currentQ]);
+
+  useEffect(() => {
+    if (timerMax > 0 && timer === 0 && selected === null && !gameOver && !timerFiredRef.current) {
+      timerFiredRef.current = true;
+      const currentQuestion = questions[currentQ];
+      const wrongIndices = currentQuestion.options.map((_, i) => i).filter(i => i !== currentQuestion.correct);
+      const randomWrong = wrongIndices[Math.floor(Math.random() * wrongIndices.length)];
+      handleAnswer(randomWrong);
+    }
+  }, [timer]);
+
   useEffect(() => {
     if (hasLuckyAnswer && selected === null && currentQ < questions.length) {
       const currentQuestion = questions[currentQ];
@@ -573,7 +615,8 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
     }
   }, [currentQ, hasLuckyAnswer]);
 
-  const wrongDamage = bossForm.mutationLevel === 0 ? 25 : bossForm.mutationLevel === 1 ? 30 : 35;
+  const wrongDamage = bossForm.mutationLevel === 0 ? 25 : bossForm.mutationLevel === 1 ? 35 : 50;
+  const bossHealOnWrong = bossForm.mutationLevel >= 2 ? 8 : bossForm.mutationLevel === 1 ? 4 : 0;
 
   const handleAnswer = (idx: number) => {
     if (selected !== null) return;
@@ -584,7 +627,7 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
 
     const isCorrect = idx === currentQuestion.correct;
     const damage = 100 / questions.length + 5;
-    const nextBossHP = isCorrect ? Math.max(0, bossHP - damage) : bossHP;
+    const nextBossHP = isCorrect ? Math.max(0, bossHP - damage) : Math.min(100, bossHP + bossHealOnWrong);
     const nextPlayerHP = isCorrect ? playerHP : Math.max(0, playerHP - wrongDamage);
 
     setBossHP(nextBossHP);
@@ -739,6 +782,18 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
               <Badge variant="secondary" className="text-xs font-bold">
                 <Target className="w-3 h-3 mr-1" /> Attack {currentQ + 1}/{questions.length}
               </Badge>
+              {timerMax > 0 && selected === null && (
+                <div className="flex items-center gap-2">
+                  <div className="w-20 h-2 bg-muted rounded-full overflow-hidden">
+                    <motion.div
+                      className={`h-full rounded-full ${timer <= 3 ? "bg-red-500" : timer <= 6 ? "bg-amber-500" : "bg-green-500"}`}
+                      animate={{ width: `${(timer / timerMax) * 100}%` }}
+                      transition={{ duration: 0.3 }}
+                    />
+                  </div>
+                  <span className={`text-xs font-black tabular-nums ${timer <= 3 ? "text-red-500 animate-pulse" : timer <= 6 ? "text-amber-500" : "text-muted-foreground"}`}>{timer}s</span>
+                </div>
+              )}
               {hasBossInsight && !insightUsed && selected === null && (
                 <Button
                   size="sm"

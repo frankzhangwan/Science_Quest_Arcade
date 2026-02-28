@@ -7,7 +7,8 @@ import {
   User, Trophy, Star, Flame, Zap, Target, Calendar, Award,
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Bird,
   Dna, Clock, Atom, TreePine, Puzzle, CloudLightning, Shield,
-  Microscope, GraduationCap, Crown, Medal, Lock, Loader2, Check
+  Microscope, GraduationCap, Crown, Medal, Lock, Loader2, Check,
+  Snowflake, Orbit
 } from "lucide-react";
 import { BADGES, AVATARS, SHOP_AVATARS, getXPForLevel } from "@/lib/gameData";
 import { motion } from "framer-motion";
@@ -39,7 +40,7 @@ function formatTitleId(id: string): string {
 
 const AVATAR_ICONS: Record<string, any> = {
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond, Star,
-  Shield, Crown,
+  Shield, Crown, Snowflake, Orbit,
 };
 
 const BADGE_ICONS: Record<string, any> = {
