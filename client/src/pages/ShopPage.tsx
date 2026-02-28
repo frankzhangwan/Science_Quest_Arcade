@@ -49,16 +49,27 @@ const REWARD_SOURCE_LABELS: Record<string, string> = {
   "boss:professor-meltdown": "Defeat Professor Meltdown",
   "boss:gravity-king": "Defeat Gravity King",
   "boss:plague-lord": "Defeat Plague Lord",
+  "boss:tecton-the-shaker": "Defeat Tecton the Shaker",
+  "boss:nebula-queen": "Defeat Nebula Queen",
   "boss:the-void": "Defeat The Void (Secret Boss)",
   "boss:professor-paradox": "Defeat Professor Paradox (Secret Boss)",
   "boss:king-element": "Defeat King Element (Secret Boss)",
+  "boss:the-architect": "Defeat The Architect (Secret Boss)",
+  "boss:dark-matter": "Defeat Dark Matter (Secret Boss)",
+  "boss:nano-swarm": "Defeat The Nano Swarm (Secret Boss)",
+  "boss:quantum-computer": "Defeat The Quantum Computer (Secret Boss)",
   "boss:any-omega": "Defeat any Omega-level Boss",
-  "boss:all-regular": "Defeat all 6 Regular Bosses",
+  "boss:all-regular": "Defeat all 8 Regular Bosses",
   "game:volcano-lab:hard": "Beat Volcano Lab on Hard",
   "game:planet-painter:hard": "Beat Planet Painter on Hard",
   "game:gravity-dash:hard": "Beat Gravity Dash on Hard",
-  "game:speed-quiz:hard": "Beat Speed Quiz on Hard (300+ score)",
+  "game:physics-frenzy:hard": "Beat Physics Frenzy on Hard",
   "game:circuit-crafter:hard": "Beat Circuit Crafter on Hard",
+  "tournament:winner": "Win 1st Place in a Tournament",
+  "clan-battle:winner": "Win a Clan Battle",
+  "leaderboard:individual": "Reach #1 on the Leaderboard",
+  "leaderboard:clan": "Lead the #1 Ranked Clan",
+  "leaderboard:team": "Lead the #1 Ranked Team",
 };
 
 const GEM_UPGRADES: { id: string; name: string; description: string; icon: string; price: number; rarity: string; requiredLevel?: number }[] = [
@@ -69,8 +80,10 @@ const GEM_UPGRADES: { id: string; name: string; description: string; icon: strin
   { id: "upgrade-streak-shield", name: "Streak Shield", description: "Protects your daily streak once per week if you miss a day!", icon: "Shield", price: 6, rarity: "rare" },
   { id: "upgrade-boss-insight", name: "Boss Insight", description: "See a hint during boss battles!", icon: "Atom", price: 12, rarity: "epic" },
   { id: "upgrade-double-coins", name: "Double Coins", description: "Earn 2x coins from all games!", icon: "Coins", price: 20, rarity: "legendary", requiredLevel: 15 },
-  { id: "upgrade-boss-rush", name: "Boss Rush Mode", description: "Unlock a special Boss Rush mode that chains all bosses!", icon: "Swords", price: 25, rarity: "legendary", requiredLevel: 20 },
+  { id: "upgrade-boss-rush", name: "Boss Rush Mode", description: "Earn 1.5x XP and coins from all boss battles!", icon: "Swords", price: 25, rarity: "legendary", requiredLevel: 20 },
   { id: "upgrade-lab-mastery", name: "Lab Mastery", description: "Earn 3x XP and coins from all lab experiments!", icon: "FlaskConical", price: 30, rarity: "legendary", requiredLevel: 25 },
+  { id: "upgrade-star-trail", name: "Star Trail", description: "Leave a trail of twinkling stars behind your cursor as you move!", icon: "Star", price: 12, rarity: "epic" },
+  { id: "upgrade-rainbow-trail", name: "Rainbow Trail", description: "Leave a vibrant rainbow trail behind your cursor!", icon: "Rainbow", price: 18, rarity: "legendary" },
 ];
 
 export default function ShopPage() {

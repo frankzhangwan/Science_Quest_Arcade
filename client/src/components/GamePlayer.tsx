@@ -22,6 +22,8 @@ interface GamePlayerProps {
 export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7, autoStart = false }: GamePlayerProps) {
   const { user } = useAuth();
   const hasExtraTime = user?.inventory?.includes("upgrade-extra-time") ?? false;
+  const hasLuckyAnswer = user?.inventory?.includes("powerup-lucky-answer") ?? false;
+  const hasScienceScanner = user?.inventory?.includes("powerup-science-scanner") ?? false;
   const [phase, setPhase] = useState<"intro" | "playing" | "result">(autoStart ? "playing" : "intro");
   const [score, setScore] = useState(0);
   const [timeLeft, setTimeLeft] = useState(30);
@@ -146,6 +148,8 @@ export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7, au
         yearLevel={yearLevel}
         difficulty={difficulty}
         extraTime={hasExtraTime ? 10 : 0}
+        hasLuckyAnswer={hasLuckyAnswer}
+        hasScienceScanner={hasScienceScanner}
       />
     </div>
   );
@@ -160,9 +164,11 @@ interface GameEngineProps {
   yearLevel: number;
   difficulty: 'easy' | 'medium' | 'hard';
   extraTime: number;
+  hasLuckyAnswer: boolean;
+  hasScienceScanner: boolean;
 }
 
-function GameEngine({ gameType, gameId, onScore, onEnd, score, yearLevel, difficulty, extraTime }: GameEngineProps) {
+function GameEngine({ gameType, gameId, onScore, onEnd, score, yearLevel, difficulty, extraTime, hasLuckyAnswer, hasScienceScanner }: GameEngineProps) {
   switch (gameType) {
     case "runner": return <RunnerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
     case "matching": return <MatchingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
@@ -175,7 +181,7 @@ function GameEngine({ gameType, gameId, onScore, onEnd, score, yearLevel, diffic
     case "connect_dots": return <ConnectDotsGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
     case "cell_surgeon": return <CellSurgeonGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
     case "rocket_engineer": return <RocketEngineerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "speed_quiz": return <SpeedQuizGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} yearLevel={yearLevel} difficulty={difficulty} extraTime={extraTime} />;
+    case "speed_quiz": return <SpeedQuizGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} yearLevel={yearLevel} difficulty={difficulty} extraTime={extraTime} hasLuckyAnswer={hasLuckyAnswer} hasScienceScanner={hasScienceScanner} />;
     case "clicker": return <ClickerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
     case "launcher": return <LauncherGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
     case "slider_match": return <SliderMatchGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
@@ -1814,7 +1820,7 @@ function RocketEngineerGame({ onScore, onEnd, score, difficulty, extraTime }: Mi
   );
 }
 
-function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7, difficulty, extraTime }: MiniGameProps & { gameId: string; yearLevel?: number }) {
+function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7, difficulty, extraTime, hasLuckyAnswer = false, hasScienceScanner = false }: MiniGameProps & { gameId: string; yearLevel?: number; hasLuckyAnswer?: boolean; hasScienceScanner?: boolean }) {
   const questionsByYear: Record<number, { q: string; a: string; opts: string[] }[]> = {
     5: [
       { q: "What planet do we live on?", a: "Earth", opts: ["Mars", "Earth", "Venus", "Jupiter"] },
@@ -1896,8 +1902,67 @@ function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7, difficult
   const [timeLeft, setTimeLeft] = useState(qs.time + extraTime);
   const [combo, setCombo] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [luckyUsed, setLuckyUsed] = useState(false);
   const scoreRef = useRef(score);
   scoreRef.current = score;
+
+  const scienceTopics: Record<string, string> = {
+    "What planet do we live on?": "Astronomy",
+    "What gas do plants breathe in?": "Biology",
+    "How many legs does a spider have?": "Biology",
+    "What is H2O?": "Chemistry",
+    "Which planet is closest to the Sun?": "Astronomy",
+    "What force keeps us on the ground?": "Physics",
+    "What do plants need to grow?": "Biology",
+    "Which state of matter is ice?": "Physics",
+    "What organ pumps blood?": "Biology",
+    "How many planets are in our solar system?": "Astronomy",
+    "What is the boiling point of water?": "Chemistry",
+    "What gas do we breathe out?": "Biology",
+    "Which organ controls your body?": "Biology",
+    "What type of rock forms from lava?": "Earth Science",
+    "What is the largest organ in the body?": "Biology",
+    "What is the chemical symbol for oxygen?": "Chemistry",
+    "Sound travels fastest through which material?": "Physics",
+    "What gives plants their green colour?": "Biology",
+    "What is the freezing point of water?": "Chemistry",
+    "Which planet is known as the Red Planet?": "Astronomy",
+    "Symbol 'Fe' is which element?": "Chemistry",
+    "Symbol 'Au' is which element?": "Chemistry",
+    "Symbol 'Na' is which element?": "Chemistry",
+    "Symbol 'Hg' is which element?": "Chemistry",
+    "Atomic number 1 is?": "Chemistry",
+    "Symbol 'K' is which element?": "Chemistry",
+    "Which is a noble gas?": "Chemistry",
+    "Lightest element?": "Chemistry",
+    "What is photosynthesis?": "Biology",
+    "What particle has a negative charge?": "Physics",
+    "What is the pH of a neutral solution?": "Chemistry",
+    "What is the powerhouse of the cell?": "Biology",
+    "What is Newton's first law about?": "Physics",
+    "What is an isotope?": "Chemistry",
+    "What type of wave is sound?": "Physics",
+    "What is the formula for speed?": "Physics",
+    "What bonds share electrons?": "Chemistry",
+    "DNA stands for?": "Biology",
+    "What is the unit of force?": "Physics",
+    "Which gas makes up most of our atmosphere?": "Earth Science",
+    "What is Avogadro's number?": "Chemistry",
+    "What is the formula for kinetic energy?": "Physics",
+    "What organelle does photosynthesis?": "Biology",
+    "What is an exothermic reaction?": "Chemistry",
+    "What is the unit of electrical resistance?": "Physics",
+    "What is the process of cell division called?": "Biology",
+    "E = mc² was proposed by?": "Physics",
+    "What is the charge of a proton?": "Physics",
+    "What is the molar mass of water?": "Chemistry",
+    "Ohm's law states V = ?": "Physics",
+  };
+
+  const [filteredOpts, setFilteredOpts] = useState(() => {
+    if (questions.length > 0) return questions[0].opts;
+    return [];
+  });
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -1927,12 +1992,27 @@ function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7, difficult
     if (current + 1 >= questions.length) {
       setTimeout(() => onEnd(scoreRef.current), 600);
     } else {
+      const nextQ = questions[current + 1];
+      setFilteredOpts(nextQ.opts);
+      setLuckyUsed(false);
       setCurrent((c) => c + 1);
     }
   };
 
+  const useLucky = () => {
+    if (luckyUsed || !hasLuckyAnswer) return;
+    setLuckyUsed(true);
+    const q = questions[current];
+    const wrongOpts = filteredOpts.filter(o => o !== q.a);
+    if (wrongOpts.length <= 1) return;
+    const removeIdx = Math.floor(Math.random() * wrongOpts.length);
+    const removed = wrongOpts[removeIdx];
+    setFilteredOpts(filteredOpts.filter(o => o !== removed));
+  };
+
   if (current >= questions.length) return null;
   const q = questions[current];
+  const topic = hasScienceScanner ? (scienceTopics[q.q] || "Science") : null;
 
   return (
     <Card className="p-6 max-w-md mx-auto border-border">
@@ -1940,8 +2020,30 @@ function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7, difficult
         <Badge variant={timeLeft < 10 ? "destructive" : "secondary"} className="font-bold">
           <Timer className="w-3 h-3 mr-1" /> {timeLeft}s
         </Badge>
-        <Badge variant="outline" className="font-bold">Combo: {combo}x</Badge>
+        <div className="flex gap-2 items-center">
+          {hasLuckyAnswer && (
+            <Button
+              size="sm"
+              variant={luckyUsed ? "ghost" : "secondary"}
+              disabled={luckyUsed}
+              onClick={useLucky}
+              className="text-xs h-7 px-2"
+              data-testid="button-lucky-answer"
+            >
+              Lucky Answer
+            </Button>
+          )}
+          <Badge variant="outline" className="font-bold">Combo: {combo}x</Badge>
+        </div>
       </div>
+
+      {topic && (
+        <div className="text-center mb-2">
+          <Badge variant="secondary" className="text-xs" data-testid="badge-science-topic">
+            Topic: {topic}
+          </Badge>
+        </div>
+      )}
 
       <div className="text-center mb-6">
         <p className="text-sm text-muted-foreground mb-2">{current + 1}/{questions.length}</p>
@@ -1955,7 +2057,7 @@ function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7, difficult
       )}
 
       <div className="grid grid-cols-2 gap-2">
-        {q.opts.map((opt) => (
+        {filteredOpts.map((opt) => (
           <Button key={opt} variant="outline" className="h-14 font-bold text-sm" onClick={() => answer(opt)} data-testid={`button-answer-${opt}`}>
             {opt}
           </Button>
