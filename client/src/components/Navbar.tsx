@@ -50,7 +50,11 @@ const AVATAR_ICON_MAP: Record<string, { icon: LucideIcon; gradient: string }> = 
   "avatar-comet": { icon: Orbit, gradient: "from-amber-400 to-orange-600" },
   "reward-plague-mask": { icon: Shield, gradient: "from-lime-500 to-green-700" },
   "reward-element-crown": { icon: Crown, gradient: "from-yellow-400 to-amber-600" },
-  "reward-boss-slayer": { icon: Swords, gradient: "from-red-600 to-rose-800" },
+  "reward-all-bosses": { icon: Swords, gradient: "from-red-600 to-rose-800" },
+  "reward-nebula-crown": { icon: Star, gradient: "from-indigo-500 to-purple-700" },
+  "avatar-clan-champion": { icon: Shield, gradient: "from-blue-500 to-slate-700" },
+  "avatar-team-champion": { icon: Star, gradient: "from-purple-500 to-violet-700" },
+  "avatar-supreme-champion": { icon: Crown, gradient: "from-yellow-400 to-orange-600" },
 };
 
 const TITLE_DISPLAY: Record<string, string> = {
