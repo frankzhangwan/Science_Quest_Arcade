@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import {
   Swords, CloudLightning, Zap, Bug, Shield, Star, ArrowLeft,
   Heart, Trophy, Play, Sparkles, Target, CheckCircle, XCircle, Timer,
-  FlaskConical, Orbit, Lock, Crown, Moon, Cpu, Mountain, Settings, Gem
+  FlaskConical, Orbit, Lock, Crown, Moon, Cpu, Mountain, Settings, Gem,
+  Waves, Flame, Snowflake, TreePine
 } from "lucide-react";
 import { BOSS_BATTLES } from "@/lib/gameData";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -15,7 +16,7 @@ import type { BossBattle, BossMutation } from "@shared/schema";
 import { motion, AnimatePresence } from "framer-motion";
 
 const ICON_MAP: Record<string, any> = {
-  CloudLightning, Zap, Bug, FlaskConical, Orbit, Shield, Crown, Timer, Star, Moon, Cpu, Mountain, Settings,
+  CloudLightning, Zap, Bug, FlaskConical, Orbit, Shield, Crown, Timer, Star, Moon, Cpu, Mountain, Settings, Waves, Flame, Snowflake, TreePine,
 };
 
 interface BossPageProps {
@@ -481,6 +482,136 @@ const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Quantum supremacy means...", options: ["Quantum rules everything", "A quantum computer solves a problem no classical computer practically can", "Quantum physics is the best", "Nothing"], correct: 1, explanation: "Quantum supremacy is when a quantum computer outperforms any classical computer on a task!" },
       { question: "A Bloch sphere represents...", options: ["Earth", "The state of a single qubit", "An atom", "A photon"], correct: 1, explanation: "The Bloch sphere is a geometric representation of all possible qubit states!" },
       { question: "Quantum key distribution (QKD) enables...", options: ["Faster internet", "Theoretically unbreakable encryption", "Free wifi", "Bigger files"], correct: 1, explanation: "QKD uses quantum mechanics principles to create provably secure communication!" },
+    ],
+  },
+  "the-kraken": {
+    5: [
+      { question: "What lives in the ocean?", options: ["Only fish", "Many types of animals and plants", "Nothing", "Just whales"], correct: 1, explanation: "The ocean is home to fish, whales, coral, jellyfish, plants, and millions of other species!" },
+      { question: "Why is the ocean salty?", options: ["Someone added salt", "Minerals wash in from rivers and rocks", "Fish make it salty", "Rain is salty"], correct: 1, explanation: "Rivers carry dissolved minerals from rocks into the ocean over millions of years!" },
+      { question: "What is coral made of?", options: ["Rocks", "Tiny living animals", "Plants", "Sand"], correct: 1, explanation: "Coral reefs are built by tiny animals called coral polyps!" },
+      { question: "The deepest part of the ocean is called...", options: ["The beach", "The trench", "The surface", "The shore"], correct: 1, explanation: "Ocean trenches are the deepest parts, like the Mariana Trench at nearly 11 km deep!" },
+      { question: "Whales breathe...", options: ["Water", "Air", "Salt", "Sand"], correct: 1, explanation: "Whales are mammals and must come to the surface to breathe air!" },
+      { question: "What color does water absorb first?", options: ["Blue", "Green", "Red", "White"], correct: 2, explanation: "Red light is absorbed first in water, which is why the deep ocean looks blue!" },
+    ],
+    7: [
+      { question: "Ocean pressure increases with...", options: ["Temperature", "Depth", "Saltiness", "Waves"], correct: 1, explanation: "For every 10 meters of depth, pressure increases by about 1 atmosphere!" },
+      { question: "Bioluminescence is...", options: ["Ocean pollution", "Living things making their own light", "Sunlight underwater", "Reflected moonlight"], correct: 1, explanation: "Many deep-sea creatures produce their own light through chemical reactions!" },
+      { question: "Ocean currents are driven by...", options: ["Fish swimming", "Wind, temperature, and salinity differences", "The Moon only", "Rocks"], correct: 1, explanation: "Currents are driven by wind, thermohaline circulation (temperature and salt), and Earth's rotation!" },
+      { question: "The photic zone is where...", options: ["No light reaches", "Sunlight penetrates", "Fish cannot survive", "Water freezes"], correct: 1, explanation: "The photic zone (top ~200m) gets enough sunlight for photosynthesis!" },
+      { question: "Coral bleaching happens when...", options: ["Coral gets painted", "Water gets too warm and algae leave", "Fish eat the coral", "Coral dies of old age"], correct: 1, explanation: "Warm water stresses coral, causing them to expel their symbiotic algae and turn white!" },
+      { question: "A food web in the ocean starts with...", options: ["Sharks", "Phytoplankton", "Whales", "Dolphins"], correct: 1, explanation: "Phytoplankton are tiny photosynthesizers that form the base of ocean food webs!" },
+    ],
+    9: [
+      { question: "The thermohaline circulation is driven by...", options: ["Wind only", "Density differences from temperature and salinity", "Tidal forces", "Earth's magnetic field"], correct: 1, explanation: "Cold, salty water is denser and sinks, driving global ocean conveyor belt circulation!" },
+      { question: "Ocean acidification is caused by...", options: ["Volcanic eruptions", "Absorption of excess CO2 from atmosphere", "Too many fish", "Salt accumulation"], correct: 1, explanation: "CO2 dissolves in seawater forming carbonic acid, lowering pH and threatening marine life!" },
+      { question: "Hydrothermal vents support life through...", options: ["Sunlight", "Chemosynthesis", "Photosynthesis", "Imported food"], correct: 1, explanation: "Organisms at vents use chemosynthesis, converting chemicals from the vents into energy!" },
+      { question: "The abyssal zone extends from...", options: ["0-200m", "200-1000m", "4000-6000m", "Surface to seafloor"], correct: 2, explanation: "The abyssal zone (4000-6000m) is permanently dark, cold, and under extreme pressure!" },
+      { question: "Upwelling brings...", options: ["Warm water down", "Cold, nutrient-rich water to the surface", "Sand to the surface", "Fish to shore"], correct: 1, explanation: "Upwelling brings deep, nutrient-rich water up, supporting productive ecosystems!" },
+      { question: "Sound travels in water approximately...", options: ["Slower than in air", "At 1500 m/s, faster than in air", "At the speed of light", "It cannot travel in water"], correct: 1, explanation: "Sound travels about 1500 m/s in water compared to 343 m/s in air!" },
+    ],
+  },
+  "magma-titan": {
+    5: [
+      { question: "What is inside a volcano?", options: ["Water", "Hot melted rock called magma", "Cold air", "Sand"], correct: 1, explanation: "Volcanoes contain hot melted rock called magma deep inside!" },
+      { question: "What happens when a volcano erupts?", options: ["It rains", "Lava and ash come out", "It snows", "Nothing"], correct: 1, explanation: "During an eruption, hot lava, ash, and gases burst from the volcano!" },
+      { question: "Rocks can be...", options: ["Only hard", "Soft, hard, or crumbly", "Only smooth", "Always the same"], correct: 1, explanation: "Rocks come in many forms - some are hard like granite, others are soft like chalk!" },
+      { question: "The Earth is made of...", options: ["Only water", "Layers of rock and metal", "Just soil", "Air inside"], correct: 1, explanation: "Earth has layers: the crust, mantle, outer core, and inner core!" },
+      { question: "Lava is...", options: ["Cold water", "Very hot melted rock on the surface", "Mud", "Paint"], correct: 1, explanation: "Lava is magma that has reached the Earth's surface - it can be over 1000 degrees C!" },
+      { question: "Volcanoes are found...", options: ["Only in movies", "In many places around the world", "Only underwater", "Only on other planets"], correct: 1, explanation: "There are volcanoes on every continent and under the ocean too!" },
+    ],
+    7: [
+      { question: "The three types of rocks are...", options: ["Big, medium, small", "Igneous, sedimentary, metamorphic", "Hard, soft, medium", "Red, gray, black"], correct: 1, explanation: "Rocks are classified as igneous (from magma), sedimentary (layered), or metamorphic (changed by heat/pressure)!" },
+      { question: "Magma becomes lava when it...", options: ["Cools down", "Reaches the surface", "Goes deeper", "Mixes with water"], correct: 1, explanation: "Magma is underground - once it erupts onto the surface, we call it lava!" },
+      { question: "Obsidian forms when lava...", options: ["Heats up more", "Cools very quickly", "Stays underground", "Mixes with sand"], correct: 1, explanation: "Obsidian is volcanic glass formed when lava cools so fast that crystals can't form!" },
+      { question: "A stratovolcano is known for...", options: ["Gentle eruptions", "Explosive eruptions with layers of ash and lava", "Never erupting", "Being underwater only"], correct: 1, explanation: "Stratovolcanoes (like Mt. Fuji) build steep cones from alternating explosive eruptions!" },
+      { question: "Geothermal energy comes from...", options: ["The Sun", "Heat inside the Earth", "Wind", "Ocean waves"], correct: 1, explanation: "Geothermal energy harnesses the natural heat from Earth's interior!" },
+      { question: "The rock cycle describes how rocks...", options: ["Stay the same forever", "Change from one type to another over time", "Only form once", "Only exist underground"], correct: 1, explanation: "The rock cycle shows how rocks continuously transform between igneous, sedimentary, and metamorphic!" },
+    ],
+    9: [
+      { question: "Pyroclastic flows are dangerous because they...", options: ["Are slow", "Move at hundreds of km/h with extreme heat", "Only happen at night", "Are just steam"], correct: 1, explanation: "Pyroclastic flows are avalanches of hot gas, ash, and rock traveling at 100-700 km/h at 700+ degrees C!" },
+      { question: "Viscosity of magma depends on...", options: ["Color only", "Silica content, temperature, and dissolved gases", "Time of day", "Moon phase"], correct: 1, explanation: "High silica content increases viscosity, making magma thicker and eruptions more explosive!" },
+      { question: "A caldera forms when...", options: ["A volcano grows taller", "A volcano's summit collapses after a massive eruption", "Rain erodes the peak", "Lava builds up slowly"], correct: 1, explanation: "Calderas are large depressions formed when a magma chamber empties and the ground collapses!" },
+      { question: "Bowen's reaction series describes...", options: ["Chemical reactions", "The order minerals crystallize from cooling magma", "Volcanic explosions", "Earthquake prediction"], correct: 1, explanation: "Bowen's series shows which minerals form first as magma cools (olivine first, quartz last)!" },
+      { question: "Volcanic Explosivity Index (VEI) measures...", options: ["Lava temperature", "The size and explosiveness of eruptions on a 0-8 scale", "Earthquake strength", "Ash color"], correct: 1, explanation: "VEI ranges from 0 (gentle) to 8 (mega-colossal), each step being 10x more explosive!" },
+      { question: "Magmatic differentiation occurs when...", options: ["Magma cools uniformly", "Minerals crystallize and settle, changing magma composition", "Lava evaporates", "Rocks melt completely"], correct: 1, explanation: "As minerals crystallize at different temperatures, the remaining magma's composition changes!" },
+    ],
+  },
+  "frost-wyrm": {
+    5: [
+      { question: "What is ice made of?", options: ["Milk", "Frozen water", "Sugar", "Salt"], correct: 1, explanation: "Ice is simply water that has frozen solid at 0 degrees Celsius!" },
+      { question: "Why is it cold at the North Pole?", options: ["No Sun at all", "Less direct sunlight reaches there", "Too much water", "Too many clouds"], correct: 1, explanation: "The poles get less direct sunlight because of Earth's tilt, making them very cold!" },
+      { question: "Penguins live in...", options: ["The jungle", "Cold places near the South Pole", "The desert", "Trees"], correct: 1, explanation: "Penguins live in Antarctica and other cold southern regions!" },
+      { question: "Snow is made of...", options: ["Cotton", "Tiny ice crystals", "White sand", "Flour"], correct: 1, explanation: "Snowflakes are beautiful ice crystals that form in clouds!" },
+      { question: "What happens when ice melts?", options: ["It disappears", "It turns into water", "It gets bigger", "Nothing"], correct: 1, explanation: "When ice melts, it changes from a solid back into liquid water!" },
+      { question: "Polar bears have thick fur to...", options: ["Look fluffy", "Stay warm in the cold", "Swim faster", "Hide from penguins"], correct: 1, explanation: "Polar bears have thick fur and fat to insulate them from the extreme Arctic cold!" },
+    ],
+    7: [
+      { question: "Glaciers are...", options: ["Lakes", "Large masses of moving ice", "Clouds", "Mountains"], correct: 1, explanation: "Glaciers are massive rivers of ice that slowly flow under their own weight!" },
+      { question: "The greenhouse effect causes...", options: ["Plants to grow", "Earth's atmosphere to trap heat", "Greenhouse farming", "Rain"], correct: 1, explanation: "Greenhouse gases trap heat in the atmosphere, warming the planet!" },
+      { question: "Permafrost is...", options: ["A type of frost", "Permanently frozen ground", "A cold wind", "Frozen rain"], correct: 1, explanation: "Permafrost is soil that remains frozen for at least two consecutive years!" },
+      { question: "Albedo measures how much...", options: ["Heat something makes", "Light a surface reflects", "Water evaporates", "Snow falls"], correct: 1, explanation: "Albedo is the fraction of sunlight reflected - ice has high albedo, reflecting most light!" },
+      { question: "Sea ice differs from icebergs because...", options: ["They're the same", "Sea ice forms from ocean water, icebergs from glaciers", "Sea ice is warmer", "Icebergs are smaller"], correct: 1, explanation: "Sea ice freezes directly from seawater, while icebergs break off from land glaciers!" },
+      { question: "Climate change is causing...", options: ["More ice to form", "Polar ice caps to melt", "Oceans to freeze", "Nothing to change"], correct: 1, explanation: "Rising global temperatures are causing ice sheets and glaciers to melt at accelerating rates!" },
+    ],
+    9: [
+      { question: "Milankovitch cycles affect climate through...", options: ["Ocean currents", "Changes in Earth's orbital parameters", "Volcanic eruptions", "Solar flares"], correct: 1, explanation: "Milankovitch cycles describe how variations in Earth's orbit affect solar energy distribution and drive ice ages!" },
+      { question: "The ice-albedo feedback is a...", options: ["Negative feedback", "Positive feedback that amplifies warming", "Neutral process", "Cooling mechanism"], correct: 1, explanation: "As ice melts, darker surfaces absorb more heat, causing more melting - a positive feedback loop!" },
+      { question: "Isotope analysis of ice cores reveals...", options: ["Nothing useful", "Past atmospheric composition and temperature", "Future weather", "Mineral content only"], correct: 1, explanation: "Oxygen isotope ratios in ice cores tell us about past temperatures and atmospheric CO2 levels!" },
+      { question: "Thermohaline circulation could shut down if...", options: ["Wind stops", "Fresh meltwater disrupts density-driven currents", "The Moon moves", "Fish migrate"], correct: 1, explanation: "Massive freshwater input from melting ice could weaken the density-driven ocean conveyor belt!" },
+      { question: "At absolute zero (0 Kelvin)...", options: ["Water boils", "All molecular motion theoretically stops", "Ice melts", "Gases expand"], correct: 1, explanation: "Absolute zero (-273.15 degrees C) is the theoretical point where all thermal motion ceases!" },
+      { question: "Clathrates are...", options: ["Ice formations", "Methane trapped in ice crystal structures", "Snow types", "Frozen CO2"], correct: 1, explanation: "Methane clathrates are methane molecules trapped in ice, a potential climate time bomb if released!" },
+    ],
+  },
+  "jungle-hydra": {
+    5: [
+      { question: "What do plants need to grow?", options: ["Just water", "Sunlight, water, and soil", "Only darkness", "Just air"], correct: 1, explanation: "Plants need sunlight for energy, water, and nutrients from soil to grow!" },
+      { question: "Why are rainforests important?", options: ["They're not", "They make oxygen and are home to many animals", "They're just trees", "They're only in movies"], correct: 1, explanation: "Rainforests produce oxygen, absorb CO2, and house more than half of Earth's species!" },
+      { question: "Insects are important because they...", options: ["Are just pests", "Pollinate flowers and help plants grow", "Do nothing useful", "Only bite people"], correct: 1, explanation: "Insects pollinate plants, decompose dead matter, and are food for many animals!" },
+      { question: "A food chain shows...", options: ["A recipe", "What eats what in nature", "A shopping list", "A menu"], correct: 1, explanation: "Food chains show the flow of energy from plants to herbivores to predators!" },
+      { question: "Trees make oxygen by...", options: ["Breathing", "Using sunlight in photosynthesis", "Shaking their leaves", "Being tall"], correct: 1, explanation: "Trees use photosynthesis to convert CO2 and water into sugar and oxygen!" },
+      { question: "Monkeys live in...", options: ["The ocean", "Trees in warm forests", "Underground", "The sky"], correct: 1, explanation: "Many monkeys are arboreal, living in the canopy of tropical forests!" },
+    ],
+    7: [
+      { question: "Biodiversity means...", options: ["Only big animals", "The variety of all living things in an area", "One type of plant", "Rocks and minerals"], correct: 1, explanation: "Biodiversity is the variety of life - species diversity, genetic diversity, and ecosystem diversity!" },
+      { question: "Photosynthesis converts...", options: ["Oxygen to CO2", "CO2 and water into glucose and oxygen", "Sugar into water", "Light into sound"], correct: 1, explanation: "6CO2 + 6H2O + light energy -> C6H12O6 + 6O2 - plants make food from sunlight!" },
+      { question: "A symbiotic relationship is when two species...", options: ["Fight always", "Live closely together, often benefiting each other", "Never meet", "Are identical"], correct: 1, explanation: "Symbiosis includes mutualism (both benefit), commensalism (one benefits), and parasitism (one harmed)!" },
+      { question: "Decomposers are important because they...", options: ["Create waste", "Break down dead material and recycle nutrients", "Eat everything", "Do nothing"], correct: 1, explanation: "Decomposers like fungi and bacteria break down dead organisms, returning nutrients to the soil!" },
+      { question: "The canopy layer of a rainforest...", options: ["Is at ground level", "Is the main layer of treetops blocking most sunlight", "Has no life", "Is underground"], correct: 1, explanation: "The canopy is the dense layer of treetops where most rainforest life exists!" },
+      { question: "Adaptation helps organisms...", options: ["Look pretty", "Survive in their specific environment", "Grow bigger only", "Change species"], correct: 1, explanation: "Adaptations are traits that help organisms survive and reproduce in their habitat!" },
+    ],
+    9: [
+      { question: "Trophic levels represent...", options: ["Height of trees", "Positions in a food chain based on energy transfer", "Soil layers", "Temperature zones"], correct: 1, explanation: "Each trophic level transfers about 10% of energy to the next - producers, primary consumers, secondary consumers, etc." },
+      { question: "Keystone species are important because...", options: ["They're the biggest", "Their removal causes major ecosystem changes", "They produce the most offspring", "They live the longest"], correct: 1, explanation: "Keystone species have a disproportionately large effect on their ecosystem relative to their abundance!" },
+      { question: "Ecological succession describes...", options: ["Species extinction", "How ecosystems change over time after disturbance", "Animal migration", "Plant growth only"], correct: 1, explanation: "Succession is the process of ecosystem recovery and development, from pioneer species to climax community!" },
+      { question: "Epiphytes are plants that...", options: ["Grow in water", "Grow on other plants without parasitizing them", "Are always toxic", "Only grow underground"], correct: 1, explanation: "Epiphytes like orchids and bromeliads grow on tree branches for light access without harming the host!" },
+      { question: "The 10% rule in ecology states that...", options: ["10% of species go extinct", "Only about 10% of energy transfers between trophic levels", "10% of rainforests remain", "Plants use 10% of sunlight"], correct: 1, explanation: "Only about 10% of energy at each trophic level is passed to the next - the rest is lost as heat!" },
+      { question: "Mycorrhizal networks allow...", options: ["Animals to communicate", "Fungi and plant roots to exchange nutrients", "Trees to move", "Water to flow upward"], correct: 1, explanation: "Mycorrhizal fungi form underground networks connecting tree roots, sharing nutrients and information!" },
+    ],
+  },
+  "cosmic-entity": {
+    5: [
+      { question: "Astronauts live in...", options: ["Airplanes", "A space station", "On the Moon", "In a submarine"], correct: 1, explanation: "Astronauts live and work on the International Space Station orbiting Earth!" },
+      { question: "In space, things...", options: ["Fall down", "Float because there's less gravity effect", "Get heavier", "Stop moving"], correct: 1, explanation: "In orbit, astronauts experience microgravity, making them float!" },
+      { question: "Stars are...", options: ["Stickers in the sky", "Giant balls of hot gas very far away", "Holes in space", "Tiny lights"], correct: 1, explanation: "Stars are enormous balls of hydrogen and helium undergoing nuclear fusion!" },
+      { question: "The Sun is...", options: ["A planet", "A star", "The Moon", "A comet"], correct: 1, explanation: "Our Sun is a medium-sized star that provides Earth with light and heat!" },
+      { question: "Space suits protect astronauts from...", options: ["Rain", "The vacuum of space and extreme temperatures", "Aliens", "Loud noises"], correct: 1, explanation: "Space suits provide oxygen, pressure, and temperature control in the harsh space environment!" },
+      { question: "Rockets need fuel to...", options: ["Look cool", "Push against something to move forward", "Stay on the ground", "Make noise"], correct: 1, explanation: "Rockets burn fuel and push exhaust backwards, which pushes the rocket forward (Newton's 3rd Law)!" },
+    ],
+    7: [
+      { question: "The International Space Station orbits Earth...", options: ["Once a year", "About every 90 minutes", "Once a month", "It doesn't orbit"], correct: 1, explanation: "The ISS orbits Earth every ~90 minutes at about 400 km altitude, traveling at 28,000 km/h!" },
+      { question: "Microgravity affects the human body by...", options: ["Making you stronger", "Causing muscle and bone loss", "Having no effect", "Making you taller permanently"], correct: 1, explanation: "Without gravity loading, astronauts lose muscle mass and bone density - they exercise 2 hours daily!" },
+      { question: "A light-year is...", options: ["A unit of time", "The distance light travels in one year", "A type of star", "A planet's age"], correct: 1, explanation: "One light-year is about 9.46 trillion kilometers - the distance light covers in a year!" },
+      { question: "Solar panels on the ISS convert...", options: ["Heat to sound", "Sunlight to electricity", "Water to fuel", "Air to oxygen"], correct: 1, explanation: "The ISS uses large solar arrays to convert sunlight into electrical power!" },
+      { question: "Cosmic radiation in space is...", options: ["Harmless", "High-energy particles dangerous to astronauts", "Only visible light", "Sound waves"], correct: 1, explanation: "Cosmic radiation consists of high-energy particles that can damage DNA and increase cancer risk!" },
+      { question: "Newton's Third Law explains why rockets work because...", options: ["They're light", "Every action has an equal and opposite reaction", "They use wheels", "Gravity pushes them"], correct: 1, explanation: "Exhaust pushes down (action), rocket goes up (reaction) - Newton's Third Law in action!" },
+    ],
+    9: [
+      { question: "The Tsiolkovsky rocket equation relates...", options: ["Fuel color to speed", "Change in velocity to mass ratio and exhaust velocity", "Orbit shape to time", "Temperature to pressure"], correct: 1, explanation: "Delta-v = Ve * ln(m0/mf) - it shows how much velocity change depends on fuel mass and exhaust speed!" },
+      { question: "Lagrange points are locations where...", options: ["Stars form", "Gravitational forces of two bodies create stable equilibrium", "Black holes exist", "Light stops"], correct: 1, explanation: "Lagrange points are positions where gravitational forces balance, allowing objects to orbit in sync!" },
+      { question: "Space debris is dangerous because...", options: ["It's heavy", "Even small pieces travel at orbital velocities (km/s)", "It blocks sunlight", "It's radioactive"], correct: 1, explanation: "At orbital speeds (~7.8 km/s), even a paint fleck can damage spacecraft!" },
+      { question: "The Oberth effect states that...", options: ["Fuel burns hotter in space", "A rocket burn is more efficient at higher speeds", "Orbits are always circular", "Gravity doesn't exist in space"], correct: 1, explanation: "Burning fuel when moving fast (near periapsis) provides more orbital energy per unit of fuel!" },
+      { question: "Specific impulse (Isp) measures...", options: ["Rocket weight", "Engine efficiency - thrust per unit fuel consumed per second", "Fuel temperature", "Orbit height"], correct: 1, explanation: "Isp is measured in seconds and indicates how efficiently an engine uses propellant!" },
+      { question: "Hohmann transfer orbits are...", options: ["Impossible", "Fuel-efficient elliptical paths between two circular orbits", "Straight lines", "Always the fastest route"], correct: 1, explanation: "Hohmann transfers use two burns to move between orbits - fuel-efficient but not the fastest method!" },
     ],
   },
 };

@@ -17,11 +17,12 @@ The application is built with a modern web stack:
 - **Progress Storage**: User progress is stored locally using LocalStorage, adhering to privacy requirements by avoiding personal data collection.
 - **UI/UX Design**: The design emphasizes a vibrant arcade aesthetic with a primary color palette of purple, blue, green, and orange. The chosen font, Oxanium, contributes to the arcade theme.
 - **Core Features**:
-    - **Game Modes**: Features 12 standard and 3 secret game modes with difficulty selection (Easy/Medium/Hard).
-    - **Boss Battles**: Includes 8 regular and 6 secret boss battles, each with multi-phase combat and mutation systems. All bosses have unique reward items (decorations, avatars, followers). Defeating all 8 regular bosses earns "Boss Slayer Avatar".
+    - **Worlds**: 5 themed exploration worlds (Ocean Depths, Volcanic Core, Frozen Tundra, Jungle Canopy, Space Station), each with 2 exclusive games, 1 boss with 2 mutations, 3 shop items, and world-specific badges. Worlds unlock progressively based on level, XP, and bosses defeated. Route: `/worlds`.
+    - **Game Modes**: Features 12 standard, 3 secret, and 10 world-exclusive game modes with difficulty selection (Easy/Medium/Hard).
+    - **Boss Battles**: Includes 8 regular, 6 secret, and 5 world boss battles, each with multi-phase combat and mutation systems. All bosses have unique reward items (decorations, avatars, followers). Defeating all 8 regular bosses earns "Boss Slayer Avatar".
     - **Lab Experiments**: Offers 6 regular and 3 secret interactive experiments with live visualizations.
     - **Progression System**: Incorporates XP/level progression, a coin/XP economy, and 45+ collectible badges.
-    - **Shop**: A comprehensive in-game shop offers 85+ items across categories like Avatars, Decorations, Mouse Followers, Badge Styles, Themes, Power-ups, Titles, and Gem Upgrades. Includes Star Trail (12 gems) and Rainbow Trail (18 gems) cursor effects.
+    - **Shop**: A comprehensive in-game shop offers 107+ items (including 15 world-exclusive items) across categories like Avatars, Decorations, Mouse Followers, Badge Styles, Themes, Power-ups, Titles, and Gem Upgrades. Includes Star Trail (12 gems) and Rainbow Trail (18 gems) cursor effects.
     - **Currencies**: Utilizes coins and gems (earned from community boosts and boss defeats) for in-game purchases.
     - **Powerups**: Lucky Answer (eliminates one wrong option per question in quiz games, button-triggered), Science Scanner (shows science topic per question), Bonus Round (+50 XP per game), Daily Double (2x daily challenge rewards), Comeback King (+50% XP on losses). All effects applied server-side in `/api/game/result` and `/api/daily-challenge/complete`.
     - **Trade Center**: Player-to-player trading with anti-scam escrow system. Gifting feature allows sending items/coins to other players.

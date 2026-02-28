@@ -7,7 +7,7 @@ import {
   Volume2, VolumeX, Menu, X, LogOut, Users, UsersRound, ShoppingBag, Trophy, Coins, Globe, Gem,
   MessageCircle, Shield, Award, Sun, Moon, Settings, ChevronLeft, ChevronRight, Newspaper,
   Zap, Rocket, Bot, Sparkles, Wand2, Flame, Bird, Diamond, Star, RefreshCw, Beaker, Medal,
-  Snowflake, Orbit, Crown, ArrowLeftRight, Skull,
+  Snowflake, Orbit, Crown, ArrowLeftRight, Skull, Map,
   type LucideIcon
 } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -16,6 +16,7 @@ import { useAuth } from "@/hooks/use-auth";
 const NAV_ITEMS = [
   { path: "/", label: "Home", icon: Home },
   { path: "/arcade", label: "Arcade", icon: Gamepad2 },
+  { path: "/worlds", label: "Worlds", icon: Map },
   { path: "/lobby", label: "Multiplayer", icon: Users },
   { path: "/lab", label: "Lab", icon: FlaskConical },
   { path: "/bosses", label: "Bosses", icon: Swords },

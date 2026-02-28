@@ -145,6 +145,7 @@ export interface GameMode {
   requiredBosses?: number;
   requiredGames?: number;
   gameType: string;
+  world?: string;
 }
 
 export interface BossMutation {
@@ -182,6 +183,23 @@ export interface BossBattle {
   requiredBosses?: number;
   unlockRequirement?: string;
   unlockCheck?: (ctx: { xp: number; bossesDefeated: Record<string, number>; badges: string[]; totalGamesPlayed: number }) => boolean;
+  world?: string;
+}
+
+export interface WorldInfo {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  color: string;
+  gradient: string;
+  unlockLevel: number;
+  unlockXp: number;
+  unlockBosses: number;
+  gameIds: string[];
+  bossId: string;
+  shopItemIds: string[];
+  badgeIds: string[];
 }
 
 export interface LabExperiment {
