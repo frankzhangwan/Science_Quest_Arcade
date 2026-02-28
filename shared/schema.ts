@@ -196,6 +196,9 @@ export interface WorldInfo {
   unlockLevel: number;
   unlockXp: number;
   unlockBosses: number;
+  gemCost?: number;
+  coinCost?: number;
+  requiredWorldId?: string;
   gameIds: string[];
   bossId: string;
   shopItemIds: string[];

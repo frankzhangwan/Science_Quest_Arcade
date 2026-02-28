@@ -5,9 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
   Gamepad2, Rocket, Star, Zap, Trophy, ArrowRight, Sparkles,
-  FlaskConical, Swords, Clock, Flame, Target, Loader2, CheckCircle
+  FlaskConical, Swords, Clock, Flame, Target, Loader2, CheckCircle,
+  Map, Waves, Snowflake, TreePine, Orbit, CloudLightning, Cpu, Skull, Atom, Diamond,
+  Lock,
+  type LucideIcon
 } from "lucide-react";
-import { GAME_MODES, BADGES } from "@/lib/gameData";
+import { GAME_MODES, BADGES, WORLDS } from "@/lib/gameData";
+import { useAuth } from "@/hooks/use-auth";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import type { DailyChallenge } from "@shared/schema";
@@ -20,8 +24,14 @@ interface HomePageProps {
   totalGamesPlayed: number;
 }
 
+const WORLD_ICONS: Record<string, LucideIcon> = {
+  Waves, Flame, Snowflake, TreePine, Orbit,
+  CloudLightning, Cpu, Skull, Atom, Diamond,
+};
+
 export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }: HomePageProps) {
-  const featuredGame = GAME_MODES[Math.floor(Date.now() / 86400000) % 10];
+  const { user } = useAuth();
+  const featuredGame = GAME_MODES.filter(g => !g.world)[Math.floor(Date.now() / 86400000) % 10] || GAME_MODES[0];
 
   const { data: dailyChallenge, isLoading: challengeLoading } = useQuery<DailyChallenge & { completed?: boolean }>({
     queryKey: ["/api/daily-challenge"],
@@ -88,8 +98,8 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
             </h1>
 
             <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-8 font-medium">
-              Where science feels like an arcade game! Play 17 epic game modes
-              plus 7 secret ones, battle 15 bosses (including secret bosses!), run 16 experiments, and earn 90+ badges.
+              Where science feels like an arcade game! Explore 10 worlds, play 49+ game modes,
+              battle 20+ bosses, run 16 experiments, and earn 130+ badges.
             </p>
 
             <div className="flex flex-wrap justify-center gap-3">
@@ -115,10 +125,10 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
             className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-12 max-w-3xl mx-auto"
           >
             {[
-              { icon: Gamepad2, label: "Game Modes", value: "24+", color: "text-purple-500 dark:text-purple-400" },
-              { icon: Swords, label: "Boss Battles", value: "15", color: "text-red-500 dark:text-red-400" },
-              { icon: FlaskConical, label: "Experiments", value: "16", color: "text-blue-500 dark:text-blue-400" },
-              { icon: Trophy, label: "Badges", value: "90+", color: "text-yellow-500 dark:text-yellow-400" },
+              { icon: Map, label: "Worlds", value: "10", color: "text-cyan-500 dark:text-cyan-400" },
+              { icon: Gamepad2, label: "Game Modes", value: "49+", color: "text-purple-500 dark:text-purple-400" },
+              { icon: Swords, label: "Boss Battles", value: "20+", color: "text-red-500 dark:text-red-400" },
+              { icon: Trophy, label: "Badges", value: "130+", color: "text-yellow-500 dark:text-yellow-400" },
             ].map((stat) => (
               <Card key={stat.label} className="p-4 text-center border-border">
                 <stat.icon className={`w-7 h-7 mx-auto mb-1.5 ${stat.color}`} />
@@ -291,15 +301,62 @@ export default function HomePage({ xp, level, streak, badges, totalGamesPlayed }
         </div>
       </section>
 
+      <section className="max-w-6xl mx-auto px-4 py-8">
+        <h2 className="text-2xl font-black mb-6 flex items-center gap-2">
+          <Map className="w-6 h-6 text-cyan-500" /> Explore Worlds
+        </h2>
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          {WORLDS.slice(0, 5).map((world, i) => {
+            const WorldIcon = WORLD_ICONS[world.icon] || Star;
+            const userLevel = (user as any)?.level || 1;
+            const isUnlocked = userLevel >= world.unlockLevel;
+            return (
+              <motion.div
+                key={world.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.1 * i }}
+              >
+                <Link href="/worlds">
+                  <Card className={`p-4 border-border cursor-pointer hover-elevate group relative overflow-hidden`} data-testid={`card-world-${world.id}`}>
+                    <div className={`absolute inset-0 bg-gradient-to-br ${world.gradient} opacity-20 group-hover:opacity-30 transition-opacity`} />
+                    <div className="relative">
+                      <div className={`w-12 h-12 rounded-md bg-gradient-to-br ${world.gradient} flex items-center justify-center mb-3 group-hover:scale-105 transition-transform`}>
+                        {isUnlocked ? (
+                          <WorldIcon className="w-6 h-6 text-white" />
+                        ) : (
+                          <Lock className="w-5 h-5 text-white/60" />
+                        )}
+                      </div>
+                      <h3 className="font-bold text-sm mb-0.5">{world.name}</h3>
+                      <p className="text-[11px] text-muted-foreground font-medium">
+                        {isUnlocked ? `${world.gameIds.length} Games · 1 Boss` : `Lv ${world.unlockLevel}`}
+                      </p>
+                    </div>
+                  </Card>
+                </Link>
+              </motion.div>
+            );
+          })}
+        </div>
+        <div className="text-center mt-6">
+          <Link href="/worlds">
+            <Button variant="outline" className="gap-2 font-bold" data-testid="button-view-all-worlds">
+              View All 10 Worlds <ArrowRight className="w-4 h-4" />
+            </Button>
+          </Link>
+        </div>
+      </section>
+
       <section className="max-w-6xl mx-auto px-4 py-8 pb-16">
         <Card className="p-8 border-border bg-gradient-to-br from-purple-600/10 via-blue-600/5 to-emerald-600/10 dark:from-purple-600/20 dark:via-blue-600/10 dark:to-emerald-600/10 text-center">
           <Sparkles className="w-10 h-10 text-purple-500 mx-auto mb-3" />
           <h2 className="text-2xl font-black mb-2">Ready to become a Science Legend?</h2>
           <p className="text-muted-foreground font-medium max-w-lg mx-auto mb-6">
-            Blast through 17 game modes plus 7 secret unlockable ones, defeat 15 epic bosses,
-            run crazy experiments, and collect 90+ badges. Your science adventure starts NOW!
+            Explore 10 worlds, blast through 49+ game modes, defeat 20+ epic bosses,
+            run crazy experiments, and collect 130+ badges. Your science adventure starts NOW!
           </p>
-          <Link href="/arcade">
+          <Link href="/worlds">
             <Button size="lg" className="text-base font-bold gap-2 px-10" data-testid="button-start-adventure">
               <Rocket className="w-5 h-5" />
               Start Your Adventure

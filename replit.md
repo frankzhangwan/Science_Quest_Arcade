@@ -17,12 +17,12 @@ The application is built with a modern web stack:
 - **Progress Storage**: User progress is stored locally using LocalStorage, adhering to privacy requirements by avoiding personal data collection.
 - **UI/UX Design**: The design emphasizes a vibrant arcade aesthetic with a primary color palette of purple, blue, green, and orange. The chosen font, Oxanium, contributes to the arcade theme.
 - **Core Features**:
-    - **Worlds**: 5 themed exploration worlds (Ocean Depths, Volcanic Core, Frozen Tundra, Jungle Canopy, Space Station), each with 2 exclusive games, 1 boss with 2 mutations, 3 shop items, and world-specific badges. Worlds unlock progressively based on level, XP, and bosses defeated. Route: `/worlds`.
-    - **Game Modes**: Features 12 standard, 3 secret, and 10 world-exclusive game modes with difficulty selection (Easy/Medium/Hard).
-    - **Boss Battles**: Includes 8 regular, 6 secret, and 5 world boss battles, each with multi-phase combat and mutation systems. All bosses have unique reward items (decorations, avatars, followers). Defeating all 8 regular bosses earns "Boss Slayer Avatar".
+    - **Worlds**: 10 themed exploration worlds (Ocean Depths, Volcanic Core, Frozen Tundra, Jungle Canopy, Space Station, Crystal Caverns, Storm Citadel, Cyber Grid, Dino Valley, Quantum Realm), each with 2-3 exclusive games, 1 boss with 2 mutations, 3 shop items, and world-specific badges. Worlds unlock progressively based on level, XP, bosses defeated, and gem/coin cost. Games and boss fights are playable inline within the world detail view. Route: `/worlds`.
+    - **Game Modes**: Features 12 standard, 3 secret, and 25+ world-exclusive game modes with difficulty selection (Easy/Medium/Hard).
+    - **Boss Battles**: Includes 8 regular, 6 secret, and 10 world boss battles, each with multi-phase combat and mutation systems. All bosses have unique reward items (decorations, avatars, followers). Defeating all 8 regular bosses earns "Boss Slayer Avatar".
     - **Lab Experiments**: Offers 6 regular and 3 secret interactive experiments with live visualizations.
     - **Progression System**: Incorporates XP/level progression, a coin/XP economy, and 45+ collectible badges.
-    - **Shop**: A comprehensive in-game shop offers 107+ items (including 15 world-exclusive items) across categories like Avatars, Decorations, Mouse Followers, Badge Styles, Themes, Power-ups, Titles, and Gem Upgrades. Includes Star Trail (12 gems) and Rainbow Trail (18 gems) cursor effects.
+    - **Shop**: A comprehensive in-game shop offers 122+ items (including 30 world-exclusive items) across categories like Avatars, Decorations, Mouse Followers, Badge Styles, Themes, Power-ups, Titles, and Gem Upgrades. Includes Star Trail (12 gems) and Rainbow Trail (18 gems) cursor effects.
     - **Currencies**: Utilizes coins and gems (earned from community boosts and boss defeats) for in-game purchases.
     - **Powerups**: Lucky Answer (eliminates one wrong option per question in quiz games, button-triggered), Science Scanner (shows science topic per question), Bonus Round (+50 XP per game), Daily Double (2x daily challenge rewards), Comeback King (+50% XP on losses). All effects applied server-side in `/api/game/result` and `/api/daily-challenge/complete`.
     - **Trade Center**: Player-to-player trading with anti-scam escrow system. Gifting feature allows sending items/coins to other players.
@@ -47,6 +47,7 @@ The application is built with a modern web stack:
 - Election schema: `election` jsonb field on clans and teams tables (structure: `{ active, candidates: [{id, username, votes}], votes: {userId: candidateId}, startedAt, startedBy, totalMembers, winner? }`)
 - Trade Center uses escrow system (items/coins removed from seller on listing, returned on cancel)
 - Reward items (titles, badges earned from gameplay) are blocked from trading/gifting
+- Boss questions: Shared via `client/src/lib/bossQuestions.ts`, imported by both BossesPage.tsx and WorldsPage.tsx. Contains BOSS_QUESTIONS_BY_YEAR keyed by bossId with questions per year level (5, 7, 9).
 - Boss badges: Server awards badges via BOSS_BADGE_MAP in `/api/boss/defeat` route (maps bossId + mutationLevel to badge). Client also calls `onEarnBadge` for redundancy.
 - Rebirth badges: `rebirth-rookie` (1st), `rebirth-veteran` (5th), `rebirth-master` (10th) awarded in `/api/rebirth`
 - Potion tracking: `potionsUsed` column on users table, incremented on activation. `potion-brewer` badge at 10 uses.

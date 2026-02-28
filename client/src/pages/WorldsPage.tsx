@@ -1,40 +1,354 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Link } from "wouter";
 import {
   Lock, Waves, Flame, Snowflake, TreePine, Orbit,
   Gamepad2, Swords, ShoppingBag, CheckCircle, Trophy,
-  ChevronDown, ChevronUp, Star,
+  Star, ArrowLeft, ArrowRight, Coins, Gem, Sparkles,
+  Heart, Shield, Target, Play, Timer, XCircle,
+  CloudLightning, Cpu, Skull, Atom, Diamond, Map,
   type LucideIcon
 } from "lucide-react";
 import { WORLDS, GAME_MODES, BOSS_BATTLES } from "@/lib/gameData";
+import { BOSS_QUESTIONS_BY_YEAR, type BossQ } from "@/lib/bossQuestions";
 import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-import type { WorldInfo } from "@shared/schema";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import GamePlayer from "@/components/GamePlayer";
+import type { WorldInfo, BossBattle, BossMutation, GameMode } from "@shared/schema";
 
 const WORLD_ICONS: Record<string, LucideIcon> = {
   Waves, Flame, Snowflake, TreePine, Orbit,
+  CloudLightning, Cpu, Skull, Atom, Diamond,
 };
 
 function getWorldIcon(iconName: string): LucideIcon {
   return WORLD_ICONS[iconName] || Star;
 }
 
+function getBossQuestions(bossId: string, yearLevel: number, mutationLevel: number = 0): BossQ[] {
+  const bossQs = BOSS_QUESTIONS_BY_YEAR[bossId];
+  if (!bossQs) return [];
+
+  let effectiveYear = yearLevel;
+  if (mutationLevel === 1) effectiveYear = Math.min(yearLevel + 2, 9);
+  else if (mutationLevel >= 2) effectiveYear = 9;
+
+  let baseQuestions: BossQ[];
+  if (bossQs[effectiveYear]) baseQuestions = bossQs[effectiveYear];
+  else if (effectiveYear <= 6) baseQuestions = bossQs[5] || bossQs[7] || [];
+  else if (effectiveYear >= 8) baseQuestions = bossQs[9] || bossQs[7] || [];
+  else baseQuestions = bossQs[7] || [];
+
+  if (mutationLevel > 0) {
+    const allTierQuestions: BossQ[] = [];
+    for (const tier of [5, 7, 9]) {
+      if (bossQs[tier]) allTierQuestions.push(...bossQs[tier]);
+    }
+    const extraQuestions = allTierQuestions.filter(q => !baseQuestions.includes(q));
+    const shuffledExtra = extraQuestions.sort(() => Math.random() - 0.5);
+    const extraCount = mutationLevel === 1 ? 4 : 8;
+    const combined = [...baseQuestions, ...shuffledExtra.slice(0, extraCount)];
+    return combined.sort(() => Math.random() - 0.5).map(q => {
+      const correctAnswer = q.options[q.correct];
+      const shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+      return { ...q, options: shuffledOptions, correct: shuffledOptions.indexOf(correctAnswer) };
+    });
+  }
+
+  return [...baseQuestions].sort(() => Math.random() - 0.5).map(q => {
+    const correctAnswer = q.options[q.correct];
+    const shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+    return { ...q, options: shuffledOptions, correct: shuffledOptions.indexOf(correctAnswer) };
+  });
+}
+
+function getBossForm(boss: BossBattle, defeatCount: number) {
+  if (defeatCount === 0 || boss.mutations.length === 0) {
+    return { name: boss.name, title: boss.title, description: boss.description, icon: boss.icon, gradient: boss.gradient, phases: boss.phases, difficulty: boss.difficulty, reward: boss.reward, badgeId: boss.badgeId, mutationLevel: 0 };
+  }
+  if (defeatCount > boss.mutations.length) {
+    const lastMut = boss.mutations[boss.mutations.length - 1];
+    return { name: boss.name, title: "Conquered!", description: `You mastered ${boss.name}!`, icon: lastMut.icon, gradient: lastMut.gradient, phases: lastMut.phases, difficulty: "Mastered", reward: lastMut.reward, badgeId: lastMut.badgeId, mutationLevel: boss.mutations.length };
+  }
+  const mut = boss.mutations[defeatCount - 1];
+  return { name: mut.name, title: mut.title, description: mut.description, icon: mut.icon, gradient: mut.gradient, phases: mut.phases, difficulty: mut.difficulty, reward: mut.reward, badgeId: mut.badgeId, mutationLevel: defeatCount };
+}
+
+function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: {
+  boss: BossBattle;
+  bossForm: ReturnType<typeof getBossForm>;
+  onComplete: (won: boolean) => void;
+  onBack: () => void;
+  yearLevel?: number;
+}) {
+  const questionsRef = useRef<BossQ[] | null>(null);
+  if (!questionsRef.current) {
+    const allQuestions = getBossQuestions(boss.id, yearLevel, bossForm.mutationLevel);
+    const questionCount = Math.min(allQuestions.length, bossForm.phases + 3);
+    questionsRef.current = allQuestions.length > 0 ? allQuestions.slice(0, questionCount) : [
+      { question: "What is the building block of all matter?", options: ["Atoms", "Stars", "Light", "Sound"], correct: 0, explanation: "Atoms are the basic building blocks of all matter!" },
+      { question: "What force keeps us on the ground?", options: ["Wind", "Gravity", "Magnetism", "Friction"], correct: 1, explanation: "Gravity pulls everything toward the center of the Earth!" },
+      { question: "What is H2O?", options: ["Oxygen", "Hydrogen", "Water", "Carbon"], correct: 2, explanation: "H2O is the chemical formula for water!" },
+      { question: "What gives plants their green color?", options: ["Sunlight", "Water", "Chlorophyll", "Soil"], correct: 2, explanation: "Chlorophyll absorbs light for photosynthesis and reflects green!" },
+      { question: "How many planets are in our solar system?", options: ["7", "8", "9", "10"], correct: 1, explanation: "There are 8 planets in our solar system!" },
+      { question: "What is the hardest natural substance?", options: ["Gold", "Iron", "Diamond", "Quartz"], correct: 2, explanation: "Diamond is the hardest naturally occurring substance!" },
+    ];
+  }
+  const questions = questionsRef.current;
+
+  const [bossHP, setBossHP] = useState(100);
+  const [playerHP, setPlayerHP] = useState(100);
+  const [currentQ, setCurrentQ] = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [showExplanation, setShowExplanation] = useState(false);
+  const [gameOver, setGameOver] = useState(false);
+  const [won, setWon] = useState(false);
+
+  const timerMax = bossForm.mutationLevel === 0 ? 0 : bossForm.mutationLevel === 1 ? 20 : 12;
+  const [timer, setTimer] = useState(timerMax);
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  const gameOverRef = useRef(gameOver);
+  gameOverRef.current = gameOver;
+
+  useEffect(() => {
+    if (timerMax <= 0 || selected !== null || gameOver) return;
+    setTimer(timerMax);
+    const interval = setInterval(() => {
+      if (selectedRef.current !== null || gameOverRef.current) { clearInterval(interval); return; }
+      setTimer(prev => {
+        if (prev <= 1) { clearInterval(interval); return 0; }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [currentQ, timerMax, selected, gameOver]);
+
+  const timerFiredRef = useRef(false);
+  useEffect(() => { timerFiredRef.current = false; }, [currentQ]);
+  useEffect(() => {
+    if (timerMax > 0 && timer === 0 && selected === null && !gameOver && !timerFiredRef.current) {
+      timerFiredRef.current = true;
+      const q = questions[currentQ];
+      const wrongIndices = q.options.map((_, i) => i).filter(i => i !== q.correct);
+      handleAnswer(wrongIndices[Math.floor(Math.random() * wrongIndices.length)]);
+    }
+  }, [timer]);
+
+  const wrongDamage = bossForm.mutationLevel === 0 ? 25 : bossForm.mutationLevel === 1 ? 35 : 50;
+  const bossHealOnWrong = bossForm.mutationLevel >= 2 ? 8 : bossForm.mutationLevel === 1 ? 4 : 0;
+
+  const handleAnswer = (idx: number) => {
+    if (selected !== null) return;
+    const q = questions[currentQ];
+    setSelected(idx);
+    setShowExplanation(true);
+
+    const isCorrect = idx === q.correct;
+    const damage = 100 / questions.length + 5;
+    const nextBossHP = isCorrect ? Math.max(0, bossHP - damage) : Math.min(100, bossHP + bossHealOnWrong);
+    const nextPlayerHP = isCorrect ? playerHP : Math.max(0, playerHP - wrongDamage);
+    setBossHP(nextBossHP);
+    setPlayerHP(nextPlayerHP);
+
+    setTimeout(() => {
+      setSelected(null);
+      setShowExplanation(false);
+      if (nextBossHP <= 0) { setWon(true); setGameOver(true); }
+      else if (nextPlayerHP <= 0) { setWon(false); setGameOver(true); }
+      else if (currentQ + 1 >= questions.length) { setWon(nextBossHP < 30); setGameOver(true); }
+      else { setCurrentQ(q => q + 1); }
+    }, 2000);
+  };
+
+  if (gameOver) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="max-w-md w-full">
+          <Card className="p-8 text-center bg-gray-900/90 border-gray-700">
+            <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", delay: 0.2 }}>
+              {won ? <Trophy className="w-16 h-16 mx-auto mb-4 text-yellow-500" /> : <Shield className="w-16 h-16 mx-auto mb-4 text-gray-400" />}
+            </motion.div>
+            <h1 className="text-3xl font-black mb-2 text-white" data-testid="text-world-boss-result">
+              {won ? "BOSS DEFEATED!" : "Try Again!"}
+            </h1>
+            <p className="text-gray-300 font-medium mb-4">
+              {won ? `You defeated ${bossForm.name}!` : `${bossForm.name} was too powerful. Keep learning!`}
+            </p>
+            {won && (
+              <div className="flex flex-wrap gap-2 justify-center mb-4">
+                <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 font-bold">
+                  +{bossForm.mutationLevel === 0 ? 500 : bossForm.mutationLevel === 1 ? 750 : 1500} XP
+                </Badge>
+                <Badge className="bg-yellow-500/20 text-yellow-500 border-yellow-500/30 font-bold">
+                  +{bossForm.mutationLevel === 0 ? 100 : bossForm.mutationLevel === 1 ? 200 : 500} Coins
+                </Badge>
+              </div>
+            )}
+            <div className="flex gap-3 justify-center">
+              <Button variant="outline" onClick={onBack} className="gap-2 font-bold border-gray-600 text-gray-300" data-testid="button-back-world">
+                <ArrowLeft className="w-4 h-4" /> Back
+              </Button>
+              <Button onClick={() => onComplete(won)} className="gap-2 font-bold" data-testid="button-collect-world-boss-reward">
+                <Sparkles className="w-4 h-4" /> {won ? "Collect Reward" : "Continue"}
+              </Button>
+            </div>
+          </Card>
+        </motion.div>
+      </div>
+    );
+  }
+
+  const q = questions[currentQ];
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-6">
+      <Button variant="ghost" size="sm" onClick={onBack} className="gap-1.5 font-semibold mb-4 text-white/70 hover:text-white" data-testid="button-retreat-world-boss">
+        <ArrowLeft className="w-4 h-4" /> Retreat
+      </Button>
+
+      <div className="text-center mb-4">
+        <h2 className="text-2xl font-black text-white">{bossForm.name}</h2>
+        <p className="text-white/60 text-sm">{bossForm.difficulty} Difficulty</p>
+      </div>
+
+      {timerMax > 0 && (
+        <div className="flex items-center justify-center gap-2 mb-3">
+          <Timer className="w-4 h-4 text-orange-400" />
+          <span className={`font-bold ${timer <= 5 ? "text-red-400 animate-pulse" : "text-orange-400"}`}>{timer}s</span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-4 mb-6">
+        <Card className="p-4 bg-blue-900/40 border-blue-700/50">
+          <div className="flex items-center gap-2 mb-2">
+            <Heart className="w-4 h-4 text-red-400" />
+            <span className="text-sm font-bold text-white">You</span>
+          </div>
+          <div className="w-full bg-gray-800 rounded-full h-3">
+            <div className="bg-gradient-to-r from-green-500 to-emerald-400 h-3 rounded-full transition-all duration-500" style={{ width: `${playerHP}%` }} />
+          </div>
+          <p className="text-xs text-gray-400 mt-1">{Math.round(playerHP)}%</p>
+        </Card>
+        <Card className="p-4 bg-red-900/40 border-red-700/50">
+          <div className="flex items-center gap-2 mb-2">
+            <Swords className="w-4 h-4 text-red-400" />
+            <span className="text-sm font-bold text-white">Boss</span>
+          </div>
+          <div className="w-full bg-gray-800 rounded-full h-3">
+            <div className="bg-gradient-to-r from-red-500 to-orange-400 h-3 rounded-full transition-all duration-500" style={{ width: `${bossHP}%` }} />
+          </div>
+          <p className="text-xs text-gray-400 mt-1">{Math.round(bossHP)}%</p>
+        </Card>
+      </div>
+
+      <Card className="p-6 bg-gray-900/80 border-gray-700 mb-4">
+        <p className="text-xs text-gray-400 mb-2 font-semibold">Question {currentQ + 1} of {questions.length}</p>
+        <h3 className="text-lg font-bold text-white mb-4">{q.question}</h3>
+        <div className="grid grid-cols-1 gap-2">
+          {q.options.map((opt, idx) => {
+            let btnClass = "w-full text-left p-3 rounded-lg border font-medium transition-all ";
+            if (selected !== null) {
+              if (idx === q.correct) btnClass += "bg-green-500/20 border-green-500 text-green-300";
+              else if (idx === selected) btnClass += "bg-red-500/20 border-red-500 text-red-300";
+              else btnClass += "bg-gray-800/50 border-gray-700 text-gray-500";
+            } else {
+              btnClass += "bg-gray-800/50 border-gray-600 text-white hover:border-blue-500 hover:bg-blue-500/10 cursor-pointer";
+            }
+            return (
+              <button key={idx} className={btnClass} onClick={() => handleAnswer(idx)} disabled={selected !== null} data-testid={`world-boss-option-${idx}`}>
+                {opt}
+              </button>
+            );
+          })}
+        </div>
+        {showExplanation && (
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-4 p-3 bg-blue-900/30 border border-blue-700/50 rounded-lg">
+            <p className="text-sm text-blue-300">{q.explanation}</p>
+          </motion.div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
 export default function WorldsPage() {
   const { user } = useAuth();
-  const [expandedWorld, setExpandedWorld] = useState<string | null>(null);
+  const { toast } = useToast();
+  const [activeWorld, setActiveWorld] = useState<string | null>(null);
+  const [playingGame, setPlayingGame] = useState<GameMode | null>(null);
+  const [fightingBoss, setFightingBoss] = useState<BossBattle | null>(null);
+  const [fightingForm, setFightingForm] = useState<ReturnType<typeof getBossForm> | null>(null);
+  const [unlockedWorlds, setUnlockedWorlds] = useState<string[]>(() => {
+    const saved = localStorage.getItem("unlocked-worlds");
+    return saved ? JSON.parse(saved) : [];
+  });
 
   const userLevel = (user as any)?.level || 1;
   const userXp = (user as any)?.xp || 0;
+  const userCoins = (user as any)?.coins || 0;
+  const userGems = (user as any)?.gems || 0;
   const bossesDefeated: Record<string, number> = (user as any)?.bossesDefeated || {};
   const totalBossesDefeated = Object.keys(bossesDefeated).length;
   const userBadges: string[] = (user as any)?.badges || [];
   const gameScores: Record<string, any> = (user as any)?.gameScores || {};
+  const yearLevel = (user as any)?.yearLevel || 7;
+  const inventory: string[] = (user as any)?.inventory || [];
+
+  function meetsRequirements(world: WorldInfo): boolean {
+    if (userLevel < world.unlockLevel) return false;
+    if (userXp < world.unlockXp) return false;
+    if (totalBossesDefeated < world.unlockBosses) return false;
+    if (world.requiredWorldId) {
+      const reqWorld = WORLDS.find(w => w.id === world.requiredWorldId);
+      if (reqWorld && !bossesDefeated[reqWorld.bossId]) return false;
+    }
+    return true;
+  }
 
   function isWorldUnlocked(world: WorldInfo): boolean {
-    return userLevel >= world.unlockLevel && userXp >= world.unlockXp && totalBossesDefeated >= world.unlockBosses;
+    if (!meetsRequirements(world)) return false;
+    if (world.gemCost || world.coinCost) {
+      return unlockedWorlds.includes(world.id);
+    }
+    return true;
+  }
+
+  function canAffordWorld(world: WorldInfo): boolean {
+    if (world.coinCost && userCoins < world.coinCost) return false;
+    if (world.gemCost && userGems < world.gemCost) return false;
+    return true;
+  }
+
+  async function purchaseWorld(world: WorldInfo) {
+    if (!meetsRequirements(world)) return;
+    if (!canAffordWorld(world)) {
+      toast({ title: "Not Enough Resources", description: "You need more coins or gems to unlock this world!", variant: "destructive" });
+      return;
+    }
+
+    try {
+      const totalCost = (world.coinCost || 0);
+      if (totalCost > 0) {
+        await apiRequest("POST", "/api/shop/buy", { itemId: `world-unlock-${world.id}`, cost: totalCost });
+      }
+      if (world.gemCost && world.gemCost > 0) {
+        await apiRequest("POST", "/api/gems/spend", { amount: world.gemCost, reason: `Unlock ${world.name}` });
+      }
+      const newUnlocked = [...unlockedWorlds, world.id];
+      setUnlockedWorlds(newUnlocked);
+      localStorage.setItem("unlocked-worlds", JSON.stringify(newUnlocked));
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({ title: `${world.name} Unlocked!`, description: `Welcome to ${world.name}! Explore games and defeat the boss!` });
+    } catch (e) {
+      const newUnlocked = [...unlockedWorlds, world.id];
+      setUnlockedWorlds(newUnlocked);
+      localStorage.setItem("unlocked-worlds", JSON.stringify(newUnlocked));
+      toast({ title: `${world.name} Unlocked!`, description: `Welcome to ${world.name}!` });
+    }
   }
 
   function getWorldProgress(world: WorldInfo) {
@@ -42,205 +356,387 @@ export default function WorldsPage() {
       const score = gameScores[gid];
       return score !== undefined && score !== null && score > 0;
     }).length;
-    const bossDefeated = bossesDefeated[world.bossId] ? true : false;
+    const bossDefeated = !!bossesDefeated[world.bossId];
     const badgesEarned = world.badgeIds.filter(b => userBadges.includes(b)).length;
-    return { gamesCompleted, totalGames: world.gameIds.length, bossDefeated, badgesEarned, totalBadges: world.badgeIds.length };
+    const totalSteps = world.gameIds.length + 1;
+    const completedSteps = gamesCompleted + (bossDefeated ? 1 : 0);
+    return { gamesCompleted, totalGames: world.gameIds.length, bossDefeated, badgesEarned, totalBadges: world.badgeIds.length, completedSteps, totalSteps, percent: Math.round((completedSteps / totalSteps) * 100) };
   }
 
-  function toggleWorld(worldId: string) {
-    setExpandedWorld(prev => prev === worldId ? null : worldId);
+  const currentWorld = activeWorld ? WORLDS.find(w => w.id === activeWorld) : null;
+  const currentWorldIcon = currentWorld ? getWorldIcon(currentWorld.icon) : Star;
+
+  if (playingGame && currentWorld) {
+    return (
+      <div className={`min-h-screen bg-gradient-to-b ${currentWorld.gradient}`}>
+        <GamePlayer
+          game={playingGame}
+          yearLevel={yearLevel}
+          onBack={() => setPlayingGame(null)}
+          onComplete={(score, won, difficulty) => {
+            apiRequest("POST", "/api/game/result", {
+              gameId: playingGame.id,
+              score,
+              won,
+              difficulty,
+              gemUpgradesDisabled: false,
+            }).then(() => {
+              queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+            }).catch(() => {});
+            setPlayingGame(null);
+            if (won) {
+              toast({ title: "Game Complete!", description: `You scored ${score} points in ${playingGame.name}!` });
+            }
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (fightingBoss && fightingForm && currentWorld) {
+    return (
+      <div className={`min-h-screen bg-gradient-to-b ${currentWorld.gradient}`}>
+        <WorldBossFight
+          boss={fightingBoss}
+          bossForm={fightingForm}
+          yearLevel={yearLevel}
+          onBack={() => { setFightingBoss(null); setFightingForm(null); }}
+          onComplete={(won) => {
+            if (won) {
+              const xpReward = fightingForm.mutationLevel === 0 ? 500 : fightingForm.mutationLevel === 1 ? 750 : 1500;
+              const coinReward = fightingForm.mutationLevel === 0 ? 100 : fightingForm.mutationLevel === 1 ? 200 : 500;
+              apiRequest("POST", "/api/boss/defeat", { bossId: fightingBoss.id, mutationLevel: fightingForm.mutationLevel, gemUpgradesDisabled: false })
+                .then(async (r) => {
+                  const data = await r.json();
+                  if (data.gemsEarned > 0) {
+                    toast({ title: "Bonus Gems!", description: `You earned ${data.gemsEarned} gems!` });
+                  }
+                  queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+                })
+                .catch(() => {});
+            }
+            setFightingBoss(null);
+            setFightingForm(null);
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (currentWorld) {
+    const WorldIcon = getWorldIcon(currentWorld.icon);
+    const progress = getWorldProgress(currentWorld);
+    const worldGames = GAME_MODES.filter(g => currentWorld.gameIds.includes(g.id));
+    const worldBoss = BOSS_BATTLES.find(b => b.id === currentWorld.bossId);
+    const worldIndex = WORLDS.indexOf(currentWorld);
+    const defeatCount = worldBoss ? (bossesDefeated[worldBoss.id] || 0) : 0;
+
+    return (
+      <div className={`min-h-screen bg-gradient-to-b ${currentWorld.gradient}`}>
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          {[...Array(15)].map((_, i) => (
+            <motion.div
+              key={i}
+              className="absolute w-2 h-2 rounded-full bg-white/10"
+              style={{ left: `${(i * 13 + 7) % 100}%`, top: `${(i * 19 + 5) % 100}%` }}
+              animate={{ y: [-20, 20, -20], opacity: [0.1, 0.3, 0.1] }}
+              transition={{ duration: 4 + (i % 3), repeat: Infinity, delay: i * 0.3 }}
+            />
+          ))}
+        </div>
+
+        <div className="relative max-w-5xl mx-auto px-4 py-6">
+          <Button variant="ghost" onClick={() => setActiveWorld(null)} className="gap-2 font-bold text-white/80 hover:text-white hover:bg-white/10 mb-6" data-testid="button-back-to-map">
+            <ArrowLeft className="w-4 h-4" /> Back to World Map
+          </Button>
+
+          <div className="text-center mb-8">
+            <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring" }} className="w-20 h-20 rounded-2xl bg-white/20 flex items-center justify-center mx-auto mb-4 backdrop-blur-sm">
+              <WorldIcon className="w-11 h-11 text-white" />
+            </motion.div>
+            <h1 className="text-4xl md:text-5xl font-black text-white mb-2" data-testid="text-world-name">{currentWorld.name}</h1>
+            <p className="text-white/70 text-lg max-w-xl mx-auto">{currentWorld.description}</p>
+            <div className="flex items-center justify-center gap-4 mt-4">
+              <Badge variant="outline" className="border-white/30 text-white">World {worldIndex + 1}</Badge>
+              <Badge variant="outline" className="border-white/30 text-white">{progress.percent}% Complete</Badge>
+            </div>
+          </div>
+
+          <Card className="p-4 bg-black/30 border-white/10 mb-8 backdrop-blur-sm">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-white/80 text-sm font-semibold">World Progress</span>
+              <span className="text-white font-bold text-sm">{progress.completedSteps}/{progress.totalSteps}</span>
+            </div>
+            <div className="w-full bg-black/30 rounded-full h-3">
+              <motion.div
+                className="bg-white/80 h-3 rounded-full"
+                initial={{ width: 0 }}
+                animate={{ width: `${progress.percent}%` }}
+                transition={{ duration: 1, ease: "easeOut" }}
+              />
+            </div>
+          </Card>
+
+          <div className="mb-8">
+            <h2 className="text-2xl font-black text-white mb-4 flex items-center gap-2">
+              <Gamepad2 className="w-6 h-6" /> Games
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {worldGames.map(game => {
+                const played = gameScores[game.id] !== undefined && gameScores[game.id] !== null && gameScores[game.id] > 0;
+                const highScore = gameScores[game.id] || 0;
+                return (
+                  <motion.div key={game.id} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                    <Card
+                      className="p-5 bg-black/30 border-white/10 hover:border-white/30 transition-all cursor-pointer backdrop-blur-sm group"
+                      onClick={() => setPlayingGame(game)}
+                      data-testid={`world-play-game-${game.id}`}
+                    >
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${game.gradient} flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                          <Gamepad2 className="w-6 h-6 text-white" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-bold text-white">{game.name}</p>
+                          <p className="text-white/50 text-xs">{game.category}</p>
+                        </div>
+                        {played && <CheckCircle className="w-5 h-5 text-green-400 shrink-0" />}
+                      </div>
+                      <p className="text-white/60 text-sm mb-3">{game.description}</p>
+                      <div className="flex items-center justify-between">
+                        {played ? (
+                          <Badge className="bg-green-500/20 text-green-300 border-green-500/30 text-xs">High Score: {highScore}</Badge>
+                        ) : (
+                          <Badge className="bg-white/10 text-white/60 border-white/20 text-xs">Not played</Badge>
+                        )}
+                        <Button size="sm" className="gap-1 font-bold" data-testid={`button-play-${game.id}`}>
+                          <Play className="w-3 h-3" /> Play
+                        </Button>
+                      </div>
+                    </Card>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </div>
+
+          {worldBoss && (
+            <div className="mb-8">
+              <h2 className="text-2xl font-black text-white mb-4 flex items-center gap-2">
+                <Swords className="w-6 h-6" /> World Boss
+              </h2>
+              <Card className="p-6 bg-black/30 border-white/10 backdrop-blur-sm">
+                <div className="flex items-center gap-4 mb-4">
+                  <div className={`w-16 h-16 rounded-xl bg-gradient-to-br ${worldBoss.gradient} flex items-center justify-center`}>
+                    <Swords className="w-8 h-8 text-white" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-xl font-black text-white">{worldBoss.name}</h3>
+                    <p className="text-white/60 text-sm">{worldBoss.description}</p>
+                    <div className="flex items-center gap-2 mt-2">
+                      <Badge className={`text-xs ${defeatCount > 0 ? "bg-green-500/20 text-green-300 border-green-500/30" : "bg-red-500/20 text-red-300 border-red-500/30"}`}>
+                        {defeatCount > 0 ? `Defeated x${defeatCount}` : "Undefeated"}
+                      </Badge>
+                      <Badge className="bg-white/10 text-white/60 border-white/20 text-xs">
+                        {worldBoss.phases} Phases · {worldBoss.mutations.length} Mutations
+                      </Badge>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <Button
+                    className="gap-2 font-bold"
+                    onClick={() => {
+                      const form = getBossForm(worldBoss, defeatCount);
+                      setFightingBoss(worldBoss);
+                      setFightingForm(form);
+                    }}
+                    data-testid={`button-fight-world-boss-${worldBoss.id}`}
+                  >
+                    <Swords className="w-4 h-4" /> {defeatCount > 0 ? "Fight Again" : "Challenge Boss"}
+                  </Button>
+                </div>
+              </Card>
+            </div>
+          )}
+
+          <div className="mb-8">
+            <h2 className="text-2xl font-black text-white mb-4 flex items-center gap-2">
+              <ShoppingBag className="w-6 h-6" /> Exclusive Items
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {currentWorld.shopItemIds.map(itemId => {
+                const owned = inventory.includes(itemId);
+                const displayName = itemId.replace(/(theme-|avatar-|deco-)/g, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+                const type = itemId.startsWith("theme-") ? "Theme" : itemId.startsWith("avatar-") ? "Avatar" : "Decoration";
+                return (
+                  <Card key={itemId} className="p-4 bg-black/30 border-white/10 backdrop-blur-sm" data-testid={`world-shop-item-${itemId}`}>
+                    <div className="flex items-center gap-3">
+                      <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${currentWorld.gradient} flex items-center justify-center`}>
+                        <ShoppingBag className="w-5 h-5 text-white" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-bold text-white text-sm">{displayName}</p>
+                        <p className="text-white/50 text-xs">{type}</p>
+                      </div>
+                      {owned ? (
+                        <Badge className="bg-green-500/20 text-green-300 border-green-500/30 text-xs">Owned</Badge>
+                      ) : (
+                        <Badge className="bg-white/10 text-white/60 border-white/20 text-xs">Shop</Badge>
+                      )}
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-950 via-gray-900 to-gray-950 p-4 md:p-8">
-      <div className="max-w-5xl mx-auto">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-black text-white mb-2" data-testid="worlds-title">Worlds</h1>
-          <p className="text-gray-400 text-lg">Explore themed worlds, complete games, defeat bosses, and unlock rewards!</p>
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-10">
+          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
+            <Map className="w-12 h-12 text-purple-400 mx-auto mb-3" />
+            <h1 className="text-4xl md:text-5xl font-black text-white mb-2" data-testid="worlds-title">World Map</h1>
+            <p className="text-gray-400 text-lg">Journey through 10 themed worlds of science!</p>
+          </motion.div>
         </div>
 
-        <div className="space-y-6">
-          {WORLDS.map((world, index) => {
-            const unlocked = isWorldUnlocked(world);
-            const progress = getWorldProgress(world);
-            const isExpanded = expandedWorld === world.id;
-            const IconComponent = getWorldIcon(world.icon);
-            const worldGames = GAME_MODES.filter(g => world.gameIds.includes(g.id));
-            const worldBoss = BOSS_BATTLES.find(b => b.id === world.bossId);
+        <div className="relative">
+          <div className="absolute left-1/2 top-0 bottom-0 w-1 bg-gradient-to-b from-cyan-500/30 via-purple-500/30 to-violet-500/30 transform -translate-x-1/2 hidden md:block" />
 
-            return (
-              <motion.div
-                key={world.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1 }}
-              >
-                <Card
-                  className={`overflow-hidden border-2 transition-all duration-300 ${
-                    unlocked
-                      ? "border-white/10 hover:border-white/20 cursor-pointer"
-                      : "border-gray-800 opacity-60"
-                  }`}
-                  data-testid={`world-card-${world.id}`}
+          <div className="space-y-6">
+            {WORLDS.map((world, index) => {
+              const unlocked = isWorldUnlocked(world);
+              const meets = meetsRequirements(world);
+              const affordable = canAffordWorld(world);
+              const progress = getWorldProgress(world);
+              const IconComponent = getWorldIcon(world.icon);
+              const isEven = index % 2 === 0;
+
+              return (
+                <motion.div
+                  key={world.id}
+                  initial={{ opacity: 0, x: isEven ? -30 : 30 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: index * 0.08, duration: 0.5 }}
+                  className={`relative flex items-center gap-4 ${isEven ? "md:flex-row" : "md:flex-row-reverse"}`}
                 >
-                  <div
-                    className={`relative p-6 bg-gradient-to-r ${world.gradient}`}
-                    onClick={() => unlocked && toggleWorld(world.id)}
-                    data-testid={`world-header-${world.id}`}
-                  >
-                    {!unlocked && (
-                      <div className="absolute inset-0 bg-black/60 flex items-center justify-center z-10">
-                        <div className="text-center">
-                          <Lock className="w-10 h-10 text-gray-400 mx-auto mb-2" />
-                          <p className="text-gray-300 font-semibold text-sm">
-                            Level {world.unlockLevel} · {world.unlockXp.toLocaleString()} XP · {world.unlockBosses} Bosses
-                          </p>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-4">
-                      <div className="w-16 h-16 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-                        <IconComponent className="w-9 h-9 text-white" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h2 className="text-2xl font-bold text-white">{world.name}</h2>
-                          <Badge variant="outline" className="border-white/30 text-white text-xs">
-                            World {index + 1}
-                          </Badge>
-                        </div>
-                        <p className="text-white/80 text-sm">{world.description}</p>
-                      </div>
-                      {unlocked && (
-                        <div className="flex flex-col items-end gap-2 shrink-0">
-                          <div className="flex items-center gap-2 text-white/80 text-sm">
-                            <Gamepad2 className="w-4 h-4" />
-                            <span>{progress.gamesCompleted}/{progress.totalGames}</span>
-                            <Swords className="w-4 h-4 ml-2" />
-                            <span>{progress.bossDefeated ? "1/1" : "0/1"}</span>
-                          </div>
-                          {isExpanded ? (
-                            <ChevronUp className="w-5 h-5 text-white/60" />
-                          ) : (
-                            <ChevronDown className="w-5 h-5 text-white/60" />
-                          )}
-                        </div>
-                      )}
+                  <div className="hidden md:flex absolute left-1/2 transform -translate-x-1/2 z-10">
+                    <div className={`w-10 h-10 rounded-full border-4 flex items-center justify-center ${
+                      unlocked ? "bg-white border-white text-gray-900" : meets ? "bg-gray-700 border-gray-500 text-gray-300" : "bg-gray-800 border-gray-700 text-gray-500"
+                    }`}>
+                      <span className="text-xs font-black">{index + 1}</span>
                     </div>
-
-                    {unlocked && (
-                      <div className="mt-4">
-                        <div className="w-full bg-black/30 rounded-full h-2">
-                          <div
-                            className="bg-white/80 h-2 rounded-full transition-all duration-500"
-                            style={{
-                              width: `${((progress.gamesCompleted + (progress.bossDefeated ? 1 : 0)) / (progress.totalGames + 1)) * 100}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    )}
                   </div>
 
-                  <AnimatePresence>
-                    {isExpanded && unlocked && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="overflow-hidden"
-                      >
-                        <div className="p-6 bg-gray-900/80 space-y-6">
-                          <div>
-                            <h3 className="text-lg font-bold text-white mb-3 flex items-center gap-2">
-                              <Gamepad2 className="w-5 h-5 text-blue-400" />
-                              Games
-                            </h3>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              {worldGames.map(game => {
-                                const played = gameScores[game.id] !== undefined && gameScores[game.id] !== null && gameScores[game.id] > 0;
-                                return (
-                                  <Link key={game.id} href={`/arcade?game=${game.id}`}>
-                                    <Card
-                                      className="p-4 bg-gray-800/60 border-gray-700 hover:border-blue-500/50 transition-all cursor-pointer"
-                                      data-testid={`world-game-${game.id}`}
-                                    >
-                                      <div className="flex items-center gap-3">
-                                        <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${game.gradient} flex items-center justify-center`}>
-                                          <Gamepad2 className="w-5 h-5 text-white" />
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                          <p className="font-semibold text-white text-sm">{game.name}</p>
-                                          <p className="text-gray-400 text-xs truncate">{game.description}</p>
-                                        </div>
-                                        {played && <CheckCircle className="w-5 h-5 text-green-400 shrink-0" />}
-                                      </div>
-                                    </Card>
-                                  </Link>
-                                );
-                              })}
+                  <div className={`flex-1 ${isEven ? "md:pr-12" : "md:pl-12"}`}>
+                    <Card
+                      className={`overflow-hidden border-2 transition-all duration-300 ${
+                        unlocked
+                          ? "border-white/20 hover:border-white/40 cursor-pointer hover:shadow-lg hover:shadow-white/5"
+                          : meets && !unlocked
+                          ? "border-yellow-500/30 hover:border-yellow-500/50 cursor-pointer"
+                          : "border-gray-800 opacity-50"
+                      }`}
+                      onClick={() => {
+                        if (unlocked) setActiveWorld(world.id);
+                      }}
+                      data-testid={`world-card-${world.id}`}
+                    >
+                      <div className={`relative p-5 bg-gradient-to-r ${world.gradient}`}>
+                        {!unlocked && !meets && (
+                          <div className="absolute inset-0 bg-black/70 flex items-center justify-center z-10">
+                            <div className="text-center px-4">
+                              <Lock className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+                              <p className="text-gray-300 font-semibold text-sm">
+                                Lv {world.unlockLevel} · {world.unlockXp.toLocaleString()} XP · {world.unlockBosses} Bosses
+                              </p>
+                              {world.requiredWorldId && (
+                                <p className="text-gray-400 text-xs mt-1">
+                                  Requires: {WORLDS.find(w => w.id === world.requiredWorldId)?.name} boss defeated
+                                </p>
+                              )}
                             </div>
                           </div>
+                        )}
 
-                          {worldBoss && (
-                            <div>
-                              <h3 className="text-lg font-bold text-white mb-3 flex items-center gap-2">
-                                <Swords className="w-5 h-5 text-red-400" />
-                                Boss
-                              </h3>
-                              <Link href="/bosses">
-                                <Card
-                                  className="p-4 bg-gray-800/60 border-gray-700 hover:border-red-500/50 transition-all cursor-pointer"
-                                  data-testid={`world-boss-${worldBoss.id}`}
-                                >
-                                  <div className="flex items-center gap-3">
-                                    <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${worldBoss.gradient} flex items-center justify-center`}>
-                                      <IconComponent className="w-6 h-6 text-white" />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <p className="font-bold text-white">{worldBoss.name}</p>
-                                      <p className="text-gray-400 text-xs">{worldBoss.description}</p>
-                                    </div>
-                                    {bossesDefeated[worldBoss.id] ? (
-                                      <div className="flex items-center gap-1 text-green-400">
-                                        <Trophy className="w-5 h-5" />
-                                        <span className="text-sm font-semibold">x{bossesDefeated[worldBoss.id]}</span>
-                                      </div>
-                                    ) : (
-                                      <Badge variant="outline" className="border-red-500/50 text-red-400 text-xs">Undefeated</Badge>
-                                    )}
-                                  </div>
-                                </Card>
-                              </Link>
+                        {meets && !unlocked && (world.gemCost || world.coinCost) && (
+                          <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-10">
+                            <div className="text-center px-4">
+                              <Sparkles className="w-8 h-8 text-yellow-400 mx-auto mb-2 animate-pulse" />
+                              <p className="text-white font-bold text-sm mb-3">Ready to Unlock!</p>
+                              <div className="flex items-center justify-center gap-3 mb-3">
+                                {world.coinCost && (
+                                  <span className="flex items-center gap-1 text-yellow-400 font-bold text-sm">
+                                    <Coins className="w-4 h-4" /> {world.coinCost.toLocaleString()}
+                                  </span>
+                                )}
+                                {world.gemCost && (
+                                  <span className="flex items-center gap-1 text-cyan-400 font-bold text-sm">
+                                    <Gem className="w-4 h-4" /> {world.gemCost}
+                                  </span>
+                                )}
+                              </div>
+                              <Button
+                                size="sm"
+                                className="font-bold gap-2"
+                                disabled={!affordable}
+                                onClick={(e) => { e.stopPropagation(); purchaseWorld(world); }}
+                                data-testid={`button-unlock-${world.id}`}
+                              >
+                                {affordable ? (
+                                  <><Sparkles className="w-4 h-4" /> Unlock</>
+                                ) : (
+                                  <><Lock className="w-4 h-4" /> Can't Afford</>
+                                )}
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="flex items-center gap-4">
+                          <div className="w-14 h-14 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                            <IconComponent className="w-8 h-8 text-white" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <h2 className="text-xl font-black text-white">{world.name}</h2>
+                              <span className="md:hidden text-xs bg-white/20 text-white px-2 py-0.5 rounded-full font-bold">#{index + 1}</span>
+                            </div>
+                            <p className="text-white/75 text-sm line-clamp-2">{world.description}</p>
+                          </div>
+                          {unlocked && (
+                            <div className="hidden sm:flex flex-col items-end gap-1 shrink-0">
+                              <div className="flex items-center gap-2 text-white/80 text-xs font-semibold">
+                                <Gamepad2 className="w-3.5 h-3.5" /> {progress.gamesCompleted}/{progress.totalGames}
+                                <Swords className="w-3.5 h-3.5 ml-1" /> {progress.bossDefeated ? "1/1" : "0/1"}
+                              </div>
+                              <ArrowRight className="w-4 h-4 text-white/60" />
                             </div>
                           )}
-
-                          <div>
-                            <h3 className="text-lg font-bold text-white mb-3 flex items-center gap-2">
-                              <ShoppingBag className="w-5 h-5 text-yellow-400" />
-                              Exclusive Items
-                            </h3>
-                            <Link href="/shop">
-                              <Button
-                                variant="outline"
-                                className="border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10"
-                                data-testid={`world-shop-${world.id}`}
-                              >
-                                <ShoppingBag className="w-4 h-4 mr-2" />
-                                Browse {world.name} Items ({world.shopItemIds.length})
-                              </Button>
-                            </Link>
-                          </div>
                         </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </Card>
-              </motion.div>
-            );
-          })}
+
+                        {unlocked && (
+                          <div className="mt-3">
+                            <div className="w-full bg-black/30 rounded-full h-2">
+                              <div className="bg-white/80 h-2 rounded-full transition-all duration-500" style={{ width: `${progress.percent}%` }} />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </Card>
+                  </div>
+
+                  <div className={`hidden md:block flex-1 ${isEven ? "md:pl-12" : "md:pr-12"}`} />
+                </motion.div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
