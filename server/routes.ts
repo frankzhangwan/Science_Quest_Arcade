@@ -127,7 +127,7 @@ export async function registerRoutes(
           { id: "reward-gene-cloak", name: "Gene Cloak", description: "Shimmering green light traces the edges of your screen - for defeating The Mutation Master", category: "decoration", price: 0, icon: "Dna", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:mutation-master" },
           { id: "reward-meltdown-flask", name: "Meltdown Flask", description: "A bubbling flask follower from conquering Professor Meltdown", category: "follower", price: 0, icon: "FlaskConical", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:professor-meltdown" },
           { id: "reward-gravity-wings", name: "Gravity Wings", description: "Soft light rays beam down from above - earned by defeating the Gravity King", category: "decoration", price: 0, icon: "Star", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:gravity-king" },
-          { id: "reward-plague-mask", name: "Plague Mask", description: "A mysterious plague doctor mask from defeating Plague Lord", category: "avatar", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:plague-lord" },
+          { id: "reward-plague-mask", name: "Plague Mask", description: "A mysterious plague doctor mask from defeating Plague Lord", category: "avatar", price: 0, icon: "Skull", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:plague-lord" },
           { id: "reward-void-shadow", name: "Void Shadow", description: "A dark shadow follower from the secret Void boss", category: "follower", price: 0, icon: "Star", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:the-void" },
           { id: "reward-paradox-clock", name: "Paradox Clock", description: "Holographic lines sweep across your screen - from defeating Professor Paradox", category: "decoration", price: 0, icon: "Timer", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:professor-paradox" },
           { id: "reward-element-crown", name: "Element Crown", description: "The crown of all elements from defeating King Element", category: "avatar", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:king-element" },
@@ -138,21 +138,21 @@ export async function registerRoutes(
           { id: "reward-speed-title", name: "Speed Demon Title", description: "Awarded for mastering Physics Frenzy on Hard difficulty", category: "title", price: 0, icon: "Zap", rarity: "rare", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "game:physics-frenzy:hard" },
           { id: "reward-circuit-theme", name: "Neon Circuit Theme", description: "A glowing circuit board theme from mastering Circuit Crafter on Hard", category: "theme", price: 0, icon: "Zap", rarity: "rare", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "game:circuit-crafter:hard" },
           { id: "reward-tecton-tremor", name: "Tremor Aura", description: "The ground pulses beneath your screen - earned by defeating Tecton the Shaker", category: "decoration", price: 0, icon: "Mountain", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:tecton-the-shaker" },
-          { id: "reward-nebula-crown", name: "Nebula Crown", description: "A glowing cosmic crown avatar from defeating the Nebula Queen", category: "avatar", price: 0, icon: "Star", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:nebula-queen" },
+          { id: "reward-nebula-crown", name: "Nebula Crown", description: "A glowing cosmic crown avatar from defeating the Nebula Queen", category: "avatar", price: 0, icon: "Moon", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:nebula-queen" },
           { id: "reward-architect-blueprint", name: "Blueprint Follower", description: "A floating blueprint that follows your cursor - from defeating The Architect", category: "follower", price: 0, icon: "Settings", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:the-architect" },
           { id: "reward-dark-matter-veil", name: "Dark Matter Veil", description: "A shadowy vignette pulses at the edges of your screen - from defeating Dark Matter", category: "decoration", price: 0, icon: "Moon", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:dark-matter" },
           { id: "reward-nano-companion", name: "Nano Companion", description: "A tiny nanobot swarm follows your cursor - from defeating The Nano Swarm", category: "follower", price: 0, icon: "Bug", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:nano-swarm" },
           { id: "reward-quantum-glitch", name: "Quantum Glitch", description: "Reality glitches around your screen edges - from defeating The Quantum Computer", category: "decoration", price: 0, icon: "Cpu", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:quantum-computer" },
-          { id: "reward-all-bosses", name: "Boss Slayer Avatar", description: "The ultimate avatar awarded for defeating all 8 regular bosses", category: "avatar", price: 0, icon: "Swords", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:all-regular" },
+          { id: "reward-all-bosses", name: "Boss Slayer Avatar", description: "The ultimate avatar awarded for defeating all 8 regular bosses", category: "avatar", price: 0, icon: "Trophy", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:all-regular" },
           { id: "title-leaderboard-1st", name: "#1 Player", description: "You are the #1 ranked player on the leaderboard! This title is yours while you hold the top spot.", category: "title", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
           { id: "title-clan-1st", name: "#1 Clan Leader", description: "Your clan is ranked #1! This title is yours while your clan holds the top spot.", category: "title", price: 0, icon: "Globe", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:clan" },
           { id: "title-team-1st", name: "#1 Team Captain", description: "Your team is ranked #1! This title is yours while your team holds the top spot.", category: "title", price: 0, icon: "Star", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:team" },
           { id: "theme-clan-champion", name: "Clan Champion Theme", description: "A cool steel-blue theme exclusive to members of the #1 ranked clan. Yours only while your clan holds the top spot.", category: "theme", price: 0, icon: "Palette", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:clan" },
           { id: "theme-team-champion", name: "Team Champion Theme", description: "A vibrant purple theme exclusive to members of the #1 ranked team. Yours only while your team holds the top spot.", category: "theme", price: 0, icon: "Palette", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:team" },
           { id: "theme-supreme-champion", name: "Supreme Champion Theme", description: "A blazing gold and fire theme exclusive to the #1 ranked player. The ultimate flex - yours only while you hold the top spot.", category: "theme", price: 0, icon: "Palette", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
-          { id: "avatar-clan-champion", name: "Clan Champion Avatar", description: "A shield-crested avatar for members of the #1 ranked clan. Yours only while your clan holds the top spot.", category: "avatar", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:clan" },
-          { id: "avatar-team-champion", name: "Team Champion Avatar", description: "A star-blazoned avatar for members of the #1 ranked team. Yours only while your team holds the top spot.", category: "avatar", price: 0, icon: "Star", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:team" },
-          { id: "avatar-supreme-champion", name: "Supreme Champion Avatar", description: "A golden crown avatar for the #1 ranked player. The rarest avatar in the game - yours only while you hold the top spot.", category: "avatar", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
+          { id: "avatar-clan-champion", name: "Clan Champion Avatar", description: "A shield-crested avatar for members of the #1 ranked clan. Yours only while your clan holds the top spot.", category: "avatar", price: 0, icon: "Globe", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:clan" },
+          { id: "avatar-team-champion", name: "Team Champion Avatar", description: "A star-blazoned avatar for members of the #1 ranked team. Yours only while your team holds the top spot.", category: "avatar", price: 0, icon: "Medal", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:team" },
+          { id: "avatar-supreme-champion", name: "Supreme Champion Avatar", description: "A golden crown avatar for the #1 ranked player. The rarest avatar in the game - yours only while you hold the top spot.", category: "avatar", price: 0, icon: "Gem", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
           { id: "deco-clan-champion", name: "Clan Champion Aura", description: "A subtle steel-blue border glow for members of the #1 ranked clan. Yours only while your clan holds the top spot.", category: "decoration", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:clan" },
           { id: "deco-team-champion", name: "Team Champion Aura", description: "A pulsing purple shimmer for members of the #1 ranked team. Yours only while your team holds the top spot.", category: "decoration", price: 0, icon: "Star", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:team" },
           { id: "deco-supreme-champion", name: "Supreme Champion Aura", description: "A blazing golden plasma border for the #1 ranked player. The most epic decoration in the game.", category: "decoration", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
@@ -1073,6 +1073,15 @@ export async function registerRoutes(
     try {
       const clan = await storage.getClan(Number(req.params.id));
       if (!clan) return res.status(404).json({ message: "Clan not found" });
+      if ((clan.election as any)?.active) {
+        await autoResolveElection("clan", clan, clan.id);
+        const updated = await storage.getClan(clan.id);
+        if (updated) {
+          const members = await storage.getClanMembers(clan.id);
+          const safeMembers = members.map(({ password, ...u }) => u);
+          return res.json({ clan: updated, members: safeMembers });
+        }
+      }
       const members = await storage.getClanMembers(clan.id);
       const safeMembers = members.map(({ password, ...u }) => u);
       res.json({ clan, members: safeMembers });
@@ -1362,6 +1371,15 @@ export async function registerRoutes(
     try {
       const team = await storage.getTeam(Number(req.params.id));
       if (!team) return res.status(404).json({ message: "Team not found" });
+      if ((team.election as any)?.active) {
+        await autoResolveElection("team", team, team.id);
+        const updated = await storage.getTeam(team.id);
+        if (updated) {
+          const members = await storage.getTeamMembers(team.id);
+          const safeMembers = members.map(({ password, ...u }) => u);
+          return res.json({ team: updated, members: safeMembers });
+        }
+      }
       const members = await storage.getTeamMembers(team.id);
       const safeMembers = members.map(({ password, ...u }) => u);
       res.json({ team, members: safeMembers });
@@ -2622,17 +2640,20 @@ export async function registerRoutes(
         });
         const rank = sorted.findIndex(e => e.id === entry.id) + 1;
         const itemsAwarded: string[] = [];
-        if (rank === 1 && completedEntries.length >= 2) {
-          gemsEarned = tournament.gemReward || 5;
-          const allShopItems = await storage.getShopItems();
-          const tournamentRewards = allShopItems.filter(i => i.rewardSource === "tournament:winner");
-          for (const ri of tournamentRewards) {
-            if (!user.inventory.includes(ri.id)) {
-              itemsAwarded.push(ri.id);
+        if (rank <= 3 && completedEntries.length >= 2) {
+          const gemMultiplier = rank === 1 ? 1 : rank === 2 ? 0.5 : 0.25;
+          gemsEarned = Math.floor((tournament.gemReward || 5) * gemMultiplier);
+          if (rank === 1) {
+            const allShopItems = await storage.getShopItems();
+            const tournamentRewards = allShopItems.filter(i => i.rewardSource === "tournament:winner");
+            for (const ri of tournamentRewards) {
+              if (!user.inventory.includes(ri.id)) {
+                itemsAwarded.push(ri.id);
+              }
             }
-          }
-          if (!user.badges.includes("tournament-champion")) {
-            await storage.updateUser(user.id, { badges: [...user.badges, "tournament-champion"] } as any);
+            if (!user.badges.includes("tournament-champion")) {
+              await storage.updateUser(user.id, { badges: [...user.badges, "tournament-champion"] } as any);
+            }
           }
         }
 
@@ -2705,6 +2726,85 @@ export async function registerRoutes(
       }
     } catch (error) {
       res.status(500).json({ message: "Failed to submit score" });
+    }
+  });
+
+  app.post("/api/tournaments/:id/advance-round", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const user = await storage.getUser(req.user!.id);
+      if (!user?.isAdmin) return res.status(403).json({ message: "Admin only" });
+
+      const tournament = await storage.getTournament(Number(req.params.id));
+      if (!tournament) return res.status(404).json({ message: "Tournament not found" });
+      if (tournament.format !== "elimination") return res.status(400).json({ message: "Only elimination tournaments support round advancement" });
+      if (tournament.status !== "active") return res.status(400).json({ message: "Tournament must be active" });
+
+      const entries = await storage.getTournamentEntries(tournament.id);
+      const activeEntries = entries.filter(e => !e.eliminated);
+      const completedEntries = activeEntries.filter(e => e.completed);
+
+      if (completedEntries.length < 2) return res.status(400).json({ message: "Need at least 2 completed entries to advance" });
+
+      const sorted = [...completedEntries].sort((a, b) => b.score - a.score || a.timeTaken - b.timeTaken);
+      const keepCount = Math.max(Math.ceil(sorted.length / 2), 1);
+
+      if (tournament.currentRound >= tournament.maxRounds || keepCount <= 1) {
+        const winner = sorted[0];
+        const allShopItems = await storage.getShopItems();
+        const tournamentRewards = allShopItems.filter(i => i.rewardSource === "tournament:winner");
+
+        for (let i = 0; i < sorted.length; i++) {
+          const entry = sorted[i];
+          const placement = i + 1;
+          let gemMultiplier = placement === 1 ? 1 : placement === 2 ? 0.5 : placement === 3 ? 0.25 : 0;
+          const gemsForPlace = Math.floor((tournament.gemReward || 5) * gemMultiplier);
+
+          if (tournament.scope === "individual" && entry.userId) {
+            const entryUser = await storage.getUser(entry.userId);
+            if (entryUser) {
+              const updates: any = { gems: (entryUser.gems || 0) + gemsForPlace };
+              if (placement === 1) {
+                const items: string[] = [];
+                for (const ri of tournamentRewards) {
+                  if (!entryUser.inventory.includes(ri.id)) items.push(ri.id);
+                }
+                if (items.length > 0) updates.inventory = [...entryUser.inventory, ...items];
+                if (!entryUser.badges.includes("tournament-champion")) updates.badges = [...entryUser.badges, "tournament-champion"];
+              }
+              await storage.updateUser(entryUser.id, updates);
+            }
+          }
+          await storage.updateTournamentEntry(entry.id, { eliminated: placement > keepCount } as any);
+        }
+
+        for (const entry of activeEntries.filter(e => !e.completed)) {
+          await storage.updateTournamentEntry(entry.id, { eliminated: true } as any);
+        }
+
+        await storage.updateTournament(tournament.id, { status: "completed", currentRound: tournament.currentRound } as any);
+        res.json({ message: "Tournament complete!", winner: winner.teamName, round: tournament.currentRound, final: true });
+      } else {
+        for (let i = 0; i < sorted.length; i++) {
+          const eliminated = i >= keepCount;
+          await storage.updateTournamentEntry(sorted[i].id, {
+            eliminated,
+            score: eliminated ? sorted[i].score : 0,
+            timeTaken: eliminated ? sorted[i].timeTaken : 0,
+            completed: eliminated,
+            round: eliminated ? sorted[i].round : tournament.currentRound + 1,
+          } as any);
+        }
+
+        for (const entry of activeEntries.filter(e => !e.completed)) {
+          await storage.updateTournamentEntry(entry.id, { eliminated: true } as any);
+        }
+
+        await storage.updateTournament(tournament.id, { currentRound: tournament.currentRound + 1 } as any);
+        res.json({ message: `Round ${tournament.currentRound} complete! ${keepCount} advance to round ${tournament.currentRound + 1}.`, round: tournament.currentRound + 1, eliminated: sorted.length - keepCount, advanced: keepCount, final: false });
+      }
+    } catch (error) {
+      res.status(500).json({ message: "Failed to advance round" });
     }
   });
 
@@ -3139,6 +3239,26 @@ export async function registerRoutes(
   });
 
   // === ELECTION ROUTES ===
+  async function autoResolveElection(type: "clan" | "team", entity: any, entityId: number) {
+    const election = entity.election as any;
+    if (!election?.active) return null;
+    const startedAt = new Date(election.startedAt).getTime();
+    const now = Date.now();
+    const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
+    if (now - startedAt < TWENTY_FOUR_HOURS) return null;
+
+    const winner = [...election.candidates].sort((a: any, b: any) => b.votes - a.votes)[0];
+    if (!winner) return null;
+    election.active = false;
+    election.winner = winner;
+    if (type === "clan") {
+      await storage.updateClan(entityId, { election, leaderId: winner.id, leaderName: winner.username } as any);
+    } else {
+      await storage.updateTeam(entityId, { election, leaderId: winner.id, leaderName: winner.username } as any);
+    }
+    return election;
+  }
+
   async function handleElectionStart(type: "clan" | "team", entityId: number, userId: number, res: any) {
     const entity = type === "clan" ? await storage.getClan(entityId) : await storage.getTeam(entityId);
     if (!entity) return res.status(404).json({ message: `${type} not found` });
@@ -3148,7 +3268,10 @@ export async function registerRoutes(
     if (type === "team" && user.teamId !== entityId) return res.status(403).json({ message: "You're not on this team" });
 
     const election = entity.election as any;
-    if (election?.active) return res.status(400).json({ message: "An election is already running" });
+    if (election?.active) {
+      const resolved = await autoResolveElection(type, entity, entityId);
+      if (!resolved) return res.status(400).json({ message: "An election is already running" });
+    }
 
     const members = type === "clan" ? await storage.getClanMembers(entityId) : await storage.getTeamMembers(entityId);
     if (members.length < 2) return res.status(400).json({ message: "Need at least 2 members for an election" });
@@ -3174,6 +3297,9 @@ export async function registerRoutes(
 
     const election = entity.election as any;
     if (!election?.active) return res.status(400).json({ message: "No active election" });
+
+    const autoResolved = await autoResolveElection(type, entity, entityId);
+    if (autoResolved) return res.json({ message: `Election auto-resolved! ${autoResolved.winner.username} won!`, election: autoResolved, resolved: true });
 
     if (election.votes[String(userId)]) return res.status(400).json({ message: "You already voted" });
 

@@ -8,7 +8,7 @@ import {
   Swords, TreePine, Diamond, Compass, Lock, Atom, Rocket,
   Circle, Dna, Rainbow, Gem, Undo2, Gift, RotateCcw, Timer,
   GraduationCap, Brain, Magnet, Snowflake, Orbit, Globe, Eye,
-  FlaskConical, Waves, Award, Medal
+  FlaskConical, Waves, Award, Medal, Skull, Moon
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -21,7 +21,7 @@ const ICON_MAP: Record<string, any> = {
   Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond, Star, Crown,
   TreePine, Palette, Zap, Shield, Coins, Trophy, Compass, Atom,
   Rocket, Circle, Dna, Rainbow, Timer, GraduationCap, Brain,
-  Magnet, Snowflake, Orbit, Globe, Eye, FlaskConical, Waves, Gift, Award, Medal,
+  Magnet, Snowflake, Orbit, Globe, Eye, FlaskConical, Waves, Gift, Award, Medal, Skull, Moon,
 };
 
 const RARITY_COLORS: Record<string, string> = {

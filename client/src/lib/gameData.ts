@@ -1100,13 +1100,13 @@ export const SHOP_AVATARS: { id: string; name: string; icon: string }[] = [
   { id: "avatar-galaxy", name: "Galaxy Explorer", icon: "Star" },
   { id: "avatar-comet", name: "Comet Rider", icon: "Orbit" },
   { id: "avatar-frost", name: "Frost Scientist", icon: "Snowflake" },
-  { id: "reward-plague-mask", name: "Plague Mask", icon: "Shield" },
+  { id: "reward-plague-mask", name: "Plague Mask", icon: "Skull" },
   { id: "reward-element-crown", name: "Element Crown", icon: "Crown" },
-  { id: "reward-nebula-crown", name: "Nebula Crown", icon: "Star" },
-  { id: "reward-all-bosses", name: "Boss Slayer", icon: "Swords" },
-  { id: "avatar-clan-champion", name: "Clan Champion", icon: "Shield" },
-  { id: "avatar-team-champion", name: "Team Champion", icon: "Star" },
-  { id: "avatar-supreme-champion", name: "Supreme Champion", icon: "Crown" },
+  { id: "reward-nebula-crown", name: "Nebula Crown", icon: "Moon" },
+  { id: "reward-all-bosses", name: "Boss Slayer", icon: "Trophy" },
+  { id: "avatar-clan-champion", name: "Clan Champion", icon: "Globe" },
+  { id: "avatar-team-champion", name: "Team Champion", icon: "Medal" },
+  { id: "avatar-supreme-champion", name: "Supreme Champion", icon: "Gem" },
 ];
 
 export function getXPForLevel(level: number): number {

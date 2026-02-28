@@ -6,7 +6,7 @@ import {
   Users, Star, Award, Crown, Loader2, Plus, LogOut, UserMinus,
   ArrowLeft, Coins, Copy, Check, Link2, Trophy, Zap, MessageCircle, Send, Pencil, Save,
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond,
-  Snowflake, Orbit, Shield, Vote,
+  Snowflake, Orbit, Shield, Vote, CheckCircle,
   type LucideIcon
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -75,6 +75,30 @@ interface TeamMember {
   coins: number;
   badges: string[];
   avatarId: string;
+}
+
+function ElectionCountdown({ endsAt }: { endsAt: number }) {
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const remaining = Math.max(0, endsAt - now);
+  const hours = Math.floor(remaining / (1000 * 60 * 60));
+  const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((remaining % (1000 * 60)) / 1000);
+
+  if (remaining <= 0) {
+    return <Badge variant="secondary" className="text-[10px] gap-1" data-testid="badge-election-ended"><CheckCircle className="w-3 h-3" /> Election ended - awaiting results</Badge>;
+  }
+
+  return (
+    <Badge variant="outline" className="text-[10px] gap-1 font-mono tabular-nums" data-testid="badge-election-countdown">
+      {hours.toString().padStart(2, "0")}:{minutes.toString().padStart(2, "0")}:{seconds.toString().padStart(2, "0")} left
+    </Badge>
+  );
 }
 
 export default function TeamsPage() {
@@ -395,6 +419,10 @@ export default function TeamsPage() {
             const hasActiveElection = election?.active === true;
             const hasWinner = election?.winner;
             const userVotedFor = election?.votes?.[(user as any)?.id?.toString()];
+            const totalVotes = election?.candidates ? election.candidates.reduce((sum: number, c: any) => sum + c.votes, 0) : 0;
+            const electionStartedAt = election?.startedAt ? new Date(election.startedAt).getTime() : 0;
+            const electionEndsAt = electionStartedAt + 24 * 60 * 60 * 1000;
+
             return (
               <Card className="mt-4 p-4 space-y-3">
                 <h3 className="text-sm font-bold flex items-center gap-2">
@@ -420,29 +448,51 @@ export default function TeamsPage() {
 
                 {hasActiveElection && !hasWinner && (
                   <div className="space-y-2">
-                    <p className="text-xs text-muted-foreground">Vote for who you want as the new team leader!</p>
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs text-muted-foreground">Vote for who you want as the new team leader!</p>
+                      <ElectionCountdown endsAt={electionEndsAt} />
+                    </div>
                     <div className="space-y-1.5">
                       {(election.candidates || []).map((candidate: { id: number; username: string; votes: number }) => {
                         const isVotedFor = userVotedFor === candidate.id;
+                        const votePercent = totalVotes > 0 ? Math.round((candidate.votes / totalVotes) * 100) : 0;
                         return (
                           <div key={candidate.id} className="flex items-center gap-2 bg-muted/30 rounded-lg p-2" data-testid={`election-candidate-${candidate.id}`}>
                             <div className="flex-1 min-w-0">
-                              <span className="text-xs font-bold">{candidate.username}</span>
+                              <div className="flex items-center gap-2 mb-1">
+                                <span className="text-xs font-bold">{candidate.username}</span>
+                                <Badge variant="secondary" className="text-[10px] gap-1">
+                                  <Vote className="w-3 h-3" /> {candidate.votes}
+                                </Badge>
+                              </div>
+                              <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
+                                <div
+                                  className="h-full bg-indigo-500 rounded-full transition-all duration-500"
+                                  style={{ width: `${votePercent}%` }}
+                                  data-testid={`vote-bar-${candidate.id}`}
+                                />
+                              </div>
+                              <p className="text-[10px] text-muted-foreground mt-0.5">{votePercent}% of votes</p>
                             </div>
-                            <Badge variant="secondary" className="text-[10px] gap-1">
-                              <Vote className="w-3 h-3" /> {candidate.votes}
-                            </Badge>
-                            <Button
-                              size="sm"
-                              variant={isVotedFor ? "default" : "outline"}
-                              className="text-xs gap-1"
-                              onClick={() => voteElectionMutation.mutate({ teamId: team.id, candidateId: candidate.id })}
-                              disabled={voteElectionMutation.isPending}
-                              data-testid={`button-vote-${candidate.id}`}
-                            >
-                              {voteElectionMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Vote className="w-3 h-3" />}
-                              {isVotedFor ? "Voted" : "Vote"}
-                            </Button>
+                            {!userVotedFor && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="text-xs gap-1"
+                                onClick={() => voteElectionMutation.mutate({ teamId: team.id, candidateId: candidate.id })}
+                                disabled={voteElectionMutation.isPending}
+                                data-testid={`button-vote-${candidate.id}`}
+                              >
+                                {voteElectionMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Vote className="w-3 h-3" />}
+                                Vote
+                              </Button>
+                            )}
+                            {isVotedFor && (
+                              <Badge variant="default" className="text-[10px] gap-0.5"><CheckCircle className="w-3 h-3" /> Voted</Badge>
+                            )}
+                            {userVotedFor && !isVotedFor && (
+                              <Badge variant="secondary" className="text-[10px]">--</Badge>
+                            )}
                           </div>
                         );
                       })}
@@ -451,12 +501,30 @@ export default function TeamsPage() {
                 )}
 
                 {hasWinner && (
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     <div className="bg-muted/30 rounded-lg p-3 text-center space-y-1">
                       <Crown className="w-6 h-6 mx-auto text-yellow-500" />
                       <p className="text-sm font-bold">{election.winner.username}</p>
                       <p className="text-xs text-muted-foreground">Won the election with {election.winner.votes} vote{election.winner.votes !== 1 ? "s" : ""}!</p>
                     </div>
+                    {election.candidates && election.candidates.length > 1 && (
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-bold text-muted-foreground">Final Results</p>
+                        {[...election.candidates].sort((a: any, b: any) => b.votes - a.votes).map((candidate: any) => {
+                          const finalTotalVotes = election.candidates.reduce((s: number, c: any) => s + c.votes, 0);
+                          const pct = finalTotalVotes > 0 ? Math.round((candidate.votes / finalTotalVotes) * 100) : 0;
+                          return (
+                            <div key={candidate.id} className="flex items-center gap-2 text-xs">
+                              <span className="font-bold w-24 truncate">{candidate.username}</span>
+                              <div className="flex-1 bg-muted rounded-full h-1.5 overflow-hidden">
+                                <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${pct}%` }} />
+                              </div>
+                              <span className="text-muted-foreground w-10 text-right">{pct}%</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                     <Button
                       size="sm"
                       variant="outline"

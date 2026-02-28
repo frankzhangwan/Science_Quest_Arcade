@@ -243,23 +243,31 @@ export default function TournamentsPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
-          <Card className="p-4 text-center">
-            <Zap className="w-5 h-5 mx-auto text-purple-500 mb-1" />
-            <p className="text-lg font-black">{tournament.xpReward}</p>
-            <p className="text-[10px] text-muted-foreground">XP (1st)</p>
-          </Card>
-          <Card className="p-4 text-center">
-            <Coins className="w-5 h-5 mx-auto text-yellow-500 mb-1" />
-            <p className="text-lg font-black">{tournament.coinReward}</p>
-            <p className="text-[10px] text-muted-foreground">Coins (1st)</p>
-          </Card>
-          <Card className="p-4 text-center">
-            <Gem className="w-5 h-5 mx-auto text-cyan-500 mb-1" />
-            <p className="text-lg font-black">{tournament.gemReward || 5}</p>
-            <p className="text-[10px] text-muted-foreground">Gems (1st)</p>
-          </Card>
-        </div>
+        <Card className="p-4">
+          <h3 className="font-bold text-sm flex items-center gap-2 mb-3">
+            <Trophy className="w-4 h-4 text-yellow-500" /> Placement Rewards
+          </h3>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { place: "1st", icon: Crown, color: "text-yellow-500", bg: "bg-yellow-500/10 border-yellow-500/20", xp: tournament.xpReward, coins: tournament.coinReward, gems: tournament.gemReward || 5 },
+              { place: "2nd", icon: Medal, color: "text-gray-400", bg: "bg-gray-500/10 border-gray-500/20", xp: Math.floor(tournament.xpReward * 0.6), coins: Math.floor(tournament.coinReward * 0.6), gems: Math.floor((tournament.gemReward || 5) * 0.5) },
+              { place: "3rd", icon: Star, color: "text-amber-700 dark:text-amber-500", bg: "bg-amber-500/10 border-amber-500/20", xp: Math.floor(tournament.xpReward * 0.3), coins: Math.floor(tournament.coinReward * 0.3), gems: Math.floor((tournament.gemReward || 5) * 0.25) },
+            ].map(p => {
+              const PlaceIcon = p.icon;
+              return (
+                <div key={p.place} className={`rounded-lg border p-3 text-center ${p.bg}`}>
+                  <PlaceIcon className={`w-5 h-5 mx-auto mb-1 ${p.color}`} />
+                  <p className="text-xs font-black">{p.place}</p>
+                  <div className="mt-1.5 space-y-0.5 text-[10px] text-muted-foreground">
+                    <p className="flex items-center justify-center gap-0.5"><Zap className="w-2.5 h-2.5 text-purple-500" /> {p.xp} XP</p>
+                    <p className="flex items-center justify-center gap-0.5"><Coins className="w-2.5 h-2.5 text-yellow-500" /> {p.coins}</p>
+                    <p className="flex items-center justify-center gap-0.5"><Gem className="w-2.5 h-2.5 text-cyan-500" /> {p.gems}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
 
         {!isIndividual && !userTeamId && (
           <Card className="p-4 bg-amber-500/5 border-amber-500/20">
@@ -315,21 +323,93 @@ export default function TournamentsPage() {
             <h3 className="font-bold flex items-center gap-2 mb-3">
               <Target className="w-4 h-4 text-red-500" /> Elimination Bracket
             </h3>
-            <p className="text-sm text-muted-foreground mb-2">
-              Round {tournament.currentRound} of {tournament.maxRounds}. Bottom half gets eliminated each round!
+            <div className="flex items-center gap-2 mb-3">
+              {Array.from({ length: tournament.maxRounds }).map((_, ri) => (
+                <div key={ri} className="flex items-center gap-1">
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black ${
+                    ri + 1 < tournament.currentRound ? "bg-green-500 text-white" :
+                    ri + 1 === tournament.currentRound ? "bg-red-500 text-white ring-2 ring-red-500/30" :
+                    "bg-muted text-muted-foreground"
+                  }`}>
+                    {ri + 1}
+                  </div>
+                  {ri < tournament.maxRounds - 1 && (
+                    <div className={`w-6 h-0.5 ${ri + 1 < tournament.currentRound ? "bg-green-500" : "bg-muted"}`} />
+                  )}
+                </div>
+              ))}
+              <span className="text-[10px] font-bold text-muted-foreground ml-1">
+                Round {tournament.currentRound}/{tournament.maxRounds}
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground mb-2">
+              Bottom half eliminated each round. Top scorers advance!
             </p>
             <div className="space-y-1">
               {sortedEntries.map((entry, i) => {
                 const isEliminated = entry.eliminated;
+                const isMe = entry.userId === userId || entry.teamId === userTeamId;
                 return (
-                  <div key={entry.id} className={`flex items-center gap-2 p-2 rounded-lg text-xs ${isEliminated ? "opacity-40 line-through" : (entry.userId === userId || entry.teamId === userTeamId) ? "bg-primary/5 ring-1 ring-primary/20" : "bg-muted/30"}`}>
-                    <span className="font-bold w-5 text-center">{i + 1}</span>
-                    <span className="flex-1 font-medium truncate">{entry.teamName}</span>
-                    <span className="font-bold text-purple-500">{entry.score}</span>
-                    {isEliminated && <Badge variant="outline" className="text-[8px] px-1 py-0 text-red-500 border-red-500/30">OUT</Badge>}
+                  <div key={entry.id} className={`flex items-center gap-2 p-2 rounded-lg text-xs transition-all ${
+                    isEliminated ? "opacity-40" :
+                    isMe ? "bg-primary/5 ring-1 ring-primary/20" : "bg-muted/30"
+                  }`}>
+                    <span className={`font-bold w-5 text-center ${isEliminated ? "line-through" : ""}`}>{i + 1}</span>
+                    <span className={`flex-1 font-medium truncate ${isEliminated ? "line-through" : ""}`}>{entry.teamName}</span>
+                    {!isEliminated && entry.completed && <Badge variant="outline" className="text-[8px] px-1 py-0 text-green-500 border-green-500/30">R{entry.round}</Badge>}
+                    <span className={`font-bold ${isEliminated ? "text-muted-foreground" : "text-purple-500"}`}>{entry.score}</span>
+                    {isEliminated && <Badge variant="destructive" className="text-[8px] px-1.5 py-0" data-testid={`badge-eliminated-${entry.id}`}>OUT</Badge>}
+                    {!isEliminated && i === 0 && entry.completed && <Crown className="w-3 h-3 text-yellow-500" />}
                   </div>
                 );
               })}
+            </div>
+          </Card>
+        )}
+
+        {tournament.format === "round-robin" && entries.length > 0 && (
+          <Card className="p-4">
+            <h3 className="font-bold flex items-center gap-2 mb-3">
+              <Layers className="w-4 h-4 text-purple-500" /> Round Robin Standings
+            </h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left py-2 px-1 font-bold">#</th>
+                    <th className="text-left py-2 px-2 font-bold">Player</th>
+                    <th className="text-center py-2 px-1 font-bold">Score</th>
+                    <th className="text-center py-2 px-1 font-bold">Time</th>
+                    <th className="text-center py-2 px-1 font-bold">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedEntries.map((entry, i) => {
+                    const isMe = entry.userId === userId || entry.teamId === userTeamId;
+                    return (
+                      <tr key={entry.id} className={`border-b border-border/50 ${isMe ? "bg-primary/5" : ""}`}>
+                        <td className="py-2 px-1">
+                          <span className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-black ${
+                            i === 0 ? "bg-yellow-500 text-white" : i === 1 ? "bg-gray-400 text-white" : i === 2 ? "bg-amber-700 text-white" : "bg-muted text-muted-foreground"
+                          }`}>{i + 1}</span>
+                        </td>
+                        <td className="py-2 px-2 font-medium truncate max-w-[120px]">
+                          {entry.teamName}
+                          {isMe && <Badge variant="outline" className="text-[8px] px-1 py-0 ml-1">You</Badge>}
+                        </td>
+                        <td className="text-center py-2 px-1 font-bold text-purple-500">{entry.score}</td>
+                        <td className="text-center py-2 px-1 text-muted-foreground">{entry.timeTaken}s</td>
+                        <td className="text-center py-2 px-1">
+                          {entry.completed
+                            ? <Badge className="bg-green-500/10 text-green-600 dark:text-green-400 border-0 text-[8px] px-1 py-0">Done</Badge>
+                            : <Badge className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-0 text-[8px] px-1 py-0">Playing</Badge>
+                          }
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           </Card>
         )}

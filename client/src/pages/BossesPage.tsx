@@ -1061,10 +1061,22 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
                   {form.mutationLevel >= 2 && (
                     <div className="flex items-center gap-2 mb-4 text-xs">
                       <Gem className="w-4 h-4 text-cyan-300" />
-                      <span className="font-bold text-cyan-200">Defeat {form.name} (Omega) to earn 5 Gems + Omega Slayer Title!</span>
+                      <span className="font-bold text-cyan-200">Defeat {form.name} to earn 5 Gems + Omega Slayer Title!</span>
                     </div>
                   )}
-                  {form.mutationLevel < 2 && <div className="mb-3" />}
+                  {form.mutationLevel === 0 && boss.mutations.length >= 2 && (
+                    <div className="flex items-center gap-2 mb-4 text-xs">
+                      <Sparkles className="w-4 h-4 text-purple-300/70" />
+                      <span className="font-semibold text-white/50">Defeat all mutations to unlock the Omega form for 5 Gems + rewards!</span>
+                    </div>
+                  )}
+                  {form.mutationLevel === 1 && (
+                    <div className="flex items-center gap-2 mb-4 text-xs">
+                      <Sparkles className="w-4 h-4 text-purple-300/70" />
+                      <span className="font-semibold text-white/50">One more mutation to reach the Omega form - 5 Gems await!</span>
+                    </div>
+                  )}
+                  {form.mutationLevel < 2 && boss.mutations.length < 2 && <div className="mb-3" />}
 
                   {defeatCount > 0 && defeatCount <= maxMutations && (
                     <div className="flex items-center gap-1.5 mb-3 text-[10px] text-white/60 font-semibold">

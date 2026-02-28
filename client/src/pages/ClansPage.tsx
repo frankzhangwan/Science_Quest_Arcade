@@ -17,7 +17,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { ALL_QUESTIONS, type Question } from "@/lib/questionBank";
 
 interface JoinTestQuestion {
   question: string;
@@ -147,6 +148,30 @@ const CLAN_ICON_EMOJIS: Record<string, string> = {
   Shield: "🛡️", Sword: "⚔️", Crown: "👑", Star: "⭐", Fire: "🔥",
   Lightning: "⚡", Dragon: "🐉", Skull: "💀", Diamond: "💎", Rocket: "🚀",
 };
+
+function ElectionCountdown({ endsAt }: { endsAt: number }) {
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const remaining = Math.max(0, endsAt - now);
+  const hours = Math.floor(remaining / (1000 * 60 * 60));
+  const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((remaining % (1000 * 60)) / 1000);
+
+  if (remaining <= 0) {
+    return <Badge variant="secondary" className="text-[10px] gap-1" data-testid="badge-election-ended"><CheckCircle className="w-3 h-3" /> Election ended - awaiting results</Badge>;
+  }
+
+  return (
+    <Badge variant="outline" className="text-[10px] gap-1 font-mono tabular-nums" data-testid="badge-election-countdown">
+      {hours.toString().padStart(2, "0")}:{minutes.toString().padStart(2, "0")}:{seconds.toString().padStart(2, "0")} left
+    </Badge>
+  );
+}
 
 export default function ClansPage() {
   const { user } = useAuth();
@@ -723,68 +748,228 @@ export default function ClansPage() {
           </Card>
         )}
 
-        {isMember && (
-          <Card className="p-4 mb-6 border-border">
-            <h2 className="text-lg font-black mb-3 flex items-center gap-2">
-              <Vote className="w-5 h-5 text-indigo-500" /> Leadership Election
-            </h2>
-            {clan.election && clan.election.active ? (
-              <div>
-                <p className="text-sm text-muted-foreground mb-3">
-                  An election is in progress! Vote for your preferred candidate.
-                </p>
-                <div className="space-y-2 mb-3">
-                  {(clan.election.candidates || []).map((candidate) => {
-                    const hasVoted = clan.election?.votes ? String(user?.id) in (clan.election.votes as Record<string, number>) : false;
-                    return (
-                      <div key={candidate.id} className="flex items-center gap-3 p-3 bg-muted/30 rounded-lg" data-testid={`election-candidate-${candidate.id}`}>
-                        <div className="flex-1">
-                          <p className="font-bold text-sm">{candidate.username}</p>
-                          <p className="text-xs text-muted-foreground">{candidate.votes} vote{candidate.votes !== 1 ? "s" : ""}</p>
+        {isMember && (() => {
+          const election = clan.election;
+          const hasActiveElection = election?.active === true;
+          const hasWinner = election?.winner;
+          const userVotedFor = election?.votes ? (election.votes as Record<string, number>)[String(user?.id)] : undefined;
+          const totalVotes = election?.candidates ? election.candidates.reduce((sum, c) => sum + c.votes, 0) : 0;
+          const electionStartedAt = election?.startedAt ? new Date(election.startedAt).getTime() : 0;
+          const electionEndsAt = electionStartedAt + 24 * 60 * 60 * 1000;
+
+          return (
+            <Card className="p-4 mb-6 border-border">
+              <h2 className="text-lg font-black mb-3 flex items-center gap-2">
+                <Vote className="w-5 h-5 text-indigo-500" /> Leadership Election
+              </h2>
+
+              {!hasActiveElection && !hasWinner && (
+                <div>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    No election is currently active. Any member can call an election to let everyone vote on new leadership.
+                  </p>
+                  <Button
+                    onClick={() => startElectionMutation.mutate(clan.id)}
+                    disabled={startElectionMutation.isPending}
+                    className="gap-2 font-bold"
+                    data-testid="button-call-election"
+                  >
+                    {startElectionMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Vote className="w-4 h-4" />}
+                    Call Election
+                  </Button>
+                </div>
+              )}
+
+              {hasActiveElection && !hasWinner && (
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <p className="text-sm text-muted-foreground">
+                      An election is in progress! Vote for your preferred candidate.
+                    </p>
+                    <ElectionCountdown endsAt={electionEndsAt} />
+                  </div>
+                  <div className="space-y-2 mb-3">
+                    {(election!.candidates || []).map((candidate) => {
+                      const votePercent = totalVotes > 0 ? Math.round((candidate.votes / totalVotes) * 100) : 0;
+                      const isVotedFor = userVotedFor === candidate.id;
+                      return (
+                        <div key={candidate.id} className="flex items-center gap-3 p-3 bg-muted/30 rounded-lg" data-testid={`election-candidate-${candidate.id}`}>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <p className="font-bold text-sm">{candidate.username}</p>
+                              <Badge variant="secondary" className="text-[10px] gap-1">
+                                <Vote className="w-3 h-3" /> {candidate.votes}
+                              </Badge>
+                            </div>
+                            <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
+                              <div
+                                className="h-full bg-indigo-500 rounded-full transition-all duration-500"
+                                style={{ width: `${votePercent}%` }}
+                                data-testid={`vote-bar-${candidate.id}`}
+                              />
+                            </div>
+                            <p className="text-[10px] text-muted-foreground mt-0.5">{votePercent}% of votes</p>
+                          </div>
+                          {!userVotedFor && (
+                            <Button
+                              size="sm"
+                              onClick={() => voteElectionMutation.mutate({ clanId: clan.id, candidateId: candidate.id })}
+                              disabled={voteElectionMutation.isPending}
+                              className="gap-1 font-bold"
+                              data-testid={`button-vote-${candidate.id}`}
+                            >
+                              {voteElectionMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Vote className="w-3 h-3" />}
+                              Vote
+                            </Button>
+                          )}
+                          {isVotedFor && (
+                            <Badge variant="default" className="text-[10px] gap-0.5"><CheckCircle className="w-3 h-3" /> Voted</Badge>
+                          )}
+                          {userVotedFor && !isVotedFor && (
+                            <Badge variant="secondary" className="text-[10px]">--</Badge>
+                          )}
                         </div>
-                        {!hasVoted && (
-                          <Button
-                            size="sm"
-                            onClick={() => voteElectionMutation.mutate({ clanId: clan.id, candidateId: candidate.id })}
-                            disabled={voteElectionMutation.isPending}
-                            className="gap-1 font-bold"
-                            data-testid={`button-vote-${candidate.id}`}
-                          >
-                            <Vote className="w-3 h-3" /> Vote
-                          </Button>
+                      );
+                    })}
+                  </div>
+                  {(election!.candidates || []).length === 0 && (
+                    <p className="text-sm text-muted-foreground italic">No candidates registered yet.</p>
+                  )}
+                </div>
+              )}
+
+              {hasWinner && (
+                <div className="space-y-3">
+                  <div className="bg-muted/30 rounded-lg p-4 text-center space-y-1">
+                    <Crown className="w-7 h-7 mx-auto text-yellow-500" />
+                    <p className="text-base font-black">{election!.winner!.username}</p>
+                    <p className="text-xs text-muted-foreground">Won the election with {election!.winner!.votes} vote{election!.winner!.votes !== 1 ? "s" : ""}!</p>
+                  </div>
+                  {election!.candidates && election!.candidates.length > 1 && (
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-bold text-muted-foreground">Final Results</p>
+                      {[...election!.candidates].sort((a, b) => b.votes - a.votes).map((candidate) => {
+                        const finalTotalVotes = election!.candidates.reduce((s, c) => s + c.votes, 0);
+                        const pct = finalTotalVotes > 0 ? Math.round((candidate.votes / finalTotalVotes) * 100) : 0;
+                        return (
+                          <div key={candidate.id} className="flex items-center gap-2 text-xs">
+                            <span className="font-bold w-24 truncate">{candidate.username}</span>
+                            <div className="flex-1 bg-muted rounded-full h-1.5 overflow-hidden">
+                              <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${pct}%` }} />
+                            </div>
+                            <span className="text-muted-foreground w-10 text-right">{pct}%</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-1 w-full"
+                    onClick={() => startElectionMutation.mutate(clan.id)}
+                    disabled={startElectionMutation.isPending}
+                    data-testid="button-new-election"
+                  >
+                    {startElectionMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Vote className="w-3.5 h-3.5" />}
+                    Call New Election
+                  </Button>
+                </div>
+              )}
+            </Card>
+          );
+        })()}
+
+        {isMember && battleQuiz && (
+          <Card className="p-5 mb-6 border-2 border-amber-500/30 bg-gradient-to-br from-amber-500/5 to-red-500/5">
+            <div className="text-center mb-4">
+              <Swords className="w-8 h-8 text-red-500 mx-auto mb-1" />
+              <h3 className="text-lg font-black" data-testid="text-battle-quiz-title">Clan Battle Round</h3>
+              <p className="text-xs text-muted-foreground">Answer 5 science questions. Each correct answer = 200 points!</p>
+            </div>
+
+            {!battleQuiz.finished ? (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <Badge variant="secondary" className="text-xs">Question {battleQuiz.currentQ + 1} / 5</Badge>
+                  <Badge variant="secondary" className="text-xs"><Star className="w-3 h-3 mr-0.5" /> {battleQuiz.score} pts</Badge>
+                </div>
+                <div className="w-full bg-muted rounded-full h-1.5 mb-2">
+                  <div className="bg-amber-500 h-1.5 rounded-full transition-all" style={{ width: `${((battleQuiz.currentQ) / 5) * 100}%` }} />
+                </div>
+                <div className="bg-muted/40 rounded-xl p-4">
+                  <p className="font-bold text-sm mb-4" data-testid="text-battle-question">{battleQuiz.questions[battleQuiz.currentQ]?.question || "Loading..."}</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {(battleQuiz.questions[battleQuiz.currentQ]?.options || []).map((opt, oi) => (
+                      <Button
+                        key={oi}
+                        variant="outline"
+                        onClick={() => {
+                          const q = battleQuiz.questions[battleQuiz.currentQ];
+                          if (!q) return;
+                          const correct = oi === q.correct;
+                          const newScore = battleQuiz.score + (correct ? 200 : 0);
+                          const newAnswers = [...battleQuiz.answers, oi];
+                          const nextQ = battleQuiz.currentQ + 1;
+                          const totalQs = battleQuiz.questions.length;
+
+                          if (nextQ >= totalQs) {
+                            setBattleQuiz({ ...battleQuiz, currentQ: nextQ, answers: newAnswers, score: newScore, finished: true });
+                            submitBattleScoreMutation.mutate({
+                              battleId: battleQuiz.battleId,
+                              roundIndex: battleQuiz.roundIndex,
+                              score: newScore,
+                            });
+                          } else {
+                            setBattleQuiz({ ...battleQuiz, currentQ: nextQ, answers: newAnswers, score: newScore });
+                          }
+                        }}
+                        className="p-3 h-auto text-sm font-semibold text-left justify-start"
+                        data-testid={`button-battle-answer-${oi}`}
+                      >
+                        {opt}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center space-y-3">
+                <div className="w-16 h-16 rounded-full bg-amber-500/10 flex items-center justify-center mx-auto">
+                  <Award className="w-8 h-8 text-amber-500" />
+                </div>
+                <p className="text-2xl font-black" data-testid="text-battle-final-score">{battleQuiz.score} / {battleQuiz.questions.length * 200}</p>
+                <p className="text-sm text-muted-foreground">
+                  You got {battleQuiz.score / 200} out of {battleQuiz.questions.length} correct!
+                </p>
+                <div className="space-y-1 text-xs text-left bg-muted/30 rounded-lg p-3">
+                  {battleQuiz.questions.map((q, qi) => {
+                    const wasCorrect = battleQuiz.answers[qi] === q.correct;
+                    return (
+                      <div key={qi} className="flex items-start gap-2">
+                        {wasCorrect ? (
+                          <CheckCircle className="w-3.5 h-3.5 text-green-500 mt-0.5 shrink-0" />
+                        ) : (
+                          <X className="w-3.5 h-3.5 text-red-500 mt-0.5 shrink-0" />
                         )}
-                        {hasVoted && (
-                          <Badge variant="secondary" className="text-[10px]">Voted</Badge>
-                        )}
+                        <span className={wasCorrect ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}>
+                          {q.question} — {q.options[q.correct]}
+                        </span>
                       </div>
                     );
                   })}
                 </div>
-                {(clan.election.candidates || []).length === 0 && (
-                  <p className="text-sm text-muted-foreground italic">No candidates registered yet.</p>
-                )}
-              </div>
-            ) : (
-              <div>
-                <p className="text-sm text-muted-foreground mb-3">
-                  No election is currently active. Any member can call an election to let everyone vote on new leadership.
-                </p>
-                <Button
-                  onClick={() => startElectionMutation.mutate(clan.id)}
-                  disabled={startElectionMutation.isPending}
-                  className="gap-2 font-bold"
-                  data-testid="button-call-election"
-                >
-                  <Vote className="w-4 h-4" /> Call Election
+                <Button onClick={() => setBattleQuiz(null)} className="gap-2 font-bold" data-testid="button-battle-quiz-done">
+                  <ArrowLeft className="w-4 h-4" /> Back to Battle
                 </Button>
               </div>
             )}
           </Card>
         )}
 
-        {isMember && (
+        {isMember && !battleQuiz && (
           <Card className="p-4 mb-6 border-border">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-lg font-black flex items-center gap-2">
                 <Swords className="w-5 h-5 text-red-500" /> Clan Battles
               </h2>
@@ -831,7 +1016,7 @@ export default function ClansPage() {
             )}
 
             {clanBattles.length > 0 ? (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {clanBattles.slice(0, 10).map(battle => {
                   const isChallenger = battle.challengerClanId === clan.id;
                   const opponentName = isChallenger ? battle.defenderClanName : battle.challengerClanName;
@@ -842,11 +1027,13 @@ export default function ClansPage() {
                   const isPending = battle.status === "pending";
                   const isActive = battle.status === "active";
                   const needsAccept = isPending && !isChallenger;
+                  const roundsCompleted = battle.matchups.filter(m => m.completed).length;
+                  const totalRounds = battle.matchups.length;
 
                   return (
                     <div
                       key={battle.id}
-                      className={`p-3 rounded-lg border cursor-pointer transition-colors hover:border-red-500/30 ${
+                      className={`rounded-lg border overflow-visible cursor-pointer transition-colors hover:border-red-500/30 ${
                         won ? "bg-green-500/5 border-green-500/20" :
                         lost ? "bg-red-500/5 border-red-500/20" :
                         isActive ? "bg-amber-500/5 border-amber-500/20" :
@@ -855,9 +1042,9 @@ export default function ClansPage() {
                       onClick={() => setViewingBattle(viewingBattle === battle.id ? null : battle.id)}
                       data-testid={`battle-card-${battle.id}`}
                     >
-                      <div className="flex items-center gap-2">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
+                      <div className="p-3 flex items-center gap-2">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <p className="text-sm font-bold">vs {opponentName}</p>
                             {isPending && <Badge className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-0 text-[9px]">Pending</Badge>}
                             {isActive && <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-0 text-[9px]">Active</Badge>}
@@ -866,7 +1053,14 @@ export default function ClansPage() {
                             {battle.status === "declined" && <Badge className="bg-gray-500/10 text-gray-500 border-0 text-[9px]">Declined</Badge>}
                           </div>
                           {(isActive || battle.status === "completed") && (
-                            <p className="text-xs text-muted-foreground">{myScore} - {theirScore}</p>
+                            <div className="flex items-center gap-3 mt-1">
+                              <p className="text-sm font-black">
+                                <span className={myScore > theirScore ? "text-green-600 dark:text-green-400" : ""}>{myScore}</span>
+                                <span className="text-muted-foreground mx-1">-</span>
+                                <span className={theirScore > myScore ? "text-red-600 dark:text-red-400" : ""}>{theirScore}</span>
+                              </p>
+                              <span className="text-[10px] text-muted-foreground">{roundsCompleted}/{totalRounds} rounds done</span>
+                            </div>
                           )}
                         </div>
                         {needsAccept && (
@@ -892,56 +1086,109 @@ export default function ClansPage() {
                             </Button>
                           </div>
                         )}
-                        {isActive && <Badge variant="secondary" className="text-[10px]"><Gem className="w-3 h-3 mr-0.5 text-purple-500" /> {battle.gemReward}</Badge>}
+                        {(isActive || battle.status === "completed") && (
+                          <div className="flex items-center gap-1.5">
+                            <Badge variant="secondary" className="text-[10px] gap-0.5"><Gem className="w-3 h-3 text-purple-500" /> {battle.gemReward}</Badge>
+                            <Badge variant="secondary" className="text-[10px] gap-0.5"><Star className="w-3 h-3 text-amber-500" /> {battle.xpReward}</Badge>
+                          </div>
+                        )}
                       </div>
 
                       {viewingBattle === battle.id && (isActive || battle.status === "completed") && (
-                        <div className="mt-3 space-y-2 border-t border-border pt-3" onClick={e => e.stopPropagation()}>
-                          <p className="text-xs font-bold text-muted-foreground">Matchups ({battle.matchups.length} rounds)</p>
-                          {battle.matchups.map((m, mi) => {
-                            const isMyRound = m.challengerUserId === user?.id || m.defenderUserId === user?.id;
-                            const iAmChallenger = m.challengerUserId === user?.id;
-                            const myRoundScore = iAmChallenger ? m.challengerScore : m.defenderScore;
-                            const canSubmit = isActive && isMyRound && !m.completed && myRoundScore === 0;
-
-                            return (
-                              <div key={mi} className={`p-2.5 rounded-lg text-xs ${isMyRound ? "bg-purple-500/10 border border-purple-500/20" : "bg-muted/30"}`}>
-                                <div className="flex items-center gap-2">
-                                  <span className="text-[10px] font-bold text-muted-foreground w-5">R{m.round}</span>
-                                  <div className="flex-1 flex items-center gap-1">
-                                    <span className={`font-bold ${m.completed && m.challengerScore > m.defenderScore ? "text-green-600 dark:text-green-400" : ""}`}>
-                                      {m.challengerUsername}
-                                    </span>
-                                    <span className="text-muted-foreground">
-                                      {m.challengerScore} - {m.defenderScore}
-                                    </span>
-                                    <span className={`font-bold ${m.completed && m.defenderScore > m.challengerScore ? "text-green-600 dark:text-green-400" : ""}`}>
-                                      {m.defenderUsername}
-                                    </span>
-                                  </div>
-                                  {m.completed && <CheckCircle className="w-3.5 h-3.5 text-green-500" />}
-                                  {canSubmit && (
-                                    <Button
-                                      size="sm"
-                                      className="h-6 text-[10px] gap-1 font-bold"
-                                      onClick={() => {
-                                        const score = Math.floor(Math.random() * 800) + 200;
-                                        submitBattleScoreMutation.mutate({ battleId: battle.id, roundIndex: mi, score });
-                                      }}
-                                      disabled={submitBattleScoreMutation.isPending}
-                                      data-testid={`button-battle-play-${battle.id}-${mi}`}
-                                    >
-                                      <Play className="w-2.5 h-2.5" /> Play
-                                    </Button>
-                                  )}
-                                </div>
+                        <div className="px-3 pb-3 space-y-2 border-t border-border pt-3" onClick={e => e.stopPropagation()}>
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <p className="text-xs font-bold text-muted-foreground">Matchups ({totalRounds} rounds)</p>
+                            {isActive && (
+                              <div className="w-24 bg-muted rounded-full h-1.5">
+                                <div className="bg-amber-500 h-1.5 rounded-full transition-all" style={{ width: `${(roundsCompleted / totalRounds) * 100}%` }} />
                               </div>
-                            );
-                          })}
-                          {battle.status === "completed" && battle.winnerName && (
-                            <div className="text-center py-2">
-                              <p className="text-xs font-bold text-green-600 dark:text-green-400">Winner: {battle.winnerName}</p>
-                              <p className="text-[10px] text-muted-foreground">+{battle.gemReward} Gems, +{battle.xpReward} XP to all members</p>
+                            )}
+                          </div>
+
+                          <div className="bg-muted/20 rounded-lg overflow-visible">
+                            <div className="grid grid-cols-[auto_1fr_auto_1fr_auto] gap-x-2 gap-y-0 text-[10px] font-bold text-muted-foreground px-3 py-1.5 border-b border-border">
+                              <span></span>
+                              <span>{isChallenger ? clan.name : opponentName}</span>
+                              <span className="text-center">Score</span>
+                              <span className="text-right">{isChallenger ? opponentName : clan.name}</span>
+                              <span></span>
+                            </div>
+
+                            {battle.matchups.map((m, mi) => {
+                              const isMyRound = m.challengerUserId === user?.id || m.defenderUserId === user?.id;
+                              const iAmChallenger = m.challengerUserId === user?.id;
+                              const myRoundScore = iAmChallenger ? m.challengerScore : m.defenderScore;
+                              const canSubmit = isActive && isMyRound && !m.completed && myRoundScore === 0;
+                              const challengerWon = m.completed && m.challengerScore > m.defenderScore;
+                              const defenderWon = m.completed && m.defenderScore > m.challengerScore;
+                              const tied = m.completed && m.challengerScore === m.defenderScore;
+
+                              return (
+                                <div key={mi} className={`grid grid-cols-[auto_1fr_auto_1fr_auto] gap-x-2 items-center px-3 py-2 text-xs ${
+                                  isMyRound ? "bg-purple-500/8" : ""
+                                } ${mi < battle.matchups.length - 1 ? "border-b border-border/50" : ""}`}>
+                                  <span className="text-[10px] font-bold text-muted-foreground w-6">R{m.round}</span>
+                                  <span className={`font-semibold truncate ${challengerWon ? "text-green-600 dark:text-green-400" : defenderWon ? "text-red-600 dark:text-red-400" : ""}`}>
+                                    {m.challengerUsername}
+                                    {isMyRound && m.challengerUserId === user?.id && <span className="text-[9px] text-purple-500 ml-1">(you)</span>}
+                                  </span>
+                                  <span className={`text-center font-black text-sm min-w-[60px] ${m.completed ? "" : "text-muted-foreground"}`}>
+                                    {m.challengerScore} - {m.defenderScore}
+                                  </span>
+                                  <span className={`font-semibold truncate text-right ${defenderWon ? "text-green-600 dark:text-green-400" : challengerWon ? "text-red-600 dark:text-red-400" : ""}`}>
+                                    {m.defenderUsername}
+                                    {isMyRound && m.defenderUserId === user?.id && <span className="text-[9px] text-purple-500 ml-1">(you)</span>}
+                                  </span>
+                                  <div className="w-8 flex justify-end">
+                                    {m.completed ? (
+                                      <CheckCircle className="w-4 h-4 text-green-500" />
+                                    ) : canSubmit ? (
+                                      <Button
+                                        size="sm"
+                                        className="text-[10px] gap-0.5 font-bold"
+                                        onClick={() => startBattleQuiz(battle.id, mi)}
+                                        disabled={submitBattleScoreMutation.isPending}
+                                        data-testid={`button-battle-play-${battle.id}-${mi}`}
+                                      >
+                                        <Play className="w-3 h-3" /> Play
+                                      </Button>
+                                    ) : !m.completed ? (
+                                      <span className="text-[9px] text-muted-foreground italic">waiting</span>
+                                    ) : null}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {isActive && (
+                            <Card className="p-3 bg-gradient-to-r from-amber-500/5 to-purple-500/5 border-amber-500/20">
+                              <p className="text-[10px] font-bold text-muted-foreground mb-1.5 flex items-center gap-1"><Award className="w-3 h-3" /> Rewards for winning clan</p>
+                              <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-1 text-xs font-bold">
+                                  <Gem className="w-3.5 h-3.5 text-purple-500" /> {battle.gemReward} Gems
+                                </div>
+                                <div className="flex items-center gap-1 text-xs font-bold">
+                                  <Star className="w-3.5 h-3.5 text-amber-500" /> {battle.xpReward} XP
+                                </div>
+                                <span className="text-[10px] text-muted-foreground">per member</span>
+                              </div>
+                            </Card>
+                          )}
+
+                          {battle.status === "completed" && (
+                            <div className={`text-center py-3 rounded-lg ${won ? "bg-green-500/10" : lost ? "bg-red-500/10" : "bg-muted/30"}`}>
+                              {battle.winnerName ? (
+                                <>
+                                  <p className="text-sm font-black flex items-center justify-center gap-1.5">
+                                    <Crown className={`w-4 h-4 ${won ? "text-amber-500" : "text-muted-foreground"}`} />
+                                    <span className={won ? "text-green-600 dark:text-green-400" : lost ? "text-red-600 dark:text-red-400" : ""}>{battle.winnerName}</span> wins!
+                                  </p>
+                                  <p className="text-[10px] text-muted-foreground mt-0.5">+{battle.gemReward} Gems, +{battle.xpReward} XP awarded to all members</p>
+                                </>
+                              ) : (
+                                <p className="text-sm font-bold text-muted-foreground">Draw - no winner</p>
+                              )}
                             </div>
                           )}
                         </div>
