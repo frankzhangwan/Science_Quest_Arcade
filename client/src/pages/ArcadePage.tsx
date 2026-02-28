@@ -41,7 +41,7 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
   const [challengeInfo, setChallengeInfo] = useState<{ title: string; target: number; xp: number } | null>(null);
 
   useEffect(() => {
-    const params = new URLSearchParams(location.split("?")[1] || "");
+    const params = new URLSearchParams(window.location.search);
     const gameId = params.get("game");
     const autoplay = params.get("autoplay");
     const challengeTitle = params.get("challenge");
@@ -53,7 +53,7 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
         if (autoplay === "1") {
           setPlayingGame(game);
           if (challengeTitle) {
-            setChallengeInfo({ title: decodeURIComponent(challengeTitle), target: Number(target) || 100, xp: Number(xp) || 50 });
+            setChallengeInfo({ title: challengeTitle, target: Number(target) || 100, xp: Number(xp) || 50 });
           }
         } else {
           setSelectedGame(game);
