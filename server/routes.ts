@@ -135,9 +135,15 @@ export async function registerRoutes(
           { id: "reward-volcano-badge", name: "Volcanic Badge Style", description: "Fiery volcanic badge frames earned from Volcano Lab mastery", category: "badge_style", price: 0, icon: "Flame", rarity: "rare", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "game:volcano-lab:hard" },
           { id: "reward-planet-theme", name: "Planet Painter Theme", description: "A cosmic paint-splattered theme from mastering Planet Painter on Hard", category: "theme", price: 0, icon: "Palette", rarity: "rare", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "game:planet-painter:hard" },
           { id: "reward-gravity-follower", name: "Gravity Orb", description: "A floating gravity orb follower from conquering Gravity Dash on Hard", category: "follower", price: 0, icon: "Atom", rarity: "rare", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "game:gravity-dash:hard" },
-          { id: "reward-speed-title", name: "Speed Demon Title", description: "Awarded for scoring 300+ in Speed Quiz on Hard difficulty", category: "title", price: 0, icon: "Zap", rarity: "rare", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "game:speed-quiz:hard" },
+          { id: "reward-speed-title", name: "Speed Demon Title", description: "Awarded for mastering Physics Frenzy on Hard difficulty", category: "title", price: 0, icon: "Zap", rarity: "rare", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "game:physics-frenzy:hard" },
           { id: "reward-circuit-theme", name: "Neon Circuit Theme", description: "A glowing circuit board theme from mastering Circuit Crafter on Hard", category: "theme", price: 0, icon: "Zap", rarity: "rare", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "game:circuit-crafter:hard" },
-          { id: "reward-all-bosses", name: "Boss Slayer Avatar", description: "The ultimate avatar awarded for defeating all 6 regular bosses", category: "avatar", price: 0, icon: "Swords", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:all-regular" },
+          { id: "reward-tecton-tremor", name: "Tremor Aura", description: "The ground pulses beneath your screen - earned by defeating Tecton the Shaker", category: "decoration", price: 0, icon: "Mountain", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:tecton-the-shaker" },
+          { id: "reward-nebula-crown", name: "Nebula Crown", description: "A glowing cosmic crown avatar from defeating the Nebula Queen", category: "avatar", price: 0, icon: "Star", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:nebula-queen" },
+          { id: "reward-architect-blueprint", name: "Blueprint Follower", description: "A floating blueprint that follows your cursor - from defeating The Architect", category: "follower", price: 0, icon: "Settings", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:the-architect" },
+          { id: "reward-dark-matter-veil", name: "Dark Matter Veil", description: "A shadowy vignette pulses at the edges of your screen - from defeating Dark Matter", category: "decoration", price: 0, icon: "Moon", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:dark-matter" },
+          { id: "reward-nano-companion", name: "Nano Companion", description: "A tiny nanobot swarm follows your cursor - from defeating The Nano Swarm", category: "follower", price: 0, icon: "Bug", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:nano-swarm" },
+          { id: "reward-quantum-glitch", name: "Quantum Glitch", description: "Reality glitches around your screen edges - from defeating The Quantum Computer", category: "decoration", price: 0, icon: "Cpu", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:quantum-computer" },
+          { id: "reward-all-bosses", name: "Boss Slayer Avatar", description: "The ultimate avatar awarded for defeating all 8 regular bosses", category: "avatar", price: 0, icon: "Swords", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:all-regular" },
         ];
         for (const item of items) {
           await db.insert(shopItems).values(item).onConflictDoNothing();
@@ -503,10 +509,10 @@ export async function registerRoutes(
         }
       }
 
-      const REGULAR_BOSSES = ["chaos-storm", "dr-blackout", "mutation-master", "professor-meltdown", "gravity-king", "plague-lord"];
+      const REGULAR_BOSSES = ["chaos-storm", "dr-blackout", "mutation-master", "professor-meltdown", "gravity-king", "plague-lord", "tecton-the-shaker", "nebula-queen"];
       const bossesDefeated = user.bossesDefeated as Record<string, number> || {};
       const updatedBosses = { ...bossesDefeated, [bossId]: Math.max(bossesDefeated[bossId] || 0, mutationLevel + 1) };
-      const allRegularDefeated = REGULAR_BOSSES.every(b => (updatedBosses[b] || 0) >= 0 && b in updatedBosses);
+      const allRegularDefeated = REGULAR_BOSSES.every(b => (updatedBosses[b] || 0) > 0);
       if (allRegularDefeated) {
         const allBossReward = allShopItems.find(i => i.rewardSource === "boss:all-regular");
         if (allBossReward && !user.inventory.includes(allBossReward.id) && !itemsAwarded.includes(allBossReward.id)) {

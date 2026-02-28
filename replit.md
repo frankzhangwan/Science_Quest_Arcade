@@ -18,7 +18,7 @@ The application is built with a modern web stack:
 - **UI/UX Design**: The design emphasizes a vibrant arcade aesthetic with a primary color palette of purple, blue, green, and orange. The chosen font, Oxanium, contributes to the arcade theme.
 - **Core Features**:
     - **Game Modes**: Features 12 standard and 3 secret game modes with difficulty selection (Easy/Medium/Hard).
-    - **Boss Battles**: Includes 6 regular and 3 secret boss battles, each with multi-phase combat and mutation systems.
+    - **Boss Battles**: Includes 8 regular and 6 secret boss battles, each with multi-phase combat and mutation systems. All bosses have unique reward items (decorations, avatars, followers). Defeating all 8 regular bosses earns "Boss Slayer Avatar".
     - **Lab Experiments**: Offers 6 regular and 3 secret interactive experiments with live visualizations.
     - **Progression System**: Incorporates XP/level progression, a coin/XP economy, and 45+ collectible badges.
     - **Shop**: A comprehensive in-game shop offers 70 items across categories like Avatars, Decorations, Mouse Followers, Badge Styles, Themes, Power-ups, Titles, and Gem Upgrades.
