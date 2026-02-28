@@ -47,6 +47,7 @@ The application is built with a modern web stack:
 - Election schema: `election` jsonb field on clans and teams tables (structure: `{ active, candidates: [{id, username, votes}], votes: {userId: candidateId}, startedAt, startedBy, totalMembers, winner? }`)
 - Trade Center uses escrow system (items/coins removed from seller on listing, returned on cancel)
 - Reward items (titles, badges earned from gameplay) are blocked from trading/gifting
+- World game themes: `client/src/lib/worldGameThemes.ts` provides themed content for all 25 world games. Each game engine (matching, sorting, runner, memory, word_scramble, reaction_tap, clicker, catch_falling, defense, slider_match) accepts an optional `gameId` and uses themed content from this file when available, falling back to generic content for arcade games. Themes include custom pairs, events, colors, emojis, instructions, and background gradients specific to each world.
 - Boss questions: Shared via `client/src/lib/bossQuestions.ts`, imported by both BossesPage.tsx and WorldsPage.tsx. Contains BOSS_QUESTIONS_BY_YEAR keyed by bossId with questions per year level (5, 7, 9).
 - Boss badges: Server awards badges via BOSS_BADGE_MAP in `/api/boss/defeat` route (maps bossId + mutationLevel to badge). Client also calls `onEarnBadge` for redundancy.
 - Rebirth badges: `rebirth-rookie` (1st), `rebirth-veteran` (5th), `rebirth-master` (10th) awarded in `/api/rebirth`

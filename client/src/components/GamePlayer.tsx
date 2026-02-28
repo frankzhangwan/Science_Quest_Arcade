@@ -10,6 +10,11 @@ import {
 import type { GameMode } from "@shared/schema";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
+import {
+  MATCHING_THEMES, SORTING_THEMES, RUNNER_THEMES, MEMORY_THEMES,
+  WORD_SCRAMBLE_THEMES, REACTION_TAP_THEMES, CLICKER_THEMES,
+  CATCH_FALLING_THEMES, DEFENSE_THEMES, SLIDER_MATCH_THEMES,
+} from "@/lib/worldGameThemes";
 
 interface GamePlayerProps {
   game: GameMode;
@@ -171,36 +176,37 @@ interface GameEngineProps {
 
 function GameEngine({ gameType, gameId, onScore, onEnd, score, yearLevel, difficulty, extraTime, hasLuckyAnswer, hasScienceScanner }: GameEngineProps) {
   switch (gameType) {
-    case "runner": return <RunnerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "matching": return <MatchingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "pipe_puzzle": return <PipePuzzleGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "mixing": return <MixingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "sorting": return <SortingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "acid_base": return <AcidBaseGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "food_chain": return <FoodChainGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "drag_puzzle": return <TectonicGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "connect_dots": return <ConnectDotsGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "cell_surgeon": return <CellSurgeonGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "rocket_engineer": return <RocketEngineerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "runner": return <RunnerGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "matching": return <MatchingGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "pipe_puzzle": return <PipePuzzleGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "mixing": return <MixingGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "sorting": return <SortingGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "acid_base": return <AcidBaseGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "food_chain": return <FoodChainGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "drag_puzzle": return <TectonicGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "connect_dots": return <ConnectDotsGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "cell_surgeon": return <CellSurgeonGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "rocket_engineer": return <RocketEngineerGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
     case "speed_quiz": return <SpeedQuizGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} yearLevel={yearLevel} difficulty={difficulty} extraTime={extraTime} hasLuckyAnswer={hasLuckyAnswer} hasScienceScanner={hasScienceScanner} />;
-    case "clicker": return <ClickerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "launcher": return <LauncherGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "slider_match": return <SliderMatchGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "defense": return <DefenseGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "volcano": return <VolcanoGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "planet_painter": return <PlanetPainterGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "space_builder": return <SpaceBuilderGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "maze": return <MazeGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "memory": return <MemoryGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "reaction_tap": return <ReactionTapGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "word_scramble": return <WordScrambleGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "catch_falling": return <CatchFallingGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    case "gravity_maze": return <GravityMazeGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
-    default: return <RunnerGame onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "clicker": return <ClickerGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "launcher": return <LauncherGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "slider_match": return <SliderMatchGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "defense": return <DefenseGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "volcano": return <VolcanoGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "planet_painter": return <PlanetPainterGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "space_builder": return <SpaceBuilderGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "maze": return <MazeGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "memory": return <MemoryGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "reaction_tap": return <ReactionTapGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "word_scramble": return <WordScrambleGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "catch_falling": return <CatchFallingGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "gravity_maze": return <GravityMazeGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    default: return <RunnerGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
   }
 }
 
 interface MiniGameProps {
+  gameId?: string;
   onScore: (pts: number) => void;
   onEnd: (score?: number) => void;
   score: number;
@@ -208,7 +214,7 @@ interface MiniGameProps {
   extraTime: number;
 }
 
-function RunnerGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function RunnerGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const diffSettings = {
     easy: { speed: 2, obstacleInterval: 120 },
     medium: { speed: 3, obstacleInterval: 90 },
@@ -248,6 +254,8 @@ function RunnerGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGamePr
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [jump]);
+
+  const rt = gameId ? RUNNER_THEMES[gameId] : null;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -307,15 +315,15 @@ function RunnerGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGamePr
       ctx.clearRect(0, 0, 600, 400);
 
       const gradient = ctx.createLinearGradient(0, 0, 0, 400);
-      gradient.addColorStop(0, "#1a1a3e");
-      gradient.addColorStop(1, "#2d1b69");
+      gradient.addColorStop(0, rt?.bgGradient[0] || "#1a1a3e");
+      gradient.addColorStop(1, rt?.bgGradient[1] || "#2d1b69");
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, 600, 400);
 
-      ctx.fillStyle = "#4a3f8a";
+      ctx.fillStyle = rt?.groundColor || "#4a3f8a";
       ctx.fillRect(0, 370, 600, 30);
 
-      ctx.fillStyle = isJumping ? "#60ff60" : "#4ade80";
+      ctx.fillStyle = rt?.playerColor || (isJumping ? "#60ff60" : "#4ade80");
       ctx.beginPath();
       ctx.arc(60, g.playerY + 10, 15, 0, Math.PI * 2);
       ctx.fill();
@@ -325,19 +333,19 @@ function RunnerGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGamePr
       ctx.fill();
 
       for (const o of g.obstacles) {
-        ctx.fillStyle = "#ef4444";
+        ctx.fillStyle = rt?.obstacleColor || "#ef4444";
         ctx.fillRect(o.x, o.y, o.w, o.h);
-        ctx.fillStyle = "#dc2626";
+        ctx.fillStyle = rt?.obstacleAccent || "#dc2626";
         ctx.fillRect(o.x + 3, o.y + 3, o.w - 6, o.h - 6);
       }
 
       for (const s of g.stars) {
         if (!s.collected) {
-          ctx.fillStyle = "#fbbf24";
+          ctx.fillStyle = rt?.collectibleColor || "#fbbf24";
           ctx.beginPath();
           ctx.arc(s.x, s.y, 8, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = "#fef3c7";
+          ctx.fillStyle = rt?.collectibleAccent || "#fef3c7";
           ctx.beginPath();
           ctx.arc(s.x - 2, s.y - 2, 3, 0, Math.PI * 2);
           ctx.fill();
@@ -346,7 +354,7 @@ function RunnerGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGamePr
 
       ctx.fillStyle = "#a78bfa";
       ctx.font = "bold 12px Oxanium, sans-serif";
-      ctx.fillText(`Gravity: ${g.gravity.toFixed(1)}`, 10, 20);
+      ctx.fillText(rt?.label || `Gravity: ${g.gravity.toFixed(1)}`, 10, 20);
       ctx.fillText(`Speed: ${g.speed.toFixed(1)}`, 10, 36);
 
       requestAnimationFrame(animate);
@@ -368,21 +376,26 @@ function RunnerGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGamePr
         onTouchStart={jump}
         data-testid="game-canvas"
       />
-      <p className="text-sm text-muted-foreground font-medium">Click / Tap / Space to jump! Dodge red blocks, collect stars!</p>
+      <p className="text-sm text-muted-foreground font-medium">
+        {rt ? `Jump to dodge ${rt.obstacleName} and collect ${rt.collectibleName}!` : "Click / Tap / Space to jump! Dodge red blocks, collect stars!"}
+      </p>
     </div>
   );
 }
 
-function MatchingGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
-  const pairs = [
+function MatchingGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+  const theme = gameId ? MATCHING_THEMES[gameId] : null;
+  const pairs = theme?.pairs || [
     { base: "A", match: "T", color: "#ef4444" },
     { base: "T", match: "A", color: "#3b82f6" },
     { base: "G", match: "C", color: "#22c55e" },
     { base: "C", match: "G", color: "#f59e0b" },
   ];
+  const prompt = theme?.prompt || "Match the base pair for:";
+  const options = theme?.options || ["A", "T", "G", "C"];
 
   const matchingTime = { easy: 45, medium: 30, hard: 20 };
-  const [current, setCurrent] = useState(() => pairs[Math.floor(Math.random() * 4)]);
+  const [current, setCurrent] = useState(() => pairs[Math.floor(Math.random() * pairs.length)]);
   const [combo, setCombo] = useState(0);
   const [timeLeft, setTimeLeft] = useState(matchingTime[difficulty] + extraTime);
   const [localScore, setLocalScore] = useState(0);
@@ -415,7 +428,7 @@ function MatchingGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGame
       setCombo(0);
       setFeedback("Wrong!");
     }
-    setCurrent(pairs[Math.floor(Math.random() * 4)]);
+    setCurrent(pairs[Math.floor(Math.random() * pairs.length)]);
     setTimeout(() => setFeedback(null), 500);
   };
 
@@ -431,7 +444,7 @@ function MatchingGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGame
       </div>
 
       <div className="text-center mb-8">
-        <p className="text-sm text-muted-foreground font-medium mb-2">Match the base pair for:</p>
+        <p className="text-sm text-muted-foreground font-medium mb-2">{prompt}</p>
         <motion.div
           key={current.base}
           initial={{ scale: 0.5 }}
@@ -453,16 +466,16 @@ function MatchingGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGame
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        {["A", "T", "G", "C"].map((base) => (
+        {options.map((opt) => (
           <Button
-            key={base}
+            key={opt}
             size="lg"
             variant="outline"
             className="text-2xl font-black h-16"
-            onClick={() => handleChoice(base)}
-            data-testid={`button-base-${base}`}
+            onClick={() => handleChoice(opt)}
+            data-testid={`button-base-${opt}`}
           >
-            {base}
+            {opt}
           </Button>
         ))}
       </div>
@@ -470,7 +483,7 @@ function MatchingGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGame
   );
 }
 
-function PipePuzzleGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function PipePuzzleGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const SIZE = 4;
   const PIPE_TYPES = ["━", "┃", "┏", "┓", "┗", "┛"];
 
@@ -566,7 +579,7 @@ function PipePuzzleGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGa
   );
 }
 
-function MixingGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function MixingGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const chemicals = [
     { name: "Red Acid", color: "#ef4444", value: 0 },
     { name: "Blue Base", color: "#3b82f6", value: 1 },
@@ -667,8 +680,9 @@ function MixingGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGamePr
   );
 }
 
-function SortingGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
-  const allEvents = [
+function SortingGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+  const st = gameId ? SORTING_THEMES[gameId] : null;
+  const allEvents = st?.events || [
     { text: "Archimedes discovers buoyancy", year: -250 },
     { text: "Galileo uses telescope", year: 1609 },
     { text: "Newton publishes laws of motion", year: 1687 },
@@ -742,7 +756,7 @@ function SortingGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameP
         <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
         <Badge variant="outline" className="font-bold">Round {round}</Badge>
       </div>
-      <p className="text-sm text-muted-foreground mb-4 text-center font-medium">Sort these events from earliest to latest! Use the arrows.</p>
+      <p className="text-sm text-muted-foreground mb-4 text-center font-medium">{st?.instruction || "Sort these events from earliest to latest! Use the arrows."}</p>
 
       <div className="space-y-2 mb-4">
         {events.map((event, i) => (
@@ -770,7 +784,7 @@ function SortingGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameP
   );
 }
 
-function AcidBaseGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function AcidBaseGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const substances = [
     { name: "Lemon Juice", type: "acid", pH: 2, hint: "Sour citrus" },
     { name: "Vinegar", type: "acid", pH: 3, hint: "Sour liquid" },
@@ -906,7 +920,7 @@ function AcidBaseGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGame
   );
 }
 
-function FoodChainGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function FoodChainGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const chains = [
     { organisms: ["Grass", "Grasshopper", "Frog", "Snake", "Eagle"], ecosystem: "Grassland" },
     { organisms: ["Phytoplankton", "Zooplankton", "Small Fish", "Tuna", "Shark"], ecosystem: "Ocean" },
@@ -1057,7 +1071,7 @@ function FoodChainGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGam
   );
 }
 
-function TectonicGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function TectonicGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const plates = [
     { name: "Pacific Plate", type: "oceanic", fact: "Largest tectonic plate on Earth" },
     { name: "North American Plate", type: "continental", fact: "Contains most of North America and western Atlantic" },
@@ -1212,7 +1226,7 @@ function TectonicGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGame
   );
 }
 
-function ConnectDotsGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function ConnectDotsGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const constellations = [
     { name: "Big Dipper", stars: [{x: 20, y: 30}, {x: 35, y: 25}, {x: 50, y: 28}, {x: 60, y: 35}, {x: 65, y: 50}, {x: 55, y: 55}, {x: 45, y: 52}], fact: "Part of Ursa Major (Great Bear)" },
     { name: "Orion", stars: [{x: 40, y: 15}, {x: 30, y: 30}, {x: 50, y: 30}, {x: 35, y: 45}, {x: 40, y: 50}, {x: 45, y: 45}, {x: 40, y: 70}], fact: "Named after a hunter from Greek mythology" },
@@ -1427,7 +1441,7 @@ function ConnectDotsGame({ onScore, onEnd, score, difficulty, extraTime }: MiniG
   );
 }
 
-function CellSurgeonGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function CellSurgeonGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const organelles = [
     { name: "Nucleus", emoji: "🟣", role: "Control center - contains DNA", fix: "Repair the nuclear membrane" },
     { name: "Mitochondria", emoji: "🔋", role: "Powerhouse - makes energy (ATP)", fix: "Restore ATP production" },
@@ -1566,7 +1580,7 @@ function CellSurgeonGame({ onScore, onEnd, score, difficulty, extraTime }: MiniG
   );
 }
 
-function RocketEngineerGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function RocketEngineerGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const engines = [
     { name: "Ion Thruster", thrust: 15, weight: 5, cost: 80, desc: "Low thrust, very light" },
     { name: "Chemical Rocket", thrust: 55, weight: 30, cost: 150, desc: "Balanced option" },
@@ -2068,7 +2082,8 @@ function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7, difficult
   );
 }
 
-function ClickerGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function ClickerGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+  const ct = gameId ? CLICKER_THEMES[gameId] : null;
   const clickerTime = { easy: 60, medium: 45, hard: 30 };
   const [organisms, setOrganisms] = useState<{ id: number; type: string; x: number; y: number; emoji: string }[]>([]);
   const [balance, setBalance] = useState(50);
@@ -2122,11 +2137,11 @@ function ClickerGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameP
       <div className="flex justify-between items-center mb-4">
         <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
         <Badge variant={balance >= 35 && balance <= 75 ? "default" : "destructive"} className="font-bold">
-          Balance: {balance}%
+          {ct?.balanceLabel || "Balance"}: {balance}%
         </Badge>
       </div>
 
-      <div className="relative w-full h-60 rounded-xl bg-gradient-to-b from-sky-200 to-green-300 dark:from-sky-900 dark:to-green-900 mb-4 overflow-hidden">
+      <div className={`relative w-full h-60 rounded-xl bg-gradient-to-b ${ct ? ct.bgGradient : "from-sky-200 to-green-300 dark:from-sky-900 dark:to-green-900"} mb-4 overflow-hidden`}>
         {organisms.map((o) => (
           <motion.div
             key={o.id}
@@ -2143,25 +2158,25 @@ function ClickerGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameP
       </div>
 
       <p className="text-xs text-muted-foreground text-center mb-3 font-medium">
-        {balance >= 35 && balance <= 75 ? "Ecosystem balanced! Earning points!" : "Ecosystem unbalanced! Adjust your organisms!"}
+        {balance >= 35 && balance <= 75 ? (ct?.balancedMsg || "Ecosystem balanced! Earning points!") : (ct?.unbalancedMsg || "Ecosystem unbalanced! Adjust your organisms!")}
       </p>
 
       <div className="grid grid-cols-3 gap-2">
-        <Button variant="outline" className="font-bold text-sm" onClick={() => addOrganism("producer", "🌿")} data-testid="button-add-plant">
-          🌿 Plant
+        <Button variant="outline" className="font-bold text-sm" onClick={() => addOrganism("producer", ct?.producers.emoji || "🌿")} data-testid="button-add-plant">
+          {ct?.producers.label || "🌿 Plant"}
         </Button>
-        <Button variant="outline" className="font-bold text-sm" onClick={() => addOrganism("consumer", "🐰")} data-testid="button-add-animal">
-          🐰 Animal
+        <Button variant="outline" className="font-bold text-sm" onClick={() => addOrganism("consumer", ct?.consumers.emoji || "🐰")} data-testid="button-add-animal">
+          {ct?.consumers.label || "🐰 Animal"}
         </Button>
-        <Button variant="outline" className="font-bold text-sm" onClick={() => addOrganism("decomposer", "🍄")} data-testid="button-add-decomposer">
-          🍄 Fungi
+        <Button variant="outline" className="font-bold text-sm" onClick={() => addOrganism("decomposer", ct?.decomposers.emoji || "🍄")} data-testid="button-add-decomposer">
+          {ct?.decomposers.label || "🍄 Fungi"}
         </Button>
       </div>
     </Card>
   );
 }
 
-function LauncherGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function LauncherGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const launcherShots = { easy: 8, medium: 5, hard: 3 };
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [angle, setAngle] = useState(45);
@@ -2360,8 +2375,9 @@ function LauncherGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGame
   );
 }
 
-function SliderMatchGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
-  const weatherTypes = [
+function SliderMatchGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+  const smt = gameId ? SLIDER_MATCH_THEMES[gameId] : null;
+  const weatherTypes = smt ? smt.targets.map(t => ({ name: t.name, temp: t.val1, humidity: t.val2, pressure: t.val3, emoji: t.emoji })) : [
     { name: "Sunny", temp: 85, humidity: 20, pressure: 75, emoji: "☀️" },
     { name: "Rainy", temp: 55, humidity: 90, pressure: 30, emoji: "🌧️" },
     { name: "Snowy", temp: 20, humidity: 70, pressure: 45, emoji: "❄️" },
@@ -2419,7 +2435,7 @@ function SliderMatchGame({ onScore, onEnd, score, difficulty, extraTime }: MiniG
       </div>
 
       <div className="text-center mb-6">
-        <p className="text-sm text-muted-foreground mb-2 font-medium">Create this weather:</p>
+        <p className="text-sm text-muted-foreground mb-2 font-medium">{smt?.prompt || "Create this weather:"}</p>
         <div className="text-5xl mb-2">{target.emoji}</div>
         <h3 className="text-xl font-bold">{target.name}</h3>
       </div>
@@ -2427,19 +2443,19 @@ function SliderMatchGame({ onScore, onEnd, score, difficulty, extraTime }: MiniG
       <div className="space-y-4 mb-6">
         <div>
           <div className="flex justify-between text-sm font-bold mb-1">
-            <span>🌡️ Temperature</span><span>{temp}°F</span>
+            <span>{smt?.sliders[0].emoji || "🌡️"} {smt?.sliders[0].label || "Temperature"}</span><span>{temp}{smt?.sliders[0].unit || "°F"}</span>
           </div>
           <input type="range" min={0} max={100} value={temp} onChange={(e) => setTemp(+e.target.value)} className="w-full" data-testid="slider-temp" />
         </div>
         <div>
           <div className="flex justify-between text-sm font-bold mb-1">
-            <span>💧 Humidity</span><span>{humidity}%</span>
+            <span>{smt?.sliders[1].emoji || "💧"} {smt?.sliders[1].label || "Humidity"}</span><span>{humidity}{smt?.sliders[1].unit || "%"}</span>
           </div>
           <input type="range" min={0} max={100} value={humidity} onChange={(e) => setHumidity(+e.target.value)} className="w-full" data-testid="slider-humidity" />
         </div>
         <div>
           <div className="flex justify-between text-sm font-bold mb-1">
-            <span>🎈 Pressure</span><span>{pressure}%</span>
+            <span>{smt?.sliders[2].emoji || "🎈"} {smt?.sliders[2].label || "Pressure"}</span><span>{pressure}{smt?.sliders[2].unit || "%"}</span>
           </div>
           <input type="range" min={0} max={100} value={pressure} onChange={(e) => setPressure(+e.target.value)} className="w-full" data-testid="slider-pressure" />
         </div>
@@ -2452,13 +2468,14 @@ function SliderMatchGame({ onScore, onEnd, score, difficulty, extraTime }: MiniG
       )}
 
       <Button onClick={checkMatch} className="w-full font-bold" data-testid="button-check-weather">
-        Create Weather!
+        {smt?.buttonLabel || "Create Weather!"}
       </Button>
     </Card>
   );
 }
 
-function DefenseGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function DefenseGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+  const dt = gameId ? DEFENSE_THEMES[gameId] : null;
   const defenseTime = { easy: 45, medium: 30, hard: 20 };
   const [germs, setGerms] = useState<{ id: number; x: number; y: number; speed: number; type: string }[]>([]);
   const [health, setHealth] = useState(100);
@@ -2489,7 +2506,7 @@ function DefenseGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameP
           x: 150 + Math.cos(angle) * dist,
           y: 130 + Math.sin(angle) * dist,
           speed: 0.5 + wave * 0.15,
-          type: ["🦠", "🧫", "🦠", "🧬"][Math.floor(Math.random() * 4)],
+          type: (dt?.enemies || ["🦠", "🧫", "🦠", "🧬"])[Math.floor(Math.random() * (dt?.enemies.length || 4))],
         },
       ]);
     }, 1500 - wave * 100);
@@ -2540,9 +2557,9 @@ function DefenseGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameP
         </Badge>
       </div>
 
-      <div className="relative w-[300px] h-[260px] mx-auto rounded-xl bg-gradient-to-br from-pink-100 to-red-100 dark:from-pink-950 dark:to-red-950 overflow-hidden">
+      <div className={`relative w-[300px] h-[260px] mx-auto rounded-xl bg-gradient-to-br overflow-hidden ${dt ? `${dt.bgGradient} dark:${dt.bgGradientDark}` : "from-pink-100 to-red-100 dark:from-pink-950 dark:to-red-950"}`}>
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-red-200 dark:bg-red-900 border-2 border-red-400 flex items-center justify-center text-lg">
-          🫀
+          {dt?.centerEmoji || "🫀"}
         </div>
 
         {germs.map((g) => (
@@ -2561,13 +2578,13 @@ function DefenseGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameP
       </div>
 
       <p className="text-xs text-muted-foreground text-center mt-3 font-medium">
-        Click the germs before they reach the cell!
+        {dt?.instruction || "Click the germs before they reach the cell!"}
       </p>
     </Card>
   );
 }
 
-function SpaceBuilderGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function SpaceBuilderGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const PARTS = [
     { id: "cockpit", emoji: "🛸", name: "Cockpit", stat: "control", color: "#eab308", desc: "Command center" },
     { id: "engine", emoji: "🔥", name: "Engine", stat: "speed", color: "#ef4444", desc: "Propulsion system" },
@@ -2784,7 +2801,7 @@ function SpaceBuilderGame({ onScore, onEnd, score, difficulty, extraTime }: Mini
   );
 }
 
-function MazeGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function MazeGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const mazeTime = { easy: 60, medium: 45, hard: 30 };
   const SIZE = 7;
   const [playerPos, setPlayerPos] = useState({ x: 0, y: 0 });
@@ -2980,9 +2997,10 @@ function MazeGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProp
   );
 }
 
-function MemoryGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function MemoryGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const memoryTime = { easy: 80, medium: 60, hard: 40 };
-  const fossils = ["🦕", "🦖", "🐚", "🦴", "🌿", "🪨", "🐟", "🦑"];
+  const mt = gameId ? MEMORY_THEMES[gameId] : null;
+  const fossils = mt?.emojis || ["🦕", "🦖", "🐚", "🦴", "🌿", "🪨", "🐟", "🦑"];
 
   const [cards, setCards] = useState<{ id: number; emoji: string; flipped: boolean; matched: boolean }[]>([]);
   const [selected, setSelected] = useState<number[]>([]);
@@ -3067,9 +3085,9 @@ function MemoryGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGamePr
             whileTap={{ scale: 0.95 }}
             className={`w-16 h-16 rounded-lg flex items-center justify-center text-2xl border-2 transition-all ${
               card.matched
-                ? "bg-green-500/20 border-green-500"
+                ? (mt?.matchedColor || "bg-green-500/20 border-green-500")
                 : card.flipped
-                ? "bg-amber-500/20 border-amber-500"
+                ? (mt?.flippedColor || "bg-amber-500/20 border-amber-500")
                 : "bg-muted border-border hover:border-purple-500 cursor-pointer"
             }`}
             onClick={() => flipCard(i)}
@@ -3081,13 +3099,13 @@ function MemoryGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGamePr
       </div>
 
       <p className="text-xs text-muted-foreground text-center mt-4 font-medium">
-        Find all matching fossil pairs!
+        {mt?.instruction || "Find all matching fossil pairs!"}
       </p>
     </Card>
   );
 }
 
-function VolcanoGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function VolcanoGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const volcanoTime = { easy: 50, medium: 35, hard: 22 };
   const targetZoneSize = { easy: 20, medium: 12, hard: 7 };
   const [pressure, setPressure] = useState(0);
@@ -3305,7 +3323,7 @@ function VolcanoGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameP
   );
 }
 
-function PlanetPainterGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function PlanetPainterGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const painterTime = { easy: 45, medium: 30, hard: 18 };
   const maxClicks = { easy: 15, medium: 12, hard: 9 };
   const [elements, setElements] = useState({ water: 0, land: 0, atmosphere: 0, life: 0 });
@@ -3520,9 +3538,10 @@ function PlanetPainterGame({ onScore, onEnd, score, difficulty, extraTime }: Min
   );
 }
 
-function ReactionTapGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function ReactionTapGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const ds = { easy: { time: 45, pts: 15, label: 'name' }, medium: { time: 35, pts: 20, label: 'symbol' }, hard: { time: 25, pts: 25, label: 'number' } }[difficulty];
-  const ELEMENTS = [
+  const rtt = gameId ? REACTION_TAP_THEMES[gameId] : null;
+  const ELEMENTS = rtt?.items || [
     { num: 1, sym: "H", name: "Hydrogen", color: "#ef4444" },
     { num: 2, sym: "He", name: "Helium", color: "#a855f7" },
     { num: 3, sym: "Li", name: "Lithium", color: "#f97316" },
@@ -3580,7 +3599,7 @@ function ReactionTapGame({ onScore, onEnd, score, difficulty, extraTime }: MiniG
         <Badge variant="outline" className="font-bold">Next: {nextEl ? nextEl.name + " (" + nextEl.sym + ")" : "?"}</Badge>
       </div>
       {feedback && <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`text-center text-sm font-bold mb-1 ${feedback.startsWith("Correct") ? "text-green-500" : "text-red-500"}`}>{feedback}</motion.p>}
-      <div className="relative w-full h-72 bg-gradient-to-b from-indigo-950 to-purple-950 rounded-xl overflow-hidden">
+      <div className={`relative w-full h-72 bg-gradient-to-b ${rtt?.bgGradient || "from-indigo-950 to-purple-950"} rounded-xl overflow-hidden`}>
         <AnimatePresence>
           {bubbles.map(b => (
             <motion.button
@@ -3599,14 +3618,15 @@ function ReactionTapGame({ onScore, onEnd, score, difficulty, extraTime }: MiniG
           ))}
         </AnimatePresence>
       </div>
-      <p className="text-xs text-muted-foreground text-center mt-2 font-medium">Tap elements in ascending atomic number order!</p>
+      <p className="text-xs text-muted-foreground text-center mt-2 font-medium">{rtt?.instruction || "Tap elements in ascending atomic number order!"}</p>
     </Card>
   );
 }
 
-function WordScrambleGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function WordScrambleGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const ds = { easy: { time: 60, pts: 20, maxLen: 5 }, medium: { time: 45, pts: 30, maxLen: 7 }, hard: { time: 30, pts: 40, maxLen: 8 } }[difficulty];
-  const ALL_WORDS: { word: string; cat: string }[] = [
+  const wst = gameId ? WORD_SCRAMBLE_THEMES[gameId] : null;
+  const ALL_WORDS: { word: string; cat: string }[] = wst?.words || [
     { word: "atom", cat: "Chemistry" }, { word: "cell", cat: "Biology" }, { word: "gene", cat: "Biology" },
     { word: "orbit", cat: "Physics" }, { word: "force", cat: "Physics" }, { word: "mass", cat: "Physics" },
     { word: "wave", cat: "Physics" }, { word: "lens", cat: "Physics" }, { word: "acid", cat: "Chemistry" },
@@ -3698,9 +3718,10 @@ function WordScrambleGame({ onScore, onEnd, score, difficulty, extraTime }: Mini
   );
 }
 
-function CatchFallingGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function CatchFallingGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const ds = { easy: { time: 50, speed: 1.5, beaker: 80, correct: 10, wrong: -5 }, medium: { time: 40, speed: 2.5, beaker: 60, correct: 15, wrong: -10 }, hard: { time: 30, speed: 3.5, beaker: 45, correct: 20, wrong: -15 } }[difficulty];
-  const CATEGORIES = [
+  const cft = gameId ? CATCH_FALLING_THEMES[gameId] : null;
+  const CATEGORIES = cft?.categories || [
     { label: "Catch metals!", items: ["Fe", "Cu", "Au", "Ag", "Zn", "Pb"], bad: ["O2", "N2", "He", "CO2"] },
     { label: "Catch gases!", items: ["O2", "N2", "He", "CO2", "H2", "Ar"], bad: ["Fe", "Cu", "Au", "NaCl"] },
     { label: "Catch acids!", items: ["HCl", "H2SO4", "HNO3", "H3PO4"], bad: ["NaOH", "KOH", "Ca", "Mg"] },
@@ -3771,7 +3792,7 @@ function CatchFallingGame({ onScore, onEnd, score, difficulty, extraTime }: Mini
       {feedback && <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`text-center text-sm font-bold mb-1 ${feedback.startsWith("+") ? "text-green-500" : "text-red-500"}`}>{feedback}</motion.p>}
       <div
         ref={containerRef}
-        className="relative w-full h-72 bg-gradient-to-b from-sky-950 to-indigo-950 rounded-xl overflow-hidden cursor-pointer select-none"
+        className={`relative w-full h-72 bg-gradient-to-b ${cft?.bgGradient || "from-sky-950 to-indigo-950"} rounded-xl overflow-hidden cursor-pointer select-none`}
         onMouseMove={handleMove}
         onTouchMove={handleMove}
         data-testid="catch-area"
@@ -3790,15 +3811,15 @@ function CatchFallingGame({ onScore, onEnd, score, difficulty, extraTime }: Mini
           style={{ left: `${beakerX - ds.beaker / 8}%`, width: `${ds.beaker / 4}%`, height: 32 }}
           data-testid="beaker"
         >
-          Beaker
+          {cft?.catcherLabel || "Beaker"}
         </div>
       </div>
-      <p className="text-xs text-muted-foreground text-center mt-2 font-medium">Move mouse/finger to catch the right elements!</p>
+      <p className="text-xs text-muted-foreground text-center mt-2 font-medium">{cft?.instruction || "Move mouse/finger to catch the right elements!"}</p>
     </Card>
   );
 }
 
-function GravityMazeGame({ onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+function GravityMazeGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const ds = {
     easy: { time: 70, levels: 5, gridSize: 6, starCount: 3, wallCount: 4 },
     medium: { time: 55, levels: 7, gridSize: 7, starCount: 4, wallCount: 6 },
