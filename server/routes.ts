@@ -2112,7 +2112,7 @@ export async function registerRoutes(
   app.get("/api/admin/users", requireAdmin, async (req, res) => {
     try {
       const allUsers = await storage.getAllUsers();
-      res.json(allUsers.map(u => ({ id: u.id, username: u.username, xp: u.xp, coins: u.coins, gems: u.gems, level: u.level, badges: u.badges, rebirthLevel: u.rebirthLevel, isAdmin: u.isAdmin, isUltraAdmin: isUltraAdmin(u.username), banned: u.banned, strikes: u.strikes })));
+      res.json(allUsers.map(u => ({ id: u.id, username: u.username, xp: u.xp, coins: u.coins, gems: u.gems, level: u.level, badges: u.badges, rebirthLevel: u.rebirthLevel, isAdmin: u.isAdmin, isUltraAdmin: isUltraAdmin(u.username), banned: u.banned, strikes: u.strikes, inventory: u.inventory, bossesDefeated: u.bossesDefeated })));
     } catch (error) {
       res.status(500).json({ message: "Failed to get users" });
     }
@@ -2232,6 +2232,139 @@ export async function registerRoutes(
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ message: "Failed to delete user" });
+    }
+  });
+
+  app.post("/api/admin/users/:id/grant-boss-kill", requireAdmin, async (req, res) => {
+    try {
+      const userId = Number(req.params.id);
+      const { bossId, mutationLevel } = req.body;
+      if (!bossId || mutationLevel === undefined) {
+        return res.status(400).json({ message: "Boss ID and mutation level required" });
+      }
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const ml = Number(mutationLevel);
+      if (ml < 0 || ml > 2) return res.status(400).json({ message: "Mutation level must be 0, 1, or 2" });
+
+      const bossesDefeated = (user.bossesDefeated as Record<string, number>) || {};
+      const currentLevel = bossesDefeated[bossId] || 0;
+      const newLevel = Math.max(currentLevel, ml + 1);
+      const updatedBosses = { ...bossesDefeated, [bossId]: newLevel };
+
+      const inventory = user.inventory || [];
+      const allShopItems = await storage.getShopItems();
+      const itemsAwarded: string[] = [];
+      const bossRewardItems = allShopItems.filter(i => i.rewardSource === `boss:${bossId}`);
+      for (const item of bossRewardItems) {
+        if (!inventory.includes(item.id)) itemsAwarded.push(item.id);
+      }
+      if (ml >= 2) {
+        const omegaReward = allShopItems.find(i => i.rewardSource === "boss:any-omega");
+        if (omegaReward && !inventory.includes(omegaReward.id) && !itemsAwarded.includes(omegaReward.id)) {
+          itemsAwarded.push(omegaReward.id);
+        }
+      }
+      const REGULAR_BOSSES = ["chaos-storm", "dr-blackout", "mutation-master", "professor-meltdown", "gravity-king", "plague-lord", "tecton-the-shaker", "nebula-queen"];
+      const allRegularDefeated = REGULAR_BOSSES.every(b => (updatedBosses[b] || 0) > 0);
+      if (allRegularDefeated) {
+        const allBossReward = allShopItems.find(i => i.rewardSource === "boss:all-regular");
+        if (allBossReward && !inventory.includes(allBossReward.id) && !itemsAwarded.includes(allBossReward.id)) {
+          itemsAwarded.push(allBossReward.id);
+        }
+      }
+
+      const badgesAwarded: string[] = [];
+      const BOSS_BADGE_MAP: Record<string, string[]> = {
+        "chaos-storm": ["storm-slayer", "supercell-survivor", "hypercane-hero"],
+        "dr-blackout": ["power-restorer", "overload-overcomer", "singularity-stopper"],
+        "mutation-master": ["gene-protector", "chimera-conqueror", "genome-guardian"],
+        "professor-meltdown": ["meltdown-master", "catalyst-crusher", "antimatter-ace"],
+        "gravity-king": ["gravity-guardian", "singularity-survivor", "dimension-defender"],
+        "plague-lord": ["plague-purger", "pandemic-preventer", "extinction-ender"],
+        "tecton-the-shaker": ["quake-stopper", "rift-closer", "world-saver"],
+        "nebula-queen": ["star-savior", "nova-tamer", "cosmic-champion"],
+        "the-void": ["void-vanquisher", "abyss-walker"],
+        "professor-paradox": ["paradox-solver", "loop-breaker"],
+        "king-element": ["element-king", "titan-tamer"],
+        "the-architect": ["master-builder", "machine-breaker"],
+        "dark-matter": ["dark-warden", "singularity-stopper-2", "universe-saver"],
+        "nano-swarm": ["nano-tamer", "goo-buster", "nano-destroyer"],
+        "quantum-computer": ["quantum-crusher", "reality-anchor", "loop-master"],
+      };
+      const badges = user.badges || [];
+      const bossBadges = BOSS_BADGE_MAP[bossId];
+      if (bossBadges) {
+        for (let i = 0; i <= Math.min(ml, bossBadges.length - 1); i++) {
+          if (!badges.includes(bossBadges[i]) && !badgesAwarded.includes(bossBadges[i])) {
+            badgesAwarded.push(bossBadges[i]);
+          }
+        }
+      }
+      if (allRegularDefeated && !badges.includes("boss-slayer")) {
+        badgesAwarded.push("boss-slayer");
+      }
+
+      const updates: any = { bossesDefeated: updatedBosses };
+      if (itemsAwarded.length > 0) updates.inventory = [...inventory, ...itemsAwarded];
+      if (badgesAwarded.length > 0) updates.badges = [...badges, ...badgesAwarded];
+
+      await storage.updateUser(userId, updates);
+      res.json({ success: true, bossesDefeated: updatedBosses, itemsAwarded, badgesAwarded });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to grant boss kill" });
+    }
+  });
+
+  app.post("/api/admin/users/:id/grant-reward-item", requireAdmin, async (req, res) => {
+    try {
+      const userId = Number(req.params.id);
+      const { itemId } = req.body;
+      if (!itemId) return res.status(400).json({ message: "Item ID required" });
+
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const inventory = user.inventory || [];
+      if (inventory.includes(itemId)) {
+        return res.status(400).json({ message: "User already owns this item" });
+      }
+
+      const allItems = await storage.getShopItems();
+      const item = allItems.find(i => i.id === itemId);
+      if (!item) return res.status(400).json({ message: "Item not found in shop" });
+      if (!item.rewardSource && item.price > 0) {
+        return res.status(400).json({ message: "Only reward/secret items can be granted this way" });
+      }
+
+      await storage.updateUser(userId, { inventory: [...inventory, itemId] } as any);
+      res.json({ success: true, itemId });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to grant reward item" });
+    }
+  });
+
+  const ADMINS_FAVOURITE_COINS = 500;
+
+  app.post("/api/admin/users/:id/grant-favourite", requireAdmin, async (req, res) => {
+    try {
+      const userId = Number(req.params.id);
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const badges = user.badges || [];
+      if (badges.includes("admins-favourite")) {
+        return res.status(400).json({ message: "User already has Admin's Favourite badge" });
+      }
+
+      await storage.updateUser(userId, {
+        badges: [...badges, "admins-favourite"],
+        coins: user.coins + ADMINS_FAVOURITE_COINS,
+      } as any);
+      res.json({ success: true, coinsAwarded: ADMINS_FAVOURITE_COINS });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to grant favourite badge" });
     }
   });
 

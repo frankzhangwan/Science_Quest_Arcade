@@ -1082,6 +1082,7 @@ export const BADGES: BadgeInfo[] = [
   { id: "quantum-crusher", name: "Quantum Crusher", description: "Defeat The Quantum Computer", icon: "Cpu", color: "hsl(280, 85%, 50%)", requirement: "Beat the quantum AI boss" },
   { id: "reality-anchor", name: "Reality Anchor", description: "Defeat The Qubit Storm (mutated Quantum Computer)", icon: "Cpu", color: "hsl(280, 85%, 35%)", requirement: "Beat the mutated quantum boss" },
   { id: "loop-master", name: "Loop Master", description: "Defeat The Infinite Loop (omega Quantum Computer)", icon: "Cpu", color: "hsl(280, 85%, 20%)", requirement: "Beat the omega quantum boss" },
+  { id: "admins-favourite", name: "Admin's Favourite", description: "Hand-picked by an admin as a standout player", icon: "Heart", color: "hsl(340, 90%, 55%)", requirement: "Granted by an admin" },
 ];
 
 export const AVATARS: AvatarInfo[] = [

@@ -8,7 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Shield, Users, MessageCircle, Gamepad2, CheckCircle, XCircle,
   Trash2, Eye, Crown, Coins, Gem, Star, Zap, Award, Save, RefreshCw,
-  AlertTriangle, RotateCcw, UserX, Trophy, Plus, Loader2, Clock
+  AlertTriangle, RotateCcw, UserX, Trophy, Plus, Loader2, Clock,
+  Swords, Heart, Gift, Package
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -32,7 +33,50 @@ interface AdminUser {
   isUltraAdmin: boolean;
   banned: boolean;
   strikes: number;
+  inventory: string[];
+  bossesDefeated: Record<string, number>;
 }
+
+const ALL_BOSSES = [
+  { id: "chaos-storm", name: "The Chaos Storm" },
+  { id: "dr-blackout", name: "Dr. Blackout" },
+  { id: "mutation-master", name: "The Mutation Master" },
+  { id: "professor-meltdown", name: "Professor Meltdown" },
+  { id: "gravity-king", name: "The Gravity King" },
+  { id: "plague-lord", name: "The Plague Lord" },
+  { id: "tecton-the-shaker", name: "Tecton the Shaker" },
+  { id: "nebula-queen", name: "The Nebula Queen" },
+  { id: "the-void", name: "The Void (Secret)" },
+  { id: "professor-paradox", name: "Professor Paradox (Secret)" },
+  { id: "king-element", name: "King Element (Secret)" },
+  { id: "the-architect", name: "The Architect (Secret)" },
+  { id: "dark-matter", name: "Dark Matter (Secret)" },
+  { id: "nano-swarm", name: "The Nano Swarm (Secret)" },
+  { id: "quantum-computer", name: "The Quantum Computer (Secret)" },
+];
+
+const REWARD_ITEMS = [
+  { id: "reward-storm-crown", name: "Storm Crown (Decoration)" },
+  { id: "reward-circuit-aura", name: "Circuit Aura (Decoration)" },
+  { id: "reward-gene-cloak", name: "Gene Cloak (Decoration)" },
+  { id: "reward-meltdown-flask", name: "Meltdown Flask (Follower)" },
+  { id: "reward-gravity-wings", name: "Gravity Wings (Decoration)" },
+  { id: "reward-plague-mask", name: "Plague Mask (Avatar)" },
+  { id: "reward-void-shadow", name: "Void Shadow (Follower)" },
+  { id: "reward-paradox-clock", name: "Paradox Clock (Decoration)" },
+  { id: "reward-element-crown", name: "Element Crown (Avatar)" },
+  { id: "reward-omega-title", name: "Omega Slayer Title" },
+  { id: "reward-tecton-tremor", name: "Tremor Aura (Decoration)" },
+  { id: "reward-nebula-crown", name: "Nebula Crown (Avatar)" },
+  { id: "reward-architect-blueprint", name: "Blueprint Follower" },
+  { id: "reward-dark-matter-veil", name: "Dark Matter Veil (Decoration)" },
+  { id: "reward-nano-companion", name: "Nano Companion (Follower)" },
+  { id: "reward-quantum-glitch", name: "Quantum Glitch (Decoration)" },
+  { id: "reward-all-bosses", name: "Boss Slayer Avatar" },
+  { id: "reward-speed-title", name: "Speed Demon Title" },
+  { id: "reward-tournament-title", name: "Tournament Champion Title" },
+  { id: "reward-clan-champion", name: "Clan Champion Title" },
+];
 
 export default function AdminPage() {
   const { toast } = useToast();
@@ -205,6 +249,51 @@ function UsersTab() {
   });
   const [editing, setEditing] = useState<number | null>(null);
   const [editData, setEditData] = useState<{ xp: string; coins: string; gems: string; rebirthLevel: string; badges: string }>({ xp: "", coins: "", gems: "", rebirthLevel: "", badges: "" });
+  const [bossPanel, setBossPanel] = useState<number | null>(null);
+  const [selectedBoss, setSelectedBoss] = useState("");
+  const [selectedMutation, setSelectedMutation] = useState("0");
+  const [rewardPanel, setRewardPanel] = useState<number | null>(null);
+  const [selectedReward, setSelectedReward] = useState("");
+
+  const grantBossKill = useMutation({
+    mutationFn: ({ id, bossId, mutationLevel }: { id: number; bossId: string; mutationLevel: number }) =>
+      apiRequest("POST", `/api/admin/users/${id}/grant-boss-kill`, { bossId, mutationLevel }),
+    onSuccess: async (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      const boss = ALL_BOSSES.find(b => b.id === variables.bossId);
+      const mutLabel = variables.mutationLevel === 0 ? "Base" : variables.mutationLevel === 1 ? "Mutation" : "Omega";
+      toast({ title: `Granted ${boss?.name || variables.bossId} (${mutLabel}) kill!` });
+      setBossPanel(null);
+      setSelectedBoss("");
+      setSelectedMutation("0");
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const grantRewardItem = useMutation({
+    mutationFn: ({ id, itemId }: { id: number; itemId: string }) =>
+      apiRequest("POST", `/api/admin/users/${id}/grant-reward-item`, { itemId }),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      const item = REWARD_ITEMS.find(r => r.id === variables.itemId);
+      toast({ title: `Granted ${item?.name || variables.itemId}!` });
+      setRewardPanel(null);
+      setSelectedReward("");
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const grantFavourite = useMutation({
+    mutationFn: (id: number) => apiRequest("POST", `/api/admin/users/${id}/grant-favourite`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({ title: "Admin's Favourite badge granted with 500 coins!" });
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
 
   const updateUser = useMutation({
     mutationFn: ({ id, data }: { id: number; data: any }) => apiRequest("POST", `/api/admin/users/${id}/update`, data),
@@ -385,6 +474,41 @@ function UsersTab() {
               <Button size="sm" variant="outline" onClick={() => editing === user.id ? setEditing(null) : startEdit(user)} className="font-bold" data-testid={`button-edit-user-${user.id}`}>
                 {editing === user.id ? "Cancel" : "Edit"}
               </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => { setBossPanel(bossPanel === user.id ? null : user.id); setRewardPanel(null); setSelectedBoss(""); setSelectedMutation("0"); }}
+                className="gap-1 font-bold text-xs text-blue-600 dark:text-blue-400 border-blue-400"
+                data-testid={`button-grant-boss-${user.id}`}
+              >
+                <Swords className="w-3 h-3" /> Boss Kill
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => { setRewardPanel(rewardPanel === user.id ? null : user.id); setBossPanel(null); setSelectedReward(""); }}
+                className="gap-1 font-bold text-xs text-emerald-600 dark:text-emerald-400 border-emerald-400"
+                data-testid={`button-grant-reward-${user.id}`}
+              >
+                <Gift className="w-3 h-3" /> Reward Item
+              </Button>
+              {!(user.badges || []).includes("admins-favourite") && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => { if (confirm(`Give ${user.username} the Admin's Favourite badge + 500 coins?`)) grantFavourite.mutate(user.id); }}
+                  className="gap-1 font-bold text-xs text-pink-600 dark:text-pink-400 border-pink-400"
+                  disabled={grantFavourite.isPending}
+                  data-testid={`button-grant-favourite-${user.id}`}
+                >
+                  <Heart className="w-3 h-3" /> Favourite
+                </Button>
+              )}
+              {(user.badges || []).includes("admins-favourite") && (
+                <Badge className="bg-pink-500/20 text-pink-600 dark:text-pink-400 text-[10px] gap-0.5 border-pink-400/50">
+                  <Heart className="w-2.5 h-2.5" /> Favourite
+                </Badge>
+              )}
             </div>
           </div>
 
@@ -436,6 +560,90 @@ function UsersTab() {
               </div>
               <Button size="sm" onClick={() => saveEdit(user.id)} disabled={updateUser.isPending} className="gap-1 font-bold" data-testid="button-save-user">
                 <Save className="w-3 h-3" /> Save Changes
+              </Button>
+            </div>
+          )}
+
+          {bossPanel === user.id && (
+            <div className="mt-3 pt-3 border-t space-y-3">
+              <h4 className="text-sm font-bold flex items-center gap-1.5"><Swords className="w-4 h-4 text-blue-500" /> Grant Boss Kill</h4>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-xs font-bold text-muted-foreground">Boss</label>
+                  <select
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm"
+                    value={selectedBoss}
+                    onChange={e => setSelectedBoss(e.target.value)}
+                    data-testid={`select-boss-${user.id}`}
+                  >
+                    <option value="">Select a boss...</option>
+                    {ALL_BOSSES.map(b => {
+                      const defeated = (user.bossesDefeated || {})[b.id] || 0;
+                      return (
+                        <option key={b.id} value={b.id}>
+                          {b.name} {defeated > 0 ? `(defeated lv${defeated})` : ""}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-muted-foreground">Mutation Level</label>
+                  <select
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm"
+                    value={selectedMutation}
+                    onChange={e => setSelectedMutation(e.target.value)}
+                    data-testid={`select-mutation-${user.id}`}
+                  >
+                    <option value="0">Base Form</option>
+                    <option value="1">Mutation 1</option>
+                    <option value="2">Omega Form</option>
+                  </select>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => selectedBoss && grantBossKill.mutate({ id: user.id, bossId: selectedBoss, mutationLevel: parseInt(selectedMutation) })}
+                disabled={!selectedBoss || grantBossKill.isPending}
+                className="gap-1 font-bold"
+                data-testid={`button-confirm-boss-${user.id}`}
+              >
+                <Swords className="w-3 h-3" /> Grant Kill
+              </Button>
+            </div>
+          )}
+
+          {rewardPanel === user.id && (
+            <div className="mt-3 pt-3 border-t space-y-3">
+              <h4 className="text-sm font-bold flex items-center gap-1.5"><Gift className="w-4 h-4 text-emerald-500" /> Grant Reward Item</h4>
+              <div className="max-h-48 overflow-y-auto border rounded-md p-2 space-y-1">
+                {REWARD_ITEMS.map(item => {
+                  const owned = (user.inventory || []).includes(item.id);
+                  return (
+                    <label key={item.id} className={`flex items-center gap-2 text-xs p-1 rounded ${owned ? "opacity-50" : "cursor-pointer hover:bg-muted/50"}`}>
+                      <input
+                        type="radio"
+                        name={`reward-${user.id}`}
+                        value={item.id}
+                        checked={selectedReward === item.id}
+                        onChange={() => setSelectedReward(item.id)}
+                        disabled={owned}
+                        data-testid={`radio-reward-${item.id}-${user.id}`}
+                      />
+                      <span className="font-semibold">{item.name}</span>
+                      {owned && <Badge variant="outline" className="text-[9px] px-1 py-0">Owned</Badge>}
+                    </label>
+                  );
+                })}
+              </div>
+              <Button
+                size="sm"
+                onClick={() => selectedReward && grantRewardItem.mutate({ id: user.id, itemId: selectedReward })}
+                disabled={!selectedReward || grantRewardItem.isPending}
+                className="gap-1 font-bold"
+                data-testid={`button-confirm-reward-${user.id}`}
+              >
+                <Package className="w-3 h-3" /> Grant Item
               </Button>
             </div>
           )}
