@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Sun, Moon, Volume2, VolumeX, LogOut, Sparkles, Rocket, Palette, Eye, EyeOff } from "lucide-react";
+import { Sun, Moon, Volume2, VolumeX, LogOut, Sparkles, Rocket, Palette, Eye, EyeOff, Gem } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Switch } from "@/components/ui/switch";
@@ -36,6 +36,7 @@ export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProp
   const [decorationsEnabled, setDecorationsEnabled] = useCosmeticToggle("cosmetic-decorations", true);
   const [badgeStylesEnabled, setBadgeStylesEnabled] = useCosmeticToggle("cosmetic-badge-styles", true);
   const [themesEnabled, setThemesEnabled] = useCosmeticToggle("cosmetic-themes", true);
+  const [gemUpgradesEnabled, setGemUpgradesEnabled] = useCosmeticToggle("cosmetic-gem-upgrades", true);
 
   useEffect(() => {
     if (darkMode) {
@@ -47,13 +48,14 @@ export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProp
     }
   }, [darkMode]);
 
-  const allEnabled = followersEnabled && decorationsEnabled && badgeStylesEnabled && themesEnabled;
+  const allEnabled = followersEnabled && decorationsEnabled && badgeStylesEnabled && themesEnabled && gemUpgradesEnabled;
   const toggleAll = () => {
     const newVal = !allEnabled;
     setFollowersEnabled(newVal);
     setDecorationsEnabled(newVal);
     setBadgeStylesEnabled(newVal);
     setThemesEnabled(newVal);
+    setGemUpgradesEnabled(newVal);
   };
 
   return (
@@ -166,6 +168,21 @@ export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProp
               data-testid="switch-toggle-themes"
             />
           </div>
+
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Gem className="w-4 h-4 text-emerald-500" />
+              <span className="text-sm font-semibold">Gem Upgrades</span>
+            </div>
+            <Switch
+              checked={gemUpgradesEnabled}
+              onCheckedChange={setGemUpgradesEnabled}
+              data-testid="switch-toggle-gem-upgrades"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground -mt-2">
+            Disable to turn off all gem upgrade effects (XP Boost, Double Coins, etc.)
+          </p>
         </CardContent>
       </Card>
 

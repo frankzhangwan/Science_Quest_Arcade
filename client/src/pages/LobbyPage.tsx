@@ -144,10 +144,12 @@ export default function LobbyPage() {
     }
 
     try {
+      const gemUpgradesDisabled = localStorage.getItem("cosmetic-gem-upgrades") === "false";
       await apiRequest("POST", "/api/game/result", {
         gameId: selectedGameId,
         score,
         won,
+        gemUpgradesDisabled,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
     } catch {}

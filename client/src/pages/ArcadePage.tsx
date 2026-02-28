@@ -90,7 +90,8 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
 
   const handleGameComplete = async (score: number, won: boolean, gameId: string, difficulty: string = "medium") => {
     try {
-      const res = await apiRequest("POST", "/api/game/result", { gameId, score, won, difficulty });
+      const gemUpgradesDisabled = localStorage.getItem("cosmetic-gem-upgrades") === "false";
+      const res = await apiRequest("POST", "/api/game/result", { gameId, score, won, difficulty, gemUpgradesDisabled });
       const data = await res.json();
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       queryClient.invalidateQueries({ queryKey: ["/api/daily-challenge"] });

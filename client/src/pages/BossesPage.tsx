@@ -882,8 +882,9 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
   const { toast } = useToast();
   const { user } = useAuth();
   const rebirthLevel = user?.rebirthLevel || 0;
-  const hasBossInsight = user?.inventory?.includes("upgrade-boss-insight") ?? false;
-  const hasBossRush = user?.inventory?.includes("upgrade-boss-rush") ?? false;
+  const gemUpgradesEnabled = localStorage.getItem("cosmetic-gem-upgrades") !== "false";
+  const hasBossInsight = gemUpgradesEnabled && (user?.inventory?.includes("upgrade-boss-insight") ?? false);
+  const hasBossRush = gemUpgradesEnabled && (user?.inventory?.includes("upgrade-boss-rush") ?? false);
   const hasLuckyAnswer = user?.inventory?.includes("powerup-lucky-answer") ?? false;
   const hasScienceScanner = user?.inventory?.includes("powerup-science-scanner") ?? false;
   const [fightingBoss, setFightingBoss] = useState<BossBattle | null>(null);
@@ -935,7 +936,7 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
             if (allDefeated) onEarnBadge("boss-slayer");
             apiRequest("POST", "/api/daily-challenge/complete", { challengeType: "boss-challenge" }).catch(() => {});
             
-            apiRequest("POST", "/api/boss/defeat", { bossId: fightingBoss.id, mutationLevel: fightingForm.mutationLevel })
+            apiRequest("POST", "/api/boss/defeat", { bossId: fightingBoss.id, mutationLevel: fightingForm.mutationLevel, gemUpgradesDisabled: !gemUpgradesEnabled })
               .then(async (r) => {
                 const data = await r.json();
                 const parts: string[] = [];

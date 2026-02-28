@@ -174,9 +174,9 @@ export default function ProfilePage({
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
-        <Card className={`p-6 lg:col-span-1 ${inventory.includes("upgrade-golden-profile") ? "border-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.15)]" : "border-border"}`} data-testid="card-profile">
+        <Card className={`p-6 lg:col-span-1 ${localStorage.getItem("cosmetic-gem-upgrades") !== "false" && inventory.includes("upgrade-golden-profile") ? "border-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.15)]" : "border-border"}`} data-testid="card-profile">
           <div className="text-center">
-            <div className={`w-24 h-24 rounded-full bg-gradient-to-br ${inventory.includes("upgrade-golden-profile") ? "from-yellow-400 to-amber-500" : "from-purple-500 to-blue-500"} flex items-center justify-center mx-auto mb-4 ${inventory.includes("upgrade-golden-profile") ? "ring-4 ring-yellow-400 shadow-[0_0_15px_rgba(250,204,21,0.4)]" : ""}`} data-testid="profile-avatar-container">
+            <div className={`w-24 h-24 rounded-full bg-gradient-to-br ${localStorage.getItem("cosmetic-gem-upgrades") !== "false" && inventory.includes("upgrade-golden-profile") ? "from-yellow-400 to-amber-500" : "from-purple-500 to-blue-500"} flex items-center justify-center mx-auto mb-4 ${localStorage.getItem("cosmetic-gem-upgrades") !== "false" && inventory.includes("upgrade-golden-profile") ? "ring-4 ring-yellow-400 shadow-[0_0_15px_rgba(250,204,21,0.4)]" : ""}`} data-testid="profile-avatar-container">
               <AvatarIcon className="w-12 h-12 text-white" />
             </div>
 

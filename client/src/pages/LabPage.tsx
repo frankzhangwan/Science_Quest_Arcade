@@ -805,7 +805,8 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
 
   const handleExperimentComplete = async (experimentId: string) => {
     try {
-      const res = await apiRequest("POST", "/api/experiment/complete", { experimentId });
+      const gemUpgradesDisabled = localStorage.getItem("cosmetic-gem-upgrades") === "false";
+      const res = await apiRequest("POST", "/api/experiment/complete", { experimentId, gemUpgradesDisabled });
       const data = await res.json();
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       let desc = `You earned ${data.rewards.xp} XP and ${data.rewards.coins} coins!`;

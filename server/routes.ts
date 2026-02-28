@@ -284,11 +284,12 @@ export async function registerRoutes(
   app.post("/api/game/result", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
-      const { gameId, score, won, difficulty } = req.body;
+      const { gameId, score, won, difficulty, gemUpgradesDisabled } = req.body;
       if (!gameId || typeof score !== "number") {
         return res.status(400).json({ message: "Invalid game result" });
       }
       const diff = difficulty || "medium";
+      const upgradesOff = gemUpgradesDisabled === true;
 
       const user = await storage.getUser(req.user!.id);
       if (!user) return res.status(404).json({ message: "User not found" });
@@ -297,15 +298,15 @@ export async function registerRoutes(
       let coinsEarned = Math.floor(score / 10) + (won ? 15 : 5);
 
       const activeUpgrades: string[] = [];
-      if (user.inventory.includes("upgrade-xp-boost")) {
+      if (!upgradesOff && user.inventory.includes("upgrade-xp-boost")) {
         xpEarned = Math.floor(xpEarned * 2);
         activeUpgrades.push("upgrade-xp-boost");
       }
-      if (user.inventory.includes("upgrade-double-coins")) {
+      if (!upgradesOff && user.inventory.includes("upgrade-double-coins")) {
         coinsEarned = Math.floor(coinsEarned * 2);
         activeUpgrades.push("upgrade-double-coins");
       }
-      if (user.inventory.includes("upgrade-coin-magnet")) {
+      if (!upgradesOff && user.inventory.includes("upgrade-coin-magnet")) {
         coinsEarned = Math.floor(coinsEarned * 1.25);
         activeUpgrades.push("upgrade-coin-magnet");
       }
@@ -367,7 +368,7 @@ export async function registerRoutes(
           streak = streak + 1;
         } else if (streak > 1) {
           let shielded = false;
-          if (user.inventory.includes("upgrade-streak-shield")) {
+          if (!upgradesOff && user.inventory.includes("upgrade-streak-shield")) {
             const lastShieldUsed = user.lastStreakShieldDate || "";
             const daysSinceShield = lastShieldUsed ? Math.floor((Date.now() - new Date(lastShieldUsed).getTime()) / 86400000) : 999;
             if (daysSinceShield >= 7) {
@@ -541,10 +542,11 @@ export async function registerRoutes(
   app.post("/api/boss/defeat", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
-      const { bossId, mutationLevel } = req.body;
+      const { bossId, mutationLevel, gemUpgradesDisabled } = req.body;
       if (!bossId || mutationLevel === undefined) {
         return res.status(400).json({ message: "Boss ID and mutation level required" });
       }
+      const bossUpgradesOff = gemUpgradesDisabled === true;
       
       const user = await storage.getUser(req.user!.id);
       if (!user) return res.status(404).json({ message: "User not found" });
@@ -556,7 +558,7 @@ export async function registerRoutes(
 
       let bossXpMultiplier = 1;
       let bossCoinsMultiplier = 1;
-      if (user.inventory.includes("upgrade-boss-rush")) {
+      if (!bossUpgradesOff && user.inventory.includes("upgrade-boss-rush")) {
         bossXpMultiplier = 1.5;
         bossCoinsMultiplier = 1.5;
       }
@@ -626,8 +628,9 @@ export async function registerRoutes(
   app.post("/api/experiment/complete", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
-      const { experimentId } = req.body;
+      const { experimentId, gemUpgradesDisabled } = req.body;
       if (!experimentId) return res.status(400).json({ message: "Experiment ID required" });
+      const labUpgradesOff = gemUpgradesDisabled === true;
 
       const user = await storage.getUser(req.user!.id);
       if (!user) return res.status(404).json({ message: "User not found" });
@@ -641,17 +644,17 @@ export async function registerRoutes(
       let xpEarned = 25;
       let coinsEarned = 10;
 
-      if (user.inventory.includes("upgrade-lab-mastery")) {
+      if (!labUpgradesOff && user.inventory.includes("upgrade-lab-mastery")) {
         xpEarned = Math.floor(xpEarned * 3);
         coinsEarned = Math.floor(coinsEarned * 3);
       }
-      if (user.inventory.includes("upgrade-xp-boost")) {
+      if (!labUpgradesOff && user.inventory.includes("upgrade-xp-boost")) {
         xpEarned = Math.floor(xpEarned * 2);
       }
-      if (user.inventory.includes("upgrade-double-coins")) {
+      if (!labUpgradesOff && user.inventory.includes("upgrade-double-coins")) {
         coinsEarned = Math.floor(coinsEarned * 2);
       }
-      if (user.inventory.includes("upgrade-coin-magnet")) {
+      if (!labUpgradesOff && user.inventory.includes("upgrade-coin-magnet")) {
         coinsEarned = Math.floor(coinsEarned * 1.25);
       }
       const labNow = Date.now();
