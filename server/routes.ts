@@ -947,21 +947,24 @@ export async function registerRoutes(
         }
         await storage.updateUser(top.id, { inventory: top.inventory } as any);
         for (let i = 1; i < leaders.length; i++) {
-          const hasTitle = leaders[i].inventory.includes(TITLE_ID);
-          const hasTheme = leaders[i].inventory.includes(THEME_ID);
-          if (hasTitle || hasTheme) {
-            let filtered = leaders[i].inventory.filter((x: string) => x !== TITLE_ID && x !== THEME_ID);
+          const hasAny = itemsToGrant.some(item => leaders[i].inventory.includes(item));
+          if (hasAny) {
+            let filtered = leaders[i].inventory.filter((x: string) => !itemsToGrant.includes(x));
             await storage.updateUser(leaders[i].id, { inventory: filtered } as any);
             leaders[i].inventory = filtered;
             const cosmetics = leaders[i].equippedCosmetics as any || {};
             let cosmeticUpdates: any = {};
             if (cosmetics.title === TITLE_ID) cosmeticUpdates.title = null;
             if (cosmetics.theme === THEME_ID) cosmeticUpdates.theme = null;
+            if (cosmetics.decoration === DECO_ID) cosmeticUpdates.decoration = null;
             if (Object.keys(cosmeticUpdates).length > 0) {
               await storage.updateUser(leaders[i].id, { equippedCosmetics: { ...cosmetics, ...cosmeticUpdates } } as any);
               if (cosmeticUpdates.theme) {
                 await storage.updateUser(leaders[i].id, { equippedTheme: null } as any);
               }
+            }
+            if ((leaders[i] as any).avatarId === AVATAR_ID) {
+              await storage.updateUser(leaders[i].id, { avatarId: "astronaut" } as any);
             }
           }
         }
@@ -972,29 +975,37 @@ export async function registerRoutes(
         const topClanMembers = await storage.getClanMembers(sortedClans[0].id);
         const CLAN_TITLE = "title-clan-1st";
         const CLAN_THEME = "theme-clan-champion";
+        const CLAN_AVATAR = "avatar-clan-champion";
+        const CLAN_DECO = "deco-clan-champion";
+        const clanItems = [CLAN_TITLE, CLAN_THEME, CLAN_AVATAR, CLAN_DECO];
         for (const m of topClanMembers) {
           let inv = [...m.inventory];
-          if (!inv.includes(CLAN_TITLE)) inv.push(CLAN_TITLE);
-          if (!inv.includes(CLAN_THEME)) inv.push(CLAN_THEME);
-          if (inv.length !== m.inventory.length) {
+          let changed = false;
+          for (const item of clanItems) {
+            if (!inv.includes(item)) { inv.push(item); changed = true; }
+          }
+          if (changed) {
             await storage.updateUser(m.id, { inventory: inv } as any);
           }
         }
         for (let i = 1; i < sortedClans.length; i++) {
           const members = await storage.getClanMembers(sortedClans[i].id);
           for (const m of members) {
-            const hasTitle = m.inventory.includes(CLAN_TITLE);
-            const hasTheme = m.inventory.includes(CLAN_THEME);
-            if (hasTitle || hasTheme) {
-              const filtered = m.inventory.filter((x: string) => x !== CLAN_TITLE && x !== CLAN_THEME);
+            const hasAny = clanItems.some(item => m.inventory.includes(item));
+            if (hasAny) {
+              const filtered = m.inventory.filter((x: string) => !clanItems.includes(x));
               await storage.updateUser(m.id, { inventory: filtered } as any);
               const cosmetics = m.equippedCosmetics as any || {};
               let updates: any = {};
               if (cosmetics.title === CLAN_TITLE) updates.title = null;
               if (cosmetics.theme === CLAN_THEME) updates.theme = null;
+              if (cosmetics.decoration === CLAN_DECO) updates.decoration = null;
               if (Object.keys(updates).length > 0) {
                 await storage.updateUser(m.id, { equippedCosmetics: { ...cosmetics, ...updates } } as any);
                 if (updates.theme) await storage.updateUser(m.id, { equippedTheme: null } as any);
+              }
+              if (m.avatarId === CLAN_AVATAR) {
+                await storage.updateUser(m.id, { avatarId: "astronaut" } as any);
               }
             }
           }
@@ -1006,29 +1017,37 @@ export async function registerRoutes(
         const topTeamMembers = await storage.getTeamMembers(sortedTeams[0].id);
         const TEAM_TITLE = "title-team-1st";
         const TEAM_THEME = "theme-team-champion";
+        const TEAM_AVATAR = "avatar-team-champion";
+        const TEAM_DECO = "deco-team-champion";
+        const teamItems = [TEAM_TITLE, TEAM_THEME, TEAM_AVATAR, TEAM_DECO];
         for (const m of topTeamMembers) {
           let inv = [...m.inventory];
-          if (!inv.includes(TEAM_TITLE)) inv.push(TEAM_TITLE);
-          if (!inv.includes(TEAM_THEME)) inv.push(TEAM_THEME);
-          if (inv.length !== m.inventory.length) {
+          let changed = false;
+          for (const item of teamItems) {
+            if (!inv.includes(item)) { inv.push(item); changed = true; }
+          }
+          if (changed) {
             await storage.updateUser(m.id, { inventory: inv } as any);
           }
         }
         for (let i = 1; i < sortedTeams.length; i++) {
           const members = await storage.getTeamMembers(sortedTeams[i].id);
           for (const m of members) {
-            const hasTitle = m.inventory.includes(TEAM_TITLE);
-            const hasTheme = m.inventory.includes(TEAM_THEME);
-            if (hasTitle || hasTheme) {
-              const filtered = m.inventory.filter((x: string) => x !== TEAM_TITLE && x !== TEAM_THEME);
+            const hasAny = teamItems.some(item => m.inventory.includes(item));
+            if (hasAny) {
+              const filtered = m.inventory.filter((x: string) => !teamItems.includes(x));
               await storage.updateUser(m.id, { inventory: filtered } as any);
               const cosmetics = m.equippedCosmetics as any || {};
               let updates: any = {};
               if (cosmetics.title === TEAM_TITLE) updates.title = null;
               if (cosmetics.theme === TEAM_THEME) updates.theme = null;
+              if (cosmetics.decoration === TEAM_DECO) updates.decoration = null;
               if (Object.keys(updates).length > 0) {
                 await storage.updateUser(m.id, { equippedCosmetics: { ...cosmetics, ...updates } } as any);
                 if (updates.theme) await storage.updateUser(m.id, { equippedTheme: null } as any);
+              }
+              if (m.avatarId === TEAM_AVATAR) {
+                await storage.updateUser(m.id, { avatarId: "astronaut" } as any);
               }
             }
           }

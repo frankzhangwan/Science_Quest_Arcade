@@ -51,6 +51,9 @@ const DECORATION_CONFIGS: Record<string, DecoConfig> = {
   "reward-dark-matter-veil": { type: "vignette", colors: ["#1e1b4b", "#312e81", "#0f0a2e"], intensity: 0.8 },
   "reward-quantum-glitch": { type: "scanlines", colors: ["#a855f7", "#7c3aed", "#6d28d9"], intensity: 0.3 },
   "reward-tournament-champion": { type: "shimmer-edge", colors: ["#facc15", "#f59e0b", "#eab308"], intensity: 0.8 },
+  "deco-clan-champion":   { type: "border-glow", colors: ["#4682b4", "#5b9bd5", "#6baed6"], intensity: 0.7 },
+  "deco-team-champion":   { type: "shimmer-edge", colors: ["#a855f7", "#7c3aed", "#9333ea"], intensity: 0.7 },
+  "deco-supreme-champion": { type: "plasma-border", colors: ["#facc15", "#f59e0b", "#ef4444", "#eab308"], intensity: 0.95 },
 };
 
 interface FloatingParticle {

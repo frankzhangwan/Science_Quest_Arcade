@@ -1104,6 +1104,9 @@ export const SHOP_AVATARS: { id: string; name: string; icon: string }[] = [
   { id: "reward-element-crown", name: "Element Crown", icon: "Crown" },
   { id: "reward-nebula-crown", name: "Nebula Crown", icon: "Star" },
   { id: "reward-all-bosses", name: "Boss Slayer", icon: "Swords" },
+  { id: "avatar-clan-champion", name: "Clan Champion", icon: "Shield" },
+  { id: "avatar-team-champion", name: "Team Champion", icon: "Star" },
+  { id: "avatar-supreme-champion", name: "Supreme Champion", icon: "Crown" },
 ];
 
 export function getXPForLevel(level: number): number {
