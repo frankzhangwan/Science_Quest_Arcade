@@ -35,6 +35,7 @@ export const users = pgTable("users", {
   rebirthMultiplier: integer("rebirth_multiplier").notNull().default(100),
   potions: text("potions").array().notNull().default(sql`ARRAY[]::text[]`),
   activePotions: jsonb("active_potions").notNull().default(sql`'[]'::jsonb`),
+  potionsUsed: integer("potions_used").notNull().default(0),
   equippedCosmetics: jsonb("equipped_cosmetics").notNull().default(sql`'{}'::jsonb`),
   lastStreakShieldDate: text("last_streak_shield_date"),
 });

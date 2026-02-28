@@ -679,13 +679,21 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
                 : `${bossForm.name} was too powerful this time. Keep learning and try again!`}
             </p>
             {won && !isReplay && (
-              <div className="flex gap-3 justify-center mb-3">
+              <div className="flex flex-wrap gap-2 justify-center mb-3">
                 <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 font-bold">
                   +{bossForm.mutationLevel === 0 ? 500 : bossForm.mutationLevel === 1 ? 750 : 1500} XP
                 </Badge>
                 <Badge className="bg-yellow-500/20 text-yellow-500 border-yellow-500/30 font-bold">
                   +{bossForm.mutationLevel === 0 ? 100 : bossForm.mutationLevel === 1 ? 200 : 500} Coins
                 </Badge>
+                <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 font-bold">
+                  {bossForm.badgeId.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())} Badge
+                </Badge>
+                {bossForm.mutationLevel >= 2 && (
+                  <Badge className="bg-cyan-500/20 text-cyan-400 border-cyan-500/30 font-bold">
+                    +5 Gems
+                  </Badge>
+                )}
               </div>
             )}
             {won && isReplay && (
@@ -933,6 +941,7 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
                 const parts: string[] = [];
                 if (data.gemsEarned > 0) parts.push(`${data.gemsEarned} gems`);
                 if (data.itemsAwarded?.length > 0) parts.push(`${data.itemsAwarded.length} reward item${data.itemsAwarded.length > 1 ? "s" : ""}`);
+                if (data.badgesAwarded?.length > 0) parts.push(`${data.badgesAwarded.length} badge${data.badgesAwarded.length > 1 ? "s" : ""}`);
                 if (parts.length > 0) {
                   toast({ title: "Boss Rewards!", description: `You earned ${parts.join(" and ")}!` });
                 }

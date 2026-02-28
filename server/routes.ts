@@ -318,6 +318,40 @@ export async function registerRoutes(
         activeUpgrades.push("powerup-bonus-round");
       }
 
+      const now = Date.now();
+      const activePotions = ((user.activePotions as any[]) || []).filter((p: any) => p.expiresAt > now);
+      const activePotionIds = activePotions.map((p: any) => p.potionId);
+      if (activePotionIds.includes("potion-xp-small")) {
+        xpEarned = Math.floor(xpEarned * 1.25);
+        activeUpgrades.push("potion-xp-small");
+      }
+      if (activePotionIds.includes("potion-xp-large")) {
+        xpEarned = Math.floor(xpEarned * 1.5);
+        activeUpgrades.push("potion-xp-large");
+      }
+      if (activePotionIds.includes("potion-xp-mega")) {
+        xpEarned = Math.floor(xpEarned * 3);
+        activeUpgrades.push("potion-xp-mega");
+      }
+      if (activePotionIds.includes("potion-coin-small")) {
+        coinsEarned = Math.floor(coinsEarned * 1.25);
+        activeUpgrades.push("potion-coin-small");
+      }
+      if (activePotionIds.includes("potion-coin-large")) {
+        coinsEarned = Math.floor(coinsEarned * 1.5);
+        activeUpgrades.push("potion-coin-large");
+      }
+      if (activePotionIds.includes("potion-mega")) {
+        xpEarned = Math.floor(xpEarned * 2);
+        coinsEarned = Math.floor(coinsEarned * 2);
+        activeUpgrades.push("potion-mega");
+      }
+      if (activePotionIds.includes("potion-lucky") && Math.random() < 0.3) {
+        xpEarned = Math.floor(xpEarned * 2);
+        coinsEarned = Math.floor(coinsEarned * 2);
+        activeUpgrades.push("potion-lucky");
+      }
+
       const existingScore = ((user.gameScores as Record<string, number>)?.[gameId]) || 0;
       const newScores = { ...(user.gameScores as Record<string, number>), [gameId]: Math.max(existingScore, score) };
 
@@ -331,10 +365,19 @@ export async function registerRoutes(
         const isConsecutive = user.lastPlayDate === yesterday.toISOString().split("T")[0];
         if (isConsecutive) {
           streak = streak + 1;
-        } else if (user.inventory.includes("upgrade-streak-shield") && streak > 1) {
-          const lastShieldUsed = user.lastStreakShieldDate || "";
-          const daysSinceShield = lastShieldUsed ? Math.floor((Date.now() - new Date(lastShieldUsed).getTime()) / 86400000) : 999;
-          if (daysSinceShield >= 7) {
+        } else if (streak > 1) {
+          let shielded = false;
+          if (user.inventory.includes("upgrade-streak-shield")) {
+            const lastShieldUsed = user.lastStreakShieldDate || "";
+            const daysSinceShield = lastShieldUsed ? Math.floor((Date.now() - new Date(lastShieldUsed).getTime()) / 86400000) : 999;
+            if (daysSinceShield >= 7) {
+              shielded = true;
+            }
+          }
+          if (!shielded && activePotionIds.includes("potion-shield")) {
+            shielded = true;
+          }
+          if (shielded) {
             streakShielded = true;
           } else {
             streak = 1;
@@ -477,6 +520,24 @@ export async function registerRoutes(
     }
   });
 
+  const BOSS_BADGE_MAP: Record<string, string[]> = {
+    "chaos-storm": ["storm-slayer", "supercell-survivor", "hypercane-hero"],
+    "dr-blackout": ["power-restorer", "overload-overcomer", "singularity-stopper"],
+    "mutation-master": ["gene-protector", "chimera-conqueror", "genome-guardian"],
+    "professor-meltdown": ["meltdown-master", "catalyst-crusher", "antimatter-ace"],
+    "gravity-king": ["gravity-guardian", "singularity-survivor", "dimension-defender"],
+    "plague-lord": ["plague-purger", "pandemic-preventer", "extinction-ender"],
+    "tecton-the-shaker": ["quake-stopper", "rift-closer", "world-saver"],
+    "nebula-queen": ["star-savior", "nova-tamer", "cosmic-champion"],
+    "the-void": ["void-vanquisher", "abyss-walker"],
+    "professor-paradox": ["paradox-solver", "loop-breaker"],
+    "king-element": ["element-king", "titan-tamer"],
+    "the-architect": ["master-builder", "machine-breaker"],
+    "dark-matter": ["dark-warden", "singularity-stopper-2", "universe-saver"],
+    "nano-swarm": ["nano-tamer", "goo-buster", "nano-destroyer"],
+    "quantum-computer": ["quantum-crusher", "reality-anchor", "loop-master"],
+  };
+
   app.post("/api/boss/defeat", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
@@ -527,6 +588,23 @@ export async function registerRoutes(
         }
       }
 
+      const badgesAwarded: string[] = [];
+      const bossBadges = BOSS_BADGE_MAP[bossId];
+      if (bossBadges) {
+        const badgeForLevel = bossBadges[Math.min(mutationLevel, bossBadges.length - 1)];
+        if (badgeForLevel && !(user.badges || []).includes(badgeForLevel)) {
+          badgesAwarded.push(badgeForLevel);
+        }
+        for (let i = 0; i < Math.min(mutationLevel, bossBadges.length - 1); i++) {
+          if (!(user.badges || []).includes(bossBadges[i]) && !badgesAwarded.includes(bossBadges[i])) {
+            badgesAwarded.push(bossBadges[i]);
+          }
+        }
+      }
+      if (allRegularDefeated && !(user.badges || []).includes("boss-slayer") && !badgesAwarded.includes("boss-slayer")) {
+        badgesAwarded.push("boss-slayer");
+      }
+
       const updates: any = { bossesDefeated: updatedBosses };
       if (gemsEarned > 0) {
         updates.gems = (user.gems || 0) + gemsEarned;
@@ -534,9 +612,12 @@ export async function registerRoutes(
       if (itemsAwarded.length > 0) {
         updates.inventory = [...user.inventory, ...itemsAwarded];
       }
+      if (badgesAwarded.length > 0) {
+        updates.badges = [...(user.badges || []), ...badgesAwarded];
+      }
       await storage.updateUser(user.id, updates);
       
-      res.json({ gemsEarned, itemsAwarded, bossXpMultiplier, bossCoinsMultiplier });
+      res.json({ gemsEarned, itemsAwarded, badgesAwarded, bossXpMultiplier, bossCoinsMultiplier });
     } catch (error) {
       res.status(500).json({ message: "Failed to record boss defeat" });
     }
@@ -573,6 +654,16 @@ export async function registerRoutes(
       if (user.inventory.includes("upgrade-coin-magnet")) {
         coinsEarned = Math.floor(coinsEarned * 1.25);
       }
+      const labNow = Date.now();
+      const labActivePotions = ((user.activePotions as any[]) || []).filter((p: any) => p.expiresAt > labNow);
+      const labActivePotionIds = labActivePotions.map((p: any) => p.potionId);
+      if (labActivePotionIds.includes("potion-xp-small")) xpEarned = Math.floor(xpEarned * 1.25);
+      if (labActivePotionIds.includes("potion-xp-large")) xpEarned = Math.floor(xpEarned * 1.5);
+      if (labActivePotionIds.includes("potion-xp-mega")) xpEarned = Math.floor(xpEarned * 3);
+      if (labActivePotionIds.includes("potion-coin-small")) coinsEarned = Math.floor(coinsEarned * 1.25);
+      if (labActivePotionIds.includes("potion-coin-large")) coinsEarned = Math.floor(coinsEarned * 1.5);
+      if (labActivePotionIds.includes("potion-mega")) { xpEarned = Math.floor(xpEarned * 2); coinsEarned = Math.floor(coinsEarned * 2); }
+      if (labActivePotionIds.includes("potion-lucky") && Math.random() < 0.3) { xpEarned = Math.floor(xpEarned * 2); coinsEarned = Math.floor(coinsEarned * 2); }
       const newXP = user.xp + xpEarned;
       const newLevel = computeLevel(newXP);
       const newBadges = [...(user.badges || [])];
@@ -2644,6 +2735,12 @@ export async function registerRoutes(
       const newRebirthLevel = user.rebirthLevel + 1;
       const newMultiplier = 100 + newRebirthLevel * 5;
 
+      const rebirthBadges: string[] = [];
+      const currentBadges = user.badges || [];
+      if (newRebirthLevel >= 1 && !currentBadges.includes("rebirth-rookie")) rebirthBadges.push("rebirth-rookie");
+      if (newRebirthLevel >= 5 && !currentBadges.includes("rebirth-veteran")) rebirthBadges.push("rebirth-veteran");
+      if (newRebirthLevel >= 10 && !currentBadges.includes("rebirth-master")) rebirthBadges.push("rebirth-master");
+
       const updated = await storage.updateUser(user.id, {
         rebirthLevel: newRebirthLevel,
         rebirthMultiplier: newMultiplier,
@@ -2657,6 +2754,7 @@ export async function registerRoutes(
         totalGamesPlayed: 0,
         equippedTheme: "default",
         equippedCosmetics: {},
+        badges: [...currentBadges, ...rebirthBadges],
       });
 
       const { password: _, ...safeUser } = updated as any;
@@ -2751,10 +2849,17 @@ export async function registerRoutes(
       );
       activePotions.push({ potionId, expiresAt });
 
-      await storage.updateUser(user.id, {
+      const newPotionsUsed = (user.potionsUsed || 0) + 1;
+      const potionUpdates: any = {
         potions,
         activePotions,
-      });
+        potionsUsed: newPotionsUsed,
+      };
+      if (newPotionsUsed >= 10 && !(user.badges || []).includes("potion-brewer")) {
+        potionUpdates.badges = [...(user.badges || []), "potion-brewer"];
+      }
+
+      await storage.updateUser(user.id, potionUpdates);
 
       const updated = await storage.getUser(user.id);
       const { password: _, ...safeUser } = updated as any;

@@ -43,6 +43,10 @@ The application is built with a modern web stack:
 - Election schema: `election` jsonb field on clans and teams tables (structure: `{ active, candidates: [{id, username, votes}], votes: {userId: candidateId}, startedAt, startedBy, totalMembers, winner? }`)
 - Trade Center uses escrow system (items/coins removed from seller on listing, returned on cancel)
 - Reward items (titles, badges earned from gameplay) are blocked from trading/gifting
+- Boss badges: Server awards badges via BOSS_BADGE_MAP in `/api/boss/defeat` route (maps bossId + mutationLevel to badge). Client also calls `onEarnBadge` for redundancy.
+- Rebirth badges: `rebirth-rookie` (1st), `rebirth-veteran` (5th), `rebirth-master` (10th) awarded in `/api/rebirth`
+- Potion tracking: `potionsUsed` column on users table, incremented on activation. `potion-brewer` badge at 10 uses.
+- Active potions: Checked in both `/api/game/result` and `/api/experiment/complete` for XP/coin multipliers. Potions stack if multiple are active. `potion-shield` also protects streak. `potion-lucky` gives 30% chance of double rewards.
 
 ## External Dependencies
 - **PostgreSQL**: Primary database for application data.
