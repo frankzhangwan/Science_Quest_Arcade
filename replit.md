@@ -35,6 +35,7 @@ The application is built with a modern web stack:
     - **Boss Mutation System**: Bosses have mutation levels (0-2). Defeating omega form (level 2) awards 5 gems + Omega Slayer Title. `bossesDefeated` properly persisted to DB. Server stores `mutationLevel + 1` to match client's count convention. Boss cards show specific boss name in omega reward text.
     - **Tournament Game Modes**: Each mode has unique mechanics: Boss Rush (3 lives, lose one on miss/timeout), Lab Challenge (hint button removes wrong option at -5pt cost), Element Hunt (time-based scoring, fast transitions, heavy time penalties), Speed Round (15s/25pts), Survival (elimination on wrong answer).
     - **Screen Decorations**: deco-stars uses fireflies (golden twinkling dots), deco-fireworks uses toned-down fireflies (not emoji-based). CSS-only effects include border-glow, scanlines, vignette, grid-pulse, light-rays, shimmer-edge, plasma-border, aurora, hologram-lines.
+    - **Theme System**: 11 themes (forest, ocean, fire, arctic, galaxy, rainbow, gold, jungle, volcanic, reward-planet, reward-circuit). Each theme overrides full variable set: primary/secondary/accent/ring, background/card/border/card-border/muted/muted-foreground, sidebar/sidebar-primary/sidebar-accent/sidebar-ring. ThemeApplier in App.tsx respects the Settings "Themes" toggle (cosmetic-themes localStorage key). Gold theme uses muted neutral secondary to avoid coin text invisibility.
 
 ## Key Technical Notes
 - Tournament schema fields: `gameMode`, `format`, `scope`, `gemReward`, `currentRound`, `maxRounds`, `bracket`

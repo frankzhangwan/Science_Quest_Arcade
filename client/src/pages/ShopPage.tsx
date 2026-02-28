@@ -102,9 +102,10 @@ export default function ShopPage() {
       const res = await apiRequest("PATCH", "/api/user/progress", { avatarId });
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-      toast({ title: "Equipped!", description: "Your new avatar is now active." });
+      const avatarName = data?.avatarId || "avatar";
+      toast({ title: "Equipped!", description: `Your new avatar is now active.` });
     },
   });
 

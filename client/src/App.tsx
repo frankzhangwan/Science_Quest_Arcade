@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -177,13 +177,30 @@ function ThemeApplier() {
   const { user } = useAuth();
   const equippedTheme = (user as any)?.equippedTheme;
 
+  const getThemesEnabled = useCallback(() => {
+    const stored = localStorage.getItem("cosmetic-themes");
+    return stored !== null ? stored === "true" : true;
+  }, []);
+
+  const [themesEnabled, setThemesEnabled] = useState(getThemesEnabled);
+
+  useEffect(() => {
+    const handler = () => setThemesEnabled(getThemesEnabled());
+    window.addEventListener("cosmetic-settings-changed", handler);
+    window.addEventListener("storage", handler);
+    return () => {
+      window.removeEventListener("cosmetic-settings-changed", handler);
+      window.removeEventListener("storage", handler);
+    };
+  }, [getThemesEnabled]);
+
   useEffect(() => {
     const root = document.documentElement;
     ALL_THEME_CLASSES.forEach((cls) => root.classList.remove(cls));
-    if (equippedTheme && equippedTheme !== "default") {
+    if (themesEnabled && equippedTheme && equippedTheme !== "default") {
       root.classList.add(equippedTheme);
     }
-  }, [equippedTheme]);
+  }, [equippedTheme, themesEnabled]);
 
   return null;
 }
