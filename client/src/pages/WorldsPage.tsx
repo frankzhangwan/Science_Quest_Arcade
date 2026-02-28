@@ -77,12 +77,15 @@ function getBossForm(boss: BossBattle, defeatCount: number) {
   return { name: mut.name, title: mut.title, description: mut.description, icon: mut.icon, gradient: mut.gradient, phases: mut.phases, difficulty: mut.difficulty, reward: mut.reward, badgeId: mut.badgeId, mutationLevel: defeatCount };
 }
 
-function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: {
+function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, hasLuckyAnswer = false, hasBossInsight = false, hasScienceScanner = false }: {
   boss: BossBattle;
   bossForm: ReturnType<typeof getBossForm>;
   onComplete: (won: boolean) => void;
   onBack: () => void;
   yearLevel?: number;
+  hasLuckyAnswer?: boolean;
+  hasBossInsight?: boolean;
+  hasScienceScanner?: boolean;
 }) {
   const questionsRef = useRef<BossQ[] | null>(null);
   if (!questionsRef.current) {
@@ -106,6 +109,17 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: {
   const [showExplanation, setShowExplanation] = useState(false);
   const [gameOver, setGameOver] = useState(false);
   const [won, setWon] = useState(false);
+  const [insightUsed, setInsightUsed] = useState(false);
+  const [eliminatedOptions, setEliminatedOptions] = useState<number[]>([]);
+
+  useEffect(() => {
+    if (hasLuckyAnswer && selected === null && currentQ < questions.length) {
+      const currentQuestion = questions[currentQ];
+      const wrongIndices = currentQuestion.options.map((_, i) => i).filter(i => i !== currentQuestion.correct);
+      const randomWrong = wrongIndices[Math.floor(Math.random() * wrongIndices.length)];
+      setEliminatedOptions([randomWrong]);
+    }
+  }, [currentQ, hasLuckyAnswer]);
 
   const timerMax = bossForm.mutationLevel === 0 ? 0 : bossForm.mutationLevel === 1 ? 20 : 12;
   const [timer, setTimer] = useState(timerMax);
@@ -157,6 +171,8 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: {
     setTimeout(() => {
       setSelected(null);
       setShowExplanation(false);
+      setInsightUsed(false);
+      setEliminatedOptions([]);
       if (nextBossHP <= 0) { setWon(true); setGameOver(true); }
       else if (nextPlayerHP <= 0) { setWon(false); setGameOver(true); }
       else if (currentQ + 1 >= questions.length) { setWon(nextBossHP < 30); setGameOver(true); }
@@ -179,13 +195,36 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: {
               {won ? `You defeated ${bossForm.name}!` : `${bossForm.name} was too powerful. Keep learning!`}
             </p>
             {won && (
-              <div className="flex flex-wrap gap-2 justify-center mb-4">
+              <div className="flex flex-wrap gap-2 justify-center mb-3">
                 <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 font-bold">
                   +{bossForm.mutationLevel === 0 ? 500 : bossForm.mutationLevel === 1 ? 750 : 1500} XP
                 </Badge>
                 <Badge className="bg-yellow-500/20 text-yellow-500 border-yellow-500/30 font-bold">
                   +{bossForm.mutationLevel === 0 ? 100 : bossForm.mutationLevel === 1 ? 200 : 500} Coins
                 </Badge>
+                <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 font-bold">
+                  {bossForm.badgeId.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())} Badge
+                </Badge>
+                {bossForm.mutationLevel >= 2 && (
+                  <Badge className="bg-cyan-500/20 text-cyan-400 border-cyan-500/30 font-bold">
+                    +5 Gems
+                  </Badge>
+                )}
+              </div>
+            )}
+            {won && bossForm.mutationLevel < boss.mutations.length && (
+              <p className="text-sm font-bold text-orange-400 mb-4 animate-pulse">
+                The boss is mutating... A stronger form awaits!
+              </p>
+            )}
+            {won && bossForm.mutationLevel >= boss.mutations.length && bossForm.mutationLevel > 0 && (
+              <div className="mb-4">
+                <p className="text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-amber-500 to-orange-500 mb-1">
+                  ULTIMATE VICTORY!
+                </p>
+                <p className="text-sm font-bold text-emerald-400">
+                  You conquered every form of {boss.name}! True science master!
+                </p>
               </div>
             )}
             <div className="flex gap-3 justify-center">
@@ -250,6 +289,12 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: {
         <h3 className="text-lg font-bold text-white mb-4">{q.question}</h3>
         <div className="grid grid-cols-1 gap-2">
           {q.options.map((opt, idx) => {
+            const isEliminated = eliminatedOptions.includes(idx);
+            if (isEliminated && selected === null) return (
+              <button key={idx} className="w-full text-left p-3 rounded-lg border font-medium bg-gray-800/30 border-gray-800 text-gray-600 line-through opacity-50 cursor-not-allowed" disabled data-testid={`world-boss-option-${idx}`}>
+                {opt}
+              </button>
+            );
             let btnClass = "w-full text-left p-3 rounded-lg border font-medium transition-all ";
             if (selected !== null) {
               if (idx === q.correct) btnClass += "bg-green-500/20 border-green-500 text-green-300";
@@ -259,7 +304,7 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7 }: {
               btnClass += "bg-gray-800/50 border-gray-600 text-white hover:border-blue-500 hover:bg-blue-500/10 cursor-pointer";
             }
             return (
-              <button key={idx} className={btnClass} onClick={() => handleAnswer(idx)} disabled={selected !== null} data-testid={`world-boss-option-${idx}`}>
+              <button key={idx} className={btnClass} onClick={() => handleAnswer(idx)} disabled={selected !== null || isEliminated} data-testid={`world-boss-option-${idx}`}>
                 {opt}
               </button>
             );
@@ -393,6 +438,11 @@ export default function WorldsPage() {
     );
   }
 
+  const gemUpgradesEnabled = localStorage.getItem("cosmetic-gem-upgrades") !== "false";
+  const hasLuckyAnswer = inventory.includes("powerup-lucky-answer");
+  const hasBossInsight = gemUpgradesEnabled && inventory.includes("upgrade-boss-insight");
+  const hasScienceScanner = inventory.includes("powerup-science-scanner");
+
   if (fightingBoss && fightingForm && currentWorld) {
     return (
       <div className={`min-h-screen bg-gradient-to-b ${currentWorld.gradient}`}>
@@ -400,6 +450,9 @@ export default function WorldsPage() {
           boss={fightingBoss}
           bossForm={fightingForm}
           yearLevel={yearLevel}
+          hasLuckyAnswer={hasLuckyAnswer}
+          hasBossInsight={hasBossInsight}
+          hasScienceScanner={hasScienceScanner}
           onBack={() => { setFightingBoss(null); setFightingForm(null); }}
           onComplete={(won) => {
             if (won) {

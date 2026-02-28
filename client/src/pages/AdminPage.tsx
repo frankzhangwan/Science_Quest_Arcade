@@ -9,7 +9,7 @@ import {
   Shield, Users, MessageCircle, Gamepad2, CheckCircle, XCircle,
   Trash2, Eye, Crown, Coins, Gem, Star, Zap, Award, Save, RefreshCw,
   AlertTriangle, RotateCcw, UserX, Trophy, Plus, Loader2, Clock,
-  Swords, Heart, Gift, Package
+  Swords, Heart, Gift, Package, Lock
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -267,6 +267,20 @@ function UsersTab() {
       setBossPanel(null);
       setSelectedBoss("");
       setSelectedMutation("0");
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const sealBoss = useMutation({
+    mutationFn: ({ id, bossId }: { id: number; bossId: string }) =>
+      apiRequest("POST", `/api/admin/users/${id}/seal-boss`, { bossId }),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      const boss = ALL_BOSSES.find(b => b.id === variables.bossId);
+      toast({ title: `Sealed ${boss?.name || variables.bossId}! Boss progress removed.` });
+      setBossPanel(null);
+      setSelectedBoss("");
     },
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
@@ -601,15 +615,27 @@ function UsersTab() {
                   </select>
                 </div>
               </div>
-              <Button
-                size="sm"
-                onClick={() => selectedBoss && grantBossKill.mutate({ id: user.id, bossId: selectedBoss, mutationLevel: parseInt(selectedMutation) })}
-                disabled={!selectedBoss || grantBossKill.isPending}
-                className="gap-1 font-bold"
-                data-testid={`button-confirm-boss-${user.id}`}
-              >
-                <Swords className="w-3 h-3" /> Grant Kill
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => selectedBoss && grantBossKill.mutate({ id: user.id, bossId: selectedBoss, mutationLevel: parseInt(selectedMutation) })}
+                  disabled={!selectedBoss || grantBossKill.isPending}
+                  className="gap-1 font-bold"
+                  data-testid={`button-confirm-boss-${user.id}`}
+                >
+                  <Swords className="w-3 h-3" /> Grant Kill
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => selectedBoss && sealBoss.mutate({ id: user.id, bossId: selectedBoss })}
+                  disabled={!selectedBoss || sealBoss.isPending || !((user.bossesDefeated || {} as any)[selectedBoss])}
+                  className="gap-1 font-bold"
+                  data-testid={`button-seal-boss-${user.id}`}
+                >
+                  <Lock className="w-3 h-3" /> Seal Boss
+                </Button>
+              </div>
             </div>
           )}
 

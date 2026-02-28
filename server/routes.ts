@@ -2347,6 +2347,25 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/admin/users/:id/seal-boss", requireAdmin, async (req, res) => {
+    try {
+      const userId = Number(req.params.id);
+      const { bossId } = req.body;
+      if (!bossId) return res.status(400).json({ message: "Boss ID required" });
+
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const bossesDefeated = { ...(user.bossesDefeated as Record<string, number> || {}) };
+      delete bossesDefeated[bossId];
+
+      await storage.updateUser(userId, { bossesDefeated } as any);
+      res.json({ success: true, bossesDefeated });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to seal boss" });
+    }
+  });
+
   app.post("/api/admin/users/:id/grant-reward-item", requireAdmin, async (req, res) => {
     try {
       const userId = Number(req.params.id);
