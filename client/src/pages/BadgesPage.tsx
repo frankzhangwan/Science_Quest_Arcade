@@ -7,20 +7,69 @@ import {
   Rocket, Dna, Zap, Atom, TreePine, Puzzle, Shield, Flame, Bird,
   CloudLightning, Bug, Orbit, Timer, Crown, Calendar, GraduationCap,
   Sparkles, Pickaxe, Globe, Clock, Microscope, Moon, Cpu, Gamepad2,
-  ShoppingCart, RotateCcw, Coins, Mountain, Link, Settings
+  ShoppingCart, RotateCcw, Coins, Mountain, Link, Settings, Heart
 } from "lucide-react";
 import { BADGES } from "@/lib/gameData";
 import { useAuth } from "@/hooks/use-auth";
 import { motion } from "framer-motion";
+import type { BadgeRarity, BadgeTopic } from "@shared/schema";
 
 const ICON_MAP: Record<string, any> = {
   Star, Rocket, Dna, Zap, Atom, TreePine, Puzzle, Shield, Flame, Bird,
   CloudLightning, Bug, Orbit, Timer, Crown, Calendar, GraduationCap,
   Trophy, Swords, FlaskConical, Sparkles, Pickaxe, Globe, Clock, Microscope,
   Moon, Cpu, Gamepad2, ShoppingCart, RotateCcw, Coins, Mountain, Link, Settings,
+  Heart, Award,
 };
 
 type FilterType = "all" | "earned" | "locked";
+
+const RARITY_ORDER: Record<BadgeRarity, number> = {
+  common: 0,
+  uncommon: 1,
+  rare: 2,
+  epic: 3,
+  legendary: 4,
+};
+
+const RARITY_COLORS: Record<BadgeRarity, { bg: string; text: string; border: string }> = {
+  common: { bg: "bg-zinc-500/15", text: "text-zinc-400", border: "border-zinc-500/30" },
+  uncommon: { bg: "bg-green-500/15", text: "text-green-400", border: "border-green-500/30" },
+  rare: { bg: "bg-blue-500/15", text: "text-blue-400", border: "border-blue-500/30" },
+  epic: { bg: "bg-purple-500/15", text: "text-purple-400", border: "border-purple-500/30" },
+  legendary: { bg: "bg-amber-500/15", text: "text-amber-400", border: "border-amber-500/30" },
+};
+
+const RARITY_CARD_BORDER: Record<BadgeRarity, string> = {
+  common: "border-zinc-500/20",
+  uncommon: "border-green-500/25",
+  rare: "border-blue-500/30",
+  epic: "border-purple-500/35",
+  legendary: "border-amber-500/40",
+};
+
+const TOPIC_CATEGORIES: { id: BadgeTopic | "all"; label: string; icon: any }[] = [
+  { id: "all", label: "All", icon: Award },
+  { id: "games", label: "Games", icon: Gamepad2 },
+  { id: "bosses", label: "Bosses", icon: Swords },
+  { id: "progression", label: "Progression", icon: Trophy },
+  { id: "coins", label: "Coins", icon: Coins },
+  { id: "collection", label: "Collection", icon: GraduationCap },
+  { id: "competitive", label: "Competitive", icon: Shield },
+  { id: "special", label: "Special", icon: Star },
+];
+
+const SECRET_BADGES = new Set([
+  "void-vanquisher", "abyss-walker",
+  "paradox-solver", "loop-breaker",
+  "element-king", "titan-tamer",
+  "master-builder", "machine-breaker",
+  "dark-warden", "singularity-stopper-2", "universe-saver",
+  "nano-tamer", "goo-buster", "nano-destroyer",
+  "quantum-crusher", "reality-anchor", "loop-master",
+  "atomic-ace", "bio-brain", "physics-phenom",
+  "rocket-engineer-badge",
+]);
 
 function getBadgeStyleCSS(style: string, badgeColor: string): React.CSSProperties {
   switch (style) {
@@ -76,62 +125,10 @@ function getBadgeStyleCSS(style: string, badgeColor: string): React.CSSPropertie
   }
 }
 
-const CATEGORIES = [
-  { id: "all", label: "All" },
-  { id: "game", label: "Game Badges" },
-  { id: "boss", label: "Boss Badges" },
-  { id: "special", label: "Special" },
-];
-
-const SECRET_BADGES = new Set([
-  "void-vanquisher", "abyss-walker",
-  "paradox-solver", "loop-breaker",
-  "element-king", "titan-tamer",
-  "master-builder", "machine-breaker",
-  "dark-warden", "singularity-stopper-2", "universe-saver",
-  "nano-tamer", "goo-buster", "nano-destroyer",
-  "quantum-crusher", "reality-anchor", "loop-master",
-  "atomic-ace", "bio-brain", "physics-phenom",
-  "rocket-engineer-badge",
-]);
-
-function getBadgeCategory(badgeId: string): string {
-  const bossBadges = [
-    "storm-slayer", "supercell-survivor", "hypercane-hero",
-    "power-restorer", "overload-overcomer", "singularity-stopper",
-    "gene-protector", "chimera-conqueror", "genome-guardian",
-    "meltdown-master", "catalyst-crusher", "antimatter-ace",
-    "gravity-guardian", "singularity-survivor", "dimension-defender",
-    "plague-purger", "pandemic-preventer", "extinction-ender",
-    "boss-slayer", "void-vanquisher", "abyss-walker",
-    "paradox-solver", "loop-breaker", "element-king", "titan-tamer",
-    "master-builder", "machine-breaker",
-    "quake-stopper", "rift-closer", "world-saver",
-    "star-savior", "nova-tamer", "cosmic-champion",
-    "dark-warden", "singularity-stopper-2", "universe-saver",
-    "nano-tamer", "goo-buster", "nano-destroyer",
-    "quantum-crusher", "reality-anchor", "loop-master",
-  ];
-  const gameBadges = [
-    "first-quest", "gravity-master", "gene-genius", "circuit-wizard",
-    "mad-scientist", "time-lord", "element-champion", "eco-warrior",
-    "escape-artist", "storm-chaser", "immune-hero", "eruption-expert",
-    "world-builder", "space-pioneer", "quantum-explorer", "fossil-master",
-    "atomic-ace", "bio-brain", "physics-phenom", "rocket-engineer-badge",
-    "plate-master", "cell-surgeon-badge", "star-mapper-badge",
-    "ph-master", "chain-champion",
-  ];
-  const competitiveBadges = ["tournament-champion", "clan-battle-champion"];
-  if (bossBadges.includes(badgeId)) return "boss";
-  if (gameBadges.includes(badgeId)) return "game";
-  if (competitiveBadges.includes(badgeId)) return "special";
-  return "special";
-}
-
 export default function BadgesPage() {
   const { user } = useAuth();
   const [filter, setFilter] = useState<FilterType>("all");
-  const [category, setCategory] = useState("all");
+  const [topic, setTopic] = useState<BadgeTopic | "all">("all");
 
   const userBadges = (user as any)?.badges || [];
   const equippedBadgeStyle = (user as any)?.equippedCosmetics?.badge_style || "";
@@ -141,13 +138,23 @@ export default function BadgesPage() {
     const earned = userBadges.includes(badge.id);
     if (filter === "earned" && !earned) return false;
     if (filter === "locked" && earned) return false;
-    if (category !== "all" && getBadgeCategory(badge.id) !== category) return false;
+    if (topic !== "all" && badge.topic !== topic) return false;
     return true;
   }).sort((a, b) => {
     const aSecret = SECRET_BADGES.has(a.id) ? 1 : 0;
     const bSecret = SECRET_BADGES.has(b.id) ? 1 : 0;
-    return aSecret - bSecret;
+    if (aSecret !== bSecret) return aSecret - bSecret;
+    return RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity];
   });
+
+  const topicCounts = TOPIC_CATEGORIES.reduce((acc, cat) => {
+    if (cat.id === "all") {
+      acc[cat.id] = BADGES.length;
+    } else {
+      acc[cat.id] = BADGES.filter(b => b.topic === cat.id).length;
+    }
+    return acc;
+  }, {} as Record<string, number>);
 
   return (
     <div className="min-h-screen max-w-6xl mx-auto px-4 py-8">
@@ -171,6 +178,18 @@ export default function BadgesPage() {
             />
           </div>
         </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {(["common", "uncommon", "rare", "epic", "legendary"] as BadgeRarity[]).map(r => {
+            const count = BADGES.filter(b => userBadges.includes(b.id) && b.rarity === r).length;
+            const total = BADGES.filter(b => b.rarity === r).length;
+            const colors = RARITY_COLORS[r];
+            return (
+              <span key={r} className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${colors.bg} ${colors.text} ${colors.border}`} data-testid={`text-rarity-${r}`}>
+                {r.charAt(0).toUpperCase() + r.slice(1)}: {count}/{total}
+              </span>
+            );
+          })}
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2 mb-4">
@@ -189,24 +208,30 @@ export default function BadgesPage() {
       </div>
 
       <div className="flex flex-wrap gap-2 mb-6">
-        {CATEGORIES.map(cat => (
-          <Button
-            key={cat.id}
-            variant={category === cat.id ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => setCategory(cat.id)}
-            className="font-semibold text-xs"
-            data-testid={`button-category-${cat.id}`}
-          >
-            {cat.label}
-          </Button>
-        ))}
+        {TOPIC_CATEGORIES.map(cat => {
+          const CatIcon = cat.icon;
+          return (
+            <Button
+              key={cat.id}
+              variant={topic === cat.id ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => setTopic(cat.id)}
+              className="font-semibold text-xs gap-1.5"
+              data-testid={`button-topic-${cat.id}`}
+            >
+              <CatIcon className="w-3.5 h-3.5" />
+              {cat.label} ({topicCounts[cat.id]})
+            </Button>
+          );
+        })}
       </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredBadges.map((badge, i) => {
           const earned = userBadges.includes(badge.id);
           const IconComp = ICON_MAP[badge.icon] || Star;
+          const rarityColors = RARITY_COLORS[badge.rarity];
+          const cardBorder = RARITY_CARD_BORDER[badge.rarity];
           return (
             <motion.div
               key={badge.id}
@@ -215,7 +240,7 @@ export default function BadgesPage() {
               transition={{ duration: 0.3, delay: i * 0.03 }}
             >
               <Card
-                className={`p-5 border-border ${earned ? "" : "opacity-50"}`}
+                className={`p-5 border ${cardBorder} ${earned ? "" : "opacity-50"}`}
                 data-testid={`card-badge-${badge.id}`}
               >
                 <div className="flex items-center gap-3">
@@ -240,7 +265,12 @@ export default function BadgesPage() {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-sm">{badge.name}</h3>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="font-bold text-sm">{badge.name}</h3>
+                      <span className={`inline-flex items-center text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${rarityColors.bg} ${rarityColors.text} ${rarityColors.border}`} data-testid={`text-badge-rarity-${badge.id}`}>
+                        {badge.rarity}
+                      </span>
+                    </div>
                     <p className="text-xs text-muted-foreground mt-0.5">{badge.description}</p>
                     <p className="text-[10px] text-muted-foreground mt-1 font-medium">{badge.requirement}</p>
                   </div>

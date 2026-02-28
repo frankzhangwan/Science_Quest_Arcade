@@ -202,6 +202,9 @@ export interface LabExperiment {
   unlockRequirement?: string;
 }
 
+export type BadgeRarity = "common" | "uncommon" | "rare" | "epic" | "legendary";
+export type BadgeTopic = "games" | "bosses" | "progression" | "coins" | "collection" | "competitive" | "special";
+
 export interface BadgeInfo {
   id: string;
   name: string;
@@ -209,6 +212,8 @@ export interface BadgeInfo {
   icon: string;
   color: string;
   requirement: string;
+  rarity: BadgeRarity;
+  topic: BadgeTopic;
 }
 
 export interface AvatarInfo {
