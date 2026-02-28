@@ -151,8 +151,6 @@ export async function registerRoutes(
           { id: "reward-tournament-title", name: "Tournament Champion", description: "Awarded for winning 1st place in any tournament", category: "title", price: 0, icon: "Trophy", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "tournament:winner" },
           { id: "reward-clan-warrior", name: "Clan Warrior Follower", description: "A tiny shield follows your cursor - awarded for winning a clan battle", category: "follower", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "clan-battle:winner" },
           { id: "reward-clan-champion", name: "Clan Champion", description: "Awarded for winning a clan battle", category: "title", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "clan-battle:winner" },
-          { id: "upgrade-star-trail", name: "Star Trail", description: "Leave a trail of twinkling stars behind your cursor as you move", category: "gem_upgrades", price: 12, icon: "Star", rarity: "epic", requiredLevel: 8, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
-          { id: "upgrade-rainbow-trail", name: "Rainbow Trail", description: "Leave a vibrant rainbow trail behind your cursor", category: "gem_upgrades", price: 18, icon: "Rainbow", rarity: "legendary", requiredLevel: 12, requiredRebirth: 1, requiredXp: 0, rewardSource: null },
         ];
         for (const item of items) {
           await db.insert(shopItems).values(item).onConflictDoNothing();

@@ -82,8 +82,6 @@ const GEM_UPGRADES: { id: string; name: string; description: string; icon: strin
   { id: "upgrade-double-coins", name: "Double Coins", description: "Earn 2x coins from all games!", icon: "Coins", price: 20, rarity: "legendary", requiredLevel: 15 },
   { id: "upgrade-boss-rush", name: "Boss Rush Mode", description: "Earn 1.5x XP and coins from all boss battles!", icon: "Swords", price: 25, rarity: "legendary", requiredLevel: 20 },
   { id: "upgrade-lab-mastery", name: "Lab Mastery", description: "Earn 3x XP and coins from all lab experiments!", icon: "FlaskConical", price: 30, rarity: "legendary", requiredLevel: 25 },
-  { id: "upgrade-star-trail", name: "Star Trail", description: "Leave a trail of twinkling stars behind your cursor as you move!", icon: "Star", price: 12, rarity: "epic" },
-  { id: "upgrade-rainbow-trail", name: "Rainbow Trail", description: "Leave a vibrant rainbow trail behind your cursor!", icon: "Rainbow", price: 18, rarity: "legendary" },
 ];
 
 export default function ShopPage() {
