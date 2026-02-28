@@ -231,7 +231,7 @@ export default function TournamentsPage() {
                   <LiveCountdownSpan startTime={tournament.startTime} />
                 )}
                 {tournament.status === "active" && (
-                  <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {formatTimeLeft(tournament.endTime)}</span>
+                  <LiveTimeLeftSpan endTime={tournament.endTime} />
                 )}
                 <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {entries.length}/{tournament.maxTeams} {isIndividual ? "players" : "teams"}</span>
                 <span className="flex items-center gap-1"><Star className="w-3 h-3" /> {(tournament.questions as TournamentQuestion[]).length} questions</span>
@@ -561,7 +561,7 @@ function TournamentCard({ tournament, onClick }: { tournament: Tournament; onCli
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-              <p className="text-sm font-bold truncate">{tournament.title}</p>
+              <span className="text-sm font-bold truncate">{tournament.title}</span>
               <Badge className={`${style.bg} ${style.text} border-0 text-[9px] px-1.5 py-0`}>{style.label}</Badge>
               <Badge className={`${formatInfo.color} border-0 text-[9px] px-1.5 py-0`}>{formatInfo.label}</Badge>
             </div>
@@ -574,8 +574,8 @@ function TournamentCard({ tournament, onClick }: { tournament: Tournament; onCli
               <span className="flex items-center gap-0.5"><Zap className="w-2.5 h-2.5" /> {tournament.xpReward} XP</span>
               <span className="flex items-center gap-0.5"><Coins className="w-2.5 h-2.5" /> {tournament.coinReward}</span>
               {(tournament.gemReward || 0) > 0 && <span className="flex items-center gap-0.5"><Gem className="w-2.5 h-2.5 text-cyan-500" /> {tournament.gemReward}</span>}
-              {tournament.status === "upcoming" && <span className="flex items-center gap-0.5"><Timer className="w-2.5 h-2.5" /> Starts {formatCountdown(tournament.startTime)}</span>}
-              {tournament.status === "active" && <span>{formatTimeLeft(tournament.endTime)}</span>}
+              {tournament.status === "upcoming" && <LiveCountdownSpan startTime={tournament.startTime} />}
+              {tournament.status === "active" && <LiveTimeLeftSpan endTime={tournament.endTime} />}
             </div>
           </div>
           <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -590,6 +590,17 @@ function LiveCountdownSpan({ startTime }: { startTime: string }) {
   return (
     <span className="flex items-center gap-1"><Timer className="w-3 h-3" /> Starts in: {timeStr}</span>
   );
+}
+
+function LiveTimeLeftSpan({ endTime }: { endTime: string }) {
+  const [text, setText] = useState(() => formatTimeLeft(endTime));
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setText(formatTimeLeft(endTime));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [endTime]);
+  return <span className="flex items-center gap-0.5"><Clock className="w-2.5 h-2.5" /> {text}</span>;
 }
 
 function CountdownBanner({ startTime }: { startTime: string }) {
