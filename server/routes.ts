@@ -147,6 +147,9 @@ export async function registerRoutes(
           { id: "title-leaderboard-1st", name: "#1 Player", description: "You are the #1 ranked player on the leaderboard! This title is yours while you hold the top spot.", category: "title", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
           { id: "title-clan-1st", name: "#1 Clan Leader", description: "Your clan is ranked #1! This title is yours while your clan holds the top spot.", category: "title", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:clan" },
           { id: "title-team-1st", name: "#1 Team Captain", description: "Your team is ranked #1! This title is yours while your team holds the top spot.", category: "title", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:team" },
+          { id: "theme-clan-champion", name: "Clan Champion Theme", description: "A cool steel-blue theme exclusive to members of the #1 ranked clan. Yours only while your clan holds the top spot.", category: "theme", price: 0, icon: "Palette", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:clan" },
+          { id: "theme-team-champion", name: "Team Champion Theme", description: "A vibrant purple theme exclusive to members of the #1 ranked team. Yours only while your team holds the top spot.", category: "theme", price: 0, icon: "Palette", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:team" },
+          { id: "theme-supreme-champion", name: "Supreme Champion Theme", description: "A blazing gold and fire theme exclusive to the #1 ranked player. The ultimate flex - yours only while you hold the top spot.", category: "theme", price: 0, icon: "Palette", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
           { id: "reward-tournament-champion", name: "Tournament Champion Aura", description: "A golden glow for winning a tournament - decoration that shows your champion status", category: "decoration", price: 0, icon: "Trophy", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "tournament:winner" },
           { id: "reward-tournament-title", name: "Tournament Champion", description: "Awarded for winning 1st place in any tournament", category: "title", price: 0, icon: "Trophy", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "tournament:winner" },
           { id: "reward-clan-warrior", name: "Clan Warrior Follower", description: "A tiny shield follows your cursor - awarded for winning a clan battle", category: "follower", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "clan-battle:winner" },
@@ -927,18 +930,30 @@ export async function registerRoutes(
       if (leaders.length > 0) {
         const top = leaders[0];
         const TITLE_ID = "title-leaderboard-1st";
-        if (!top.inventory.includes(TITLE_ID)) {
-          await storage.updateUser(top.id, { inventory: [...top.inventory, TITLE_ID] } as any);
-          top.inventory = [...top.inventory, TITLE_ID];
+        const THEME_ID = "theme-supreme-champion";
+        const itemsToGrant = [TITLE_ID, THEME_ID];
+        for (const item of itemsToGrant) {
+          if (!top.inventory.includes(item)) {
+            top.inventory = [...top.inventory, item];
+          }
         }
+        await storage.updateUser(top.id, { inventory: top.inventory } as any);
         for (let i = 1; i < leaders.length; i++) {
-          if (leaders[i].inventory.includes(TITLE_ID)) {
-            const filtered = leaders[i].inventory.filter((x: string) => x !== TITLE_ID);
+          const hasTitle = leaders[i].inventory.includes(TITLE_ID);
+          const hasTheme = leaders[i].inventory.includes(THEME_ID);
+          if (hasTitle || hasTheme) {
+            let filtered = leaders[i].inventory.filter((x: string) => x !== TITLE_ID && x !== THEME_ID);
             await storage.updateUser(leaders[i].id, { inventory: filtered } as any);
             leaders[i].inventory = filtered;
             const cosmetics = leaders[i].equippedCosmetics as any || {};
-            if (cosmetics.title === TITLE_ID) {
-              await storage.updateUser(leaders[i].id, { equippedCosmetics: { ...cosmetics, title: null } } as any);
+            let cosmeticUpdates: any = {};
+            if (cosmetics.title === TITLE_ID) cosmeticUpdates.title = null;
+            if (cosmetics.theme === THEME_ID) cosmeticUpdates.theme = null;
+            if (Object.keys(cosmeticUpdates).length > 0) {
+              await storage.updateUser(leaders[i].id, { equippedCosmetics: { ...cosmetics, ...cosmeticUpdates } } as any);
+              if (cosmeticUpdates.theme) {
+                await storage.updateUser(leaders[i].id, { equippedTheme: null } as any);
+              }
             }
           }
         }
@@ -948,20 +963,30 @@ export async function registerRoutes(
         const sortedClans = [...allClans].sort((a, b) => b.totalXP - a.totalXP);
         const topClanMembers = await storage.getClanMembers(sortedClans[0].id);
         const CLAN_TITLE = "title-clan-1st";
+        const CLAN_THEME = "theme-clan-champion";
         for (const m of topClanMembers) {
-          if (!m.inventory.includes(CLAN_TITLE)) {
-            await storage.updateUser(m.id, { inventory: [...m.inventory, CLAN_TITLE] } as any);
+          let inv = [...m.inventory];
+          if (!inv.includes(CLAN_TITLE)) inv.push(CLAN_TITLE);
+          if (!inv.includes(CLAN_THEME)) inv.push(CLAN_THEME);
+          if (inv.length !== m.inventory.length) {
+            await storage.updateUser(m.id, { inventory: inv } as any);
           }
         }
         for (let i = 1; i < sortedClans.length; i++) {
           const members = await storage.getClanMembers(sortedClans[i].id);
           for (const m of members) {
-            if (m.inventory.includes(CLAN_TITLE)) {
-              const filtered = m.inventory.filter((x: string) => x !== CLAN_TITLE);
+            const hasTitle = m.inventory.includes(CLAN_TITLE);
+            const hasTheme = m.inventory.includes(CLAN_THEME);
+            if (hasTitle || hasTheme) {
+              const filtered = m.inventory.filter((x: string) => x !== CLAN_TITLE && x !== CLAN_THEME);
               await storage.updateUser(m.id, { inventory: filtered } as any);
               const cosmetics = m.equippedCosmetics as any || {};
-              if (cosmetics.title === CLAN_TITLE) {
-                await storage.updateUser(m.id, { equippedCosmetics: { ...cosmetics, title: null } } as any);
+              let updates: any = {};
+              if (cosmetics.title === CLAN_TITLE) updates.title = null;
+              if (cosmetics.theme === CLAN_THEME) updates.theme = null;
+              if (Object.keys(updates).length > 0) {
+                await storage.updateUser(m.id, { equippedCosmetics: { ...cosmetics, ...updates } } as any);
+                if (updates.theme) await storage.updateUser(m.id, { equippedTheme: null } as any);
               }
             }
           }
@@ -972,20 +997,30 @@ export async function registerRoutes(
         const sortedTeams = [...allTeams].sort((a, b) => b.totalXP - a.totalXP);
         const topTeamMembers = await storage.getTeamMembers(sortedTeams[0].id);
         const TEAM_TITLE = "title-team-1st";
+        const TEAM_THEME = "theme-team-champion";
         for (const m of topTeamMembers) {
-          if (!m.inventory.includes(TEAM_TITLE)) {
-            await storage.updateUser(m.id, { inventory: [...m.inventory, TEAM_TITLE] } as any);
+          let inv = [...m.inventory];
+          if (!inv.includes(TEAM_TITLE)) inv.push(TEAM_TITLE);
+          if (!inv.includes(TEAM_THEME)) inv.push(TEAM_THEME);
+          if (inv.length !== m.inventory.length) {
+            await storage.updateUser(m.id, { inventory: inv } as any);
           }
         }
         for (let i = 1; i < sortedTeams.length; i++) {
           const members = await storage.getTeamMembers(sortedTeams[i].id);
           for (const m of members) {
-            if (m.inventory.includes(TEAM_TITLE)) {
-              const filtered = m.inventory.filter((x: string) => x !== TEAM_TITLE);
+            const hasTitle = m.inventory.includes(TEAM_TITLE);
+            const hasTheme = m.inventory.includes(TEAM_THEME);
+            if (hasTitle || hasTheme) {
+              const filtered = m.inventory.filter((x: string) => x !== TEAM_TITLE && x !== TEAM_THEME);
               await storage.updateUser(m.id, { inventory: filtered } as any);
               const cosmetics = m.equippedCosmetics as any || {};
-              if (cosmetics.title === TEAM_TITLE) {
-                await storage.updateUser(m.id, { equippedCosmetics: { ...cosmetics, title: null } } as any);
+              let updates: any = {};
+              if (cosmetics.title === TEAM_TITLE) updates.title = null;
+              if (cosmetics.theme === TEAM_THEME) updates.theme = null;
+              if (Object.keys(updates).length > 0) {
+                await storage.updateUser(m.id, { equippedCosmetics: { ...cosmetics, ...updates } } as any);
+                if (updates.theme) await storage.updateUser(m.id, { equippedTheme: null } as any);
               }
             }
           }

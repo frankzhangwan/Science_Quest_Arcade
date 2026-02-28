@@ -159,6 +159,7 @@ const ALL_THEME_CLASSES = [
   "theme-forest", "theme-ocean", "theme-fire", "theme-arctic",
   "theme-galaxy", "theme-rainbow", "theme-gold", "theme-jungle",
   "theme-volcanic", "reward-planet-theme", "reward-circuit-theme",
+  "theme-clan-champion", "theme-team-champion", "theme-supreme-champion",
 ];
 
 function DarkModeInitializer() {

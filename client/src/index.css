@@ -451,6 +451,81 @@ body {
   --chart-3: 80 80% 52%;
 }
 
+.theme-clan-champion {
+  --primary: 200 50% 50%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 210 40% 88%;
+  --secondary-foreground: 200 40% 30%;
+  --accent: 195 45% 55%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 200 50% 50%;
+  --chart-1: 200 50% 50%;
+  --chart-2: 195 45% 55%;
+  --chart-3: 210 40% 60%;
+}
+.dark.theme-clan-champion {
+  --primary: 200 50% 55%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 210 30% 18%;
+  --secondary-foreground: 200 45% 75%;
+  --accent: 195 45% 60%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 200 50% 55%;
+  --chart-1: 200 50% 58%;
+  --chart-2: 195 45% 60%;
+  --chart-3: 210 40% 55%;
+}
+
+.theme-team-champion {
+  --primary: 280 70% 55%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 290 50% 90%;
+  --secondary-foreground: 280 50% 30%;
+  --accent: 320 65% 55%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 280 70% 55%;
+  --chart-1: 280 70% 55%;
+  --chart-2: 320 65% 55%;
+  --chart-3: 260 60% 60%;
+}
+.dark.theme-team-champion {
+  --primary: 280 70% 60%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 290 35% 18%;
+  --secondary-foreground: 280 55% 75%;
+  --accent: 320 65% 60%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 280 70% 60%;
+  --chart-1: 280 70% 62%;
+  --chart-2: 320 65% 62%;
+  --chart-3: 260 60% 58%;
+}
+
+.theme-supreme-champion {
+  --primary: 45 100% 50%;
+  --primary-foreground: 0 0% 10%;
+  --secondary: 30 90% 88%;
+  --secondary-foreground: 25 80% 25%;
+  --accent: 15 95% 55%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 45 100% 50%;
+  --chart-1: 45 100% 50%;
+  --chart-2: 15 95% 55%;
+  --chart-3: 35 90% 55%;
+}
+.dark.theme-supreme-champion {
+  --primary: 45 100% 55%;
+  --primary-foreground: 0 0% 10%;
+  --secondary: 30 50% 15%;
+  --secondary-foreground: 45 80% 75%;
+  --accent: 15 95% 60%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 45 100% 55%;
+  --chart-1: 45 100% 58%;
+  --chart-2: 15 95% 62%;
+  --chart-3: 35 90% 58%;
+}
+
 @layer base {
   * {
     @apply border-border;
