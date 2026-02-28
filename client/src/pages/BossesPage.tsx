@@ -996,7 +996,7 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
                   {form.mutationLevel >= 2 && (
                     <div className="flex items-center gap-2 mb-4 text-xs">
                       <Gem className="w-4 h-4 text-cyan-300" />
-                      <span className="font-bold text-cyan-200">Defeat this Omega form to earn 5 Gems + Omega Slayer Title!</span>
+                      <span className="font-bold text-cyan-200">Defeat {form.name} (Omega) to earn 5 Gems + Omega Slayer Title!</span>
                     </div>
                   )}
                   {form.mutationLevel < 2 && <div className="mb-3" />}
@@ -1163,10 +1163,17 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
                         <span>{form.difficulty} Difficulty</span>
                       </div>
 
-                      <div className="flex items-center gap-2 mb-4 text-xs">
+                      <div className="flex items-center gap-2 mb-1 text-xs">
                         <Trophy className="w-4 h-4 text-yellow-300" />
                         <span className="font-bold text-yellow-200">{form.reward} + {form.mutationLevel === 0 ? 100 : form.mutationLevel === 1 ? 200 : 500} Coins</span>
                       </div>
+                      {form.mutationLevel >= 2 && (
+                        <div className="flex items-center gap-2 mb-4 text-xs">
+                          <Gem className="w-4 h-4 text-cyan-300" />
+                          <span className="font-bold text-cyan-200">Defeat {form.name} (Omega) to earn 5 Gems + Omega Slayer Title!</span>
+                        </div>
+                      )}
+                      {form.mutationLevel < 2 && <div className="mb-3" />}
 
                       {defeatCount > 0 && defeatCount <= maxMutations && (
                         <div className="flex items-center gap-1.5 mb-3 text-[10px] text-white/60 font-semibold">

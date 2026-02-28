@@ -33,10 +33,10 @@ interface DecoConfig {
 }
 
 const DECORATION_CONFIGS: Record<string, DecoConfig> = {
-  "deco-stars":      { type: "emoji-drift", emojis: ["⭐", "✨"], count: 8, minSize: 14, maxSize: 22, speed: 0.15, maxOpacity: 0.55 },
+  "deco-stars":      { type: "fireflies", colors: ["#facc15", "#fbbf24", "#fde68a", "#fffbeb"], count: 18, speed: 0.2, maxOpacity: 0.7 },
   "deco-bubbles":    { type: "snow", colors: ["#a78bfa", "#60a5fa", "#34d399"], count: 25, minSize: 5, maxSize: 14, speed: 0.35, maxOpacity: 0.45 },
   "deco-lightning":  { type: "border-glow", colors: ["#facc15", "#f59e0b", "#fbbf24"], intensity: 1.0 },
-  "deco-fireworks":  { type: "fireflies", colors: ["#f97316", "#ef4444", "#eab308", "#ec4899"], count: 20, speed: 0.5, maxOpacity: 0.8 },
+  "deco-fireworks":  { type: "fireflies", colors: ["#f97316", "#ef4444", "#eab308", "#ec4899"], count: 15, speed: 0.4, maxOpacity: 0.6 },
   "deco-aurora":     { type: "aurora-css", colors: ["#a78bfa", "#34d399", "#60a5fa", "#f472b6"], intensity: 0.6 },
   "deco-galaxy":     { type: "particle-field", colors: ["#c084fc", "#818cf8", "#f9a8d4", "#67e8f9"], count: 50, minSize: 1, maxSize: 4, speed: 0.15, maxOpacity: 0.7 },
   "deco-molecules":  { type: "grid-pulse", colors: ["#22d3ee", "#a78bfa", "#34d399"], intensity: 0.5 },

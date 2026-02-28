@@ -553,15 +553,23 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [answered, setAnswered] = useState<number | null>(null);
-  const [timeLeft, setTimeLeft] = useState(tournament.gameMode === "speed-round" ? 15 : 30);
+  const [timeLeft, setTimeLeft] = useState(tournament.gameMode === "speed-round" ? 15 : tournament.gameMode === "boss-rush" ? 20 : 30);
   const [totalTime, setTotalTime] = useState(0);
   const [finished, setFinished] = useState(false);
   const [shuffledOptions, setShuffledOptions] = useState<{ text: string; originalIndex: number }[]>([]);
+  const [lives, setLives] = useState(tournament.gameMode === "boss-rush" ? 3 : 0);
+  const [eliminated, setEliminated] = useState(false);
+  const [hintsUsed, setHintsUsed] = useState(0);
+  const [hiddenOptions, setHiddenOptions] = useState<number[]>([]);
+  const [streakBonus, setStreakBonus] = useState(0);
   const timerRef = useRef<ReturnType<typeof setInterval>>();
   const startTimeRef = useRef(Date.now());
 
-  const maxTime = tournament.gameMode === "speed-round" ? 15 : 30;
+  const maxTime = tournament.gameMode === "speed-round" ? 15 : tournament.gameMode === "boss-rush" ? 20 : 30;
   const isSurvival = tournament.gameMode === "survival";
+  const isBossRush = tournament.gameMode === "boss-rush";
+  const isLabChallenge = tournament.gameMode === "lab-challenge";
+  const isElementHunt = tournament.gameMode === "element-hunt";
 
   useEffect(() => {
     if (questions[currentQ]) {
@@ -571,6 +579,7 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
         [opts[i], opts[j]] = [opts[j], opts[i]];
       }
       setShuffledOptions(opts);
+      setHiddenOptions([]);
     }
   }, [currentQ]);
 
@@ -596,8 +605,36 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
       setFinished(true);
       return;
     }
+    if (isBossRush) {
+      const newLives = lives - 1;
+      setLives(newLives);
+      if (newLives <= 0) {
+        setEliminated(true);
+        clearInterval(timerRef.current);
+        const totalTimeTaken = Math.floor((Date.now() - startTimeRef.current) / 1000);
+        setTotalTime(totalTimeTaken);
+        setFinished(true);
+      } else {
+        setCombo(0);
+        nextQuestion();
+      }
+      return;
+    }
     setCombo(0);
     nextQuestion();
+  };
+
+  const useHint = () => {
+    if (answered !== null || hintsUsed >= 1) return;
+    const correctIdx = questions[currentQ].correctIndex;
+    const wrongOptions = shuffledOptions
+      .map((opt, i) => ({ i, orig: opt.originalIndex }))
+      .filter(o => o.orig !== correctIdx && !hiddenOptions.includes(o.i));
+    if (wrongOptions.length <= 1) return;
+    const toHide = wrongOptions.sort(() => Math.random() - 0.5).slice(0, 1).map(o => o.i);
+    setHiddenOptions(prev => [...prev, ...toHide]);
+    setHintsUsed(prev => prev + 1);
+    setScore(prev => Math.max(0, prev - 5));
   };
 
   const submitMutation = useMutation({
@@ -626,13 +663,28 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
     setAnswered(optionIndex);
     const correct = originalIndex === questions[currentQ].correctIndex;
     if (correct) {
-      const basePoints = tournament.gameMode === "speed-round" ? 25 : 15;
-      const points = basePoints + combo * 5;
+      let basePoints = 15;
+      if (tournament.gameMode === "speed-round") basePoints = 25;
+      else if (isBossRush) basePoints = 20;
+      else if (isElementHunt) basePoints = 10 + Math.floor(timeLeft * 1.5);
+      else if (isLabChallenge) basePoints = 15 + (hintsUsed === 0 ? 10 : 0);
+
+      const comboMultiplier = isElementHunt ? combo * 8 : combo * 5;
+      const points = basePoints + comboMultiplier;
       setScore(prev => prev + points);
       setCombo(prev => prev + 1);
-      setTimeLeft(prev => Math.min(prev + 3, maxTime));
+      setStreakBonus(prev => prev + 1);
+
+      if (isElementHunt) {
+        setTimeLeft(prev => Math.min(prev + 5, maxTime));
+      } else if (isBossRush) {
+        setTimeLeft(prev => Math.min(prev + 2, maxTime));
+      } else {
+        setTimeLeft(prev => Math.min(prev + 3, maxTime));
+      }
     } else {
       setCombo(0);
+      setStreakBonus(0);
       if (isSurvival) {
         clearInterval(timerRef.current);
         const totalTimeTaken = Math.floor((Date.now() - startTimeRef.current) / 1000);
@@ -640,13 +692,30 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
         setFinished(true);
         return;
       }
-      setTimeLeft(prev => Math.max(prev - 3, 1));
+      if (isBossRush) {
+        const newLives = lives - 1;
+        setLives(newLives);
+        if (newLives <= 0) {
+          setEliminated(true);
+          clearInterval(timerRef.current);
+          const totalTimeTaken = Math.floor((Date.now() - startTimeRef.current) / 1000);
+          setTotalTime(totalTimeTaken);
+          setFinished(true);
+          return;
+        }
+        setTimeLeft(prev => Math.max(prev - 5, 1));
+      } else if (isElementHunt) {
+        setTimeLeft(prev => Math.max(prev - 6, 1));
+      } else {
+        setTimeLeft(prev => Math.max(prev - 3, 1));
+      }
     }
-    setTimeout(() => nextQuestion(), 1200);
+    setTimeout(() => nextQuestion(), isElementHunt ? 600 : 1200);
   };
 
   const nextQuestion = () => {
     setAnswered(null);
+    setHintsUsed(0);
     if (currentQ + 1 >= questions.length) {
       clearInterval(timerRef.current);
       const totalTimeTaken = Math.floor((Date.now() - startTimeRef.current) / 1000);
@@ -668,17 +737,19 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
   if (finished) {
     const modeInfo = GAME_MODE_INFO[tournament.gameMode] || GAME_MODE_INFO.quiz;
     const ModeIcon = modeInfo.icon;
+    const isDefeated = eliminated || (isSurvival && currentQ < questions.length - 1);
     return (
       <div className="max-w-md mx-auto p-4">
         <Card className="p-8 text-center space-y-4">
           <ModeIcon className={`w-16 h-16 mx-auto ${modeInfo.color}`} />
           <h2 className="text-2xl font-black">
-            {isSurvival && currentQ < questions.length - 1 ? "Eliminated!" : "Tournament Complete!"}
+            {isDefeated ? (isBossRush ? "Boss Wins!" : "Eliminated!") : "Tournament Complete!"}
           </h2>
           <p className="text-3xl font-black text-purple-500">{score} pts</p>
-          <p className="text-sm text-muted-foreground">
-            {isSurvival ? `Survived ${currentQ} questions` : `${questions.length} questions`} in {totalTime}s
-          </p>
+          <div className="text-sm text-muted-foreground space-y-1">
+            <p>{isSurvival ? `Survived ${currentQ} questions` : isBossRush ? `Cleared ${currentQ}/${questions.length} waves` : `${questions.length} questions`} in {totalTime}s</p>
+            {streakBonus > 3 && <p className="text-orange-500 font-bold">Best streak: {streakBonus} in a row!</p>}
+          </div>
           {submitMutation.isPending && (
             <p className="text-sm flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Submitting score...</p>
           )}
@@ -696,10 +767,17 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
     <div className="max-w-lg mx-auto p-4 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Badge variant="outline" className="font-bold">{currentQ + 1}/{questions.length}</Badge>
+          <Badge variant="outline" className="font-bold">{isBossRush ? `Wave ${currentQ + 1}` : `${currentQ + 1}/${questions.length}`}</Badge>
           <Badge variant="outline" className={`font-bold text-[9px] ${modeInfo.color}`}>{modeInfo.label}</Badge>
         </div>
         <div className="flex items-center gap-2">
+          {isBossRush && (
+            <Badge variant="secondary" className="gap-1 font-bold text-red-500">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <span key={i} className={i < lives ? "text-red-500" : "text-muted-foreground/30"}>{i < lives ? "\u2764" : "\u2661"}</span>
+              ))}
+            </Badge>
+          )}
           <Badge variant="secondary" className="gap-1 font-bold"><Zap className="w-3 h-3" /> {score}</Badge>
           {combo > 1 && <Badge className="bg-orange-500 text-white text-xs gap-0.5">x{combo}</Badge>}
         </div>
@@ -707,23 +785,33 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
 
       <div className="relative h-2 bg-muted rounded-full overflow-hidden">
         <motion.div
-          className={`absolute inset-y-0 left-0 rounded-full ${timeLeft <= 5 ? "bg-red-500" : timeLeft <= 10 ? "bg-yellow-500" : "bg-green-500"}`}
+          className={`absolute inset-y-0 left-0 rounded-full ${timeLeft <= 5 ? "bg-red-500" : timeLeft <= 10 ? "bg-yellow-500" : isBossRush ? "bg-purple-500" : isElementHunt ? "bg-cyan-500" : "bg-green-500"}`}
           initial={false}
           animate={{ width: `${(timeLeft / maxTime) * 100}%` }}
           transition={{ duration: 0.5 }}
         />
       </div>
-      <div className="text-center">
+      <div className="text-center flex items-center justify-center gap-3">
         <span className={`text-sm font-bold ${timeLeft <= 5 ? "text-red-500" : "text-muted-foreground"}`}>
           <Timer className="w-3.5 h-3.5 inline mr-1" />{timeLeft}s
         </span>
-        {isSurvival && <span className="text-xs text-red-500 ml-2 font-semibold">(1 wrong = eliminated!)</span>}
+        {isSurvival && <span className="text-xs text-red-500 font-semibold">(1 wrong = eliminated!)</span>}
+        {isBossRush && <span className="text-xs text-purple-500 font-semibold">Boss takes a life on miss!</span>}
+        {isElementHunt && <span className="text-xs text-cyan-500 font-semibold">Speed = more points!</span>}
       </div>
 
       <Card className="p-5">
+        {isLabChallenge && answered === null && hintsUsed === 0 && (
+          <div className="flex justify-end mb-2">
+            <Button size="sm" variant="outline" className="gap-1 text-xs text-green-600 dark:text-green-400 border-green-500/30" onClick={useHint} data-testid="button-use-hint">
+              <FlaskConical className="w-3 h-3" /> Use Lab Hint (-5 pts)
+            </Button>
+          </div>
+        )}
         <h3 className="text-base font-bold mb-4 leading-relaxed">{q.question}</h3>
         <div className="space-y-2">
           {shuffledOptions.map((opt, i) => {
+            if (hiddenOptions.includes(i) && answered === null) return null;
             const isCorrect = opt.originalIndex === q.correctIndex;
             const isSelected = answered === i;
             let btnClass = "w-full justify-start text-left h-auto py-3 px-4 font-medium";
@@ -731,20 +819,22 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
               if (isCorrect) btnClass += " bg-green-500/10 border-green-500 text-green-700 dark:text-green-400";
               else if (isSelected) btnClass += " bg-red-500/10 border-red-500 text-red-700 dark:text-red-400";
             }
+            if (hiddenOptions.includes(i) && answered !== null) btnClass += " opacity-30";
             return (
-              <Button
-                key={i}
-                variant="outline"
-                className={btnClass}
-                onClick={() => handleAnswer(i)}
-                disabled={answered !== null}
-                data-testid={`button-option-${i}`}
-              >
-                <span className="w-6 h-6 rounded-full bg-muted flex items-center justify-center text-xs font-bold mr-3 shrink-0">
-                  {String.fromCharCode(65 + i)}
-                </span>
-                {opt.text}
-              </Button>
+              <motion.div key={i} initial={isElementHunt ? { x: -10, opacity: 0 } : false} animate={{ x: 0, opacity: 1 }} transition={{ delay: i * 0.05 }}>
+                <Button
+                  variant="outline"
+                  className={btnClass}
+                  onClick={() => handleAnswer(i)}
+                  disabled={answered !== null || hiddenOptions.includes(i)}
+                  data-testid={`button-option-${i}`}
+                >
+                  <span className="w-6 h-6 rounded-full bg-muted flex items-center justify-center text-xs font-bold mr-3 shrink-0">
+                    {String.fromCharCode(65 + i)}
+                  </span>
+                  {opt.text}
+                </Button>
+              </motion.div>
             );
           })}
         </div>

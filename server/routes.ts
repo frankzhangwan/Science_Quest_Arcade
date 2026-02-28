@@ -505,7 +505,7 @@ export async function registerRoutes(
 
       const REGULAR_BOSSES = ["chaos-storm", "dr-blackout", "mutation-master", "professor-meltdown", "gravity-king", "plague-lord"];
       const bossesDefeated = user.bossesDefeated as Record<string, number> || {};
-      const updatedBosses = { ...bossesDefeated, [bossId]: Math.max(bossesDefeated[bossId] || 0, mutationLevel) };
+      const updatedBosses = { ...bossesDefeated, [bossId]: Math.max(bossesDefeated[bossId] || 0, mutationLevel + 1) };
       const allRegularDefeated = REGULAR_BOSSES.every(b => (updatedBosses[b] || 0) >= 0 && b in updatedBosses);
       if (allRegularDefeated) {
         const allBossReward = allShopItems.find(i => i.rewardSource === "boss:all-regular");
