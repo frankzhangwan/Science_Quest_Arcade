@@ -44,7 +44,7 @@ export default function RebirthPage() {
   if (!user) return null;
   const u = user as any;
   const rebirthLevel = u.rebirthLevel || 0;
-  const currentMultiplier = u.rebirthMultiplier || 100;
+  const currentMultiplier = getRebirthMultiplier(rebirthLevel);
   const currentLevel = computeLevel(u.xp || 0);
 
   const req = getRebirthRequirements(rebirthLevel);

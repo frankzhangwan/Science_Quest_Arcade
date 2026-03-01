@@ -2158,7 +2158,10 @@ export async function registerRoutes(
       if (badges !== undefined) updates.badges = badges;
       if (bossesDefeated !== undefined) updates.bossesDefeated = bossesDefeated;
       if (inventory !== undefined) updates.inventory = inventory;
-      if (rebirthLevel !== undefined) updates.rebirthLevel = rebirthLevel;
+      if (rebirthLevel !== undefined) {
+        updates.rebirthLevel = rebirthLevel;
+        updates.rebirthMultiplier = 100 + rebirthLevel * 5;
+      }
 
       const user = await storage.updateUser(Number(req.params.id), updates);
       if (!user) return res.status(404).json({ message: "User not found" });
