@@ -609,27 +609,61 @@ export default function WorldsPage() {
             </div>
           </div>
 
-          {worldBoss && (
+          {worldBoss && (() => {
+            const currentForm = getBossForm(worldBoss, defeatCount);
+            const mutLevel = currentForm.mutationLevel;
+            const isMaxed = defeatCount > worldBoss.mutations.length;
+            const mutLabel = mutLevel === 0 ? "" : `Mutation ${mutLevel}`;
+            const diffColors: Record<string, string> = {
+              Easy: "bg-green-500/20 text-green-300 border-green-500/30",
+              Medium: "bg-yellow-500/20 text-yellow-300 border-yellow-500/30",
+              Hard: "bg-orange-500/20 text-orange-300 border-orange-500/30",
+              Extreme: "bg-red-500/20 text-red-300 border-red-500/30",
+              Mastered: "bg-purple-500/20 text-purple-300 border-purple-500/30",
+            };
+            return (
             <div className="mb-8">
               <h2 className="text-2xl font-black text-white mb-4 flex items-center gap-2">
                 <Swords className="w-6 h-6" /> World Boss
               </h2>
-              <Card className="p-6 bg-black/30 border-white/10 backdrop-blur-sm">
+              <Card className="p-6 bg-black/30 border-white/10 backdrop-blur-sm" data-testid={`world-boss-card-${worldBoss.id}`}>
                 <div className="flex items-center gap-4 mb-4">
-                  <div className={`w-16 h-16 rounded-xl bg-gradient-to-br ${worldBoss.gradient} flex items-center justify-center`}>
+                  <div className={`w-16 h-16 rounded-xl bg-gradient-to-br ${currentForm.gradient} flex items-center justify-center`}>
                     <Swords className="w-8 h-8 text-white" />
                   </div>
                   <div className="flex-1">
-                    <h3 className="text-xl font-black text-white">{worldBoss.name}</h3>
-                    <p className="text-white/60 text-sm">{worldBoss.description}</p>
-                    <div className="flex items-center gap-2 mt-2">
+                    <h3 className="text-xl font-black text-white">{currentForm.name}</h3>
+                    {mutLevel > 0 && (
+                      <p className="text-yellow-400 text-xs font-bold uppercase tracking-wider">{currentForm.title}</p>
+                    )}
+                    <p className="text-white/60 text-sm">{currentForm.description}</p>
+                    <div className="flex items-center gap-2 mt-2 flex-wrap">
                       <Badge className={`text-xs ${defeatCount > 0 ? "bg-green-500/20 text-green-300 border-green-500/30" : "bg-red-500/20 text-red-300 border-red-500/30"}`}>
                         {defeatCount > 0 ? `Defeated x${defeatCount}` : "Undefeated"}
                       </Badge>
-                      <Badge className="bg-white/10 text-white/60 border-white/20 text-xs">
-                        {worldBoss.phases} Phases · {worldBoss.mutations.length} Mutations
+                      <Badge className={`text-xs ${diffColors[currentForm.difficulty] || diffColors.Medium}`}>
+                        {currentForm.difficulty}
                       </Badge>
+                      <Badge className="bg-white/10 text-white/60 border-white/20 text-xs">
+                        {currentForm.phases} Phases
+                      </Badge>
+                      {mutLabel && (
+                        <Badge className="bg-yellow-500/20 text-yellow-300 border-yellow-500/30 text-xs">
+                          {mutLabel}
+                        </Badge>
+                      )}
                     </div>
+                    {mutLevel > 0 && !isMaxed && (
+                      <div className="mt-2 text-xs text-white/40 flex items-center gap-1.5">
+                        <Shield className="w-3 h-3" />
+                        {mutLevel === 1 ? "Timed questions · Boss heals on wrong answers" : "Faster timer · Boss heals more · Higher damage"}
+                      </div>
+                    )}
+                    {isMaxed && (
+                      <div className="mt-2 text-xs text-purple-300 flex items-center gap-1.5">
+                        <Trophy className="w-3 h-3" /> You have fully conquered this boss!
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="flex gap-3">
@@ -642,12 +676,14 @@ export default function WorldsPage() {
                     }}
                     data-testid={`button-fight-world-boss-${worldBoss.id}`}
                   >
-                    <Swords className="w-4 h-4" /> {defeatCount > 0 ? "Fight Again" : "Challenge Boss"}
+                    <Swords className="w-4 h-4" />
+                    {defeatCount === 0 ? " Challenge Boss" : mutLevel > 0 && !isMaxed ? ` Fight ${mutLabel}` : " Fight Again"}
                   </Button>
                 </div>
               </Card>
             </div>
-          )}
+            );
+          })()}
 
           <div className="mb-8">
             <h2 className="text-2xl font-black text-white mb-4 flex items-center gap-2">
