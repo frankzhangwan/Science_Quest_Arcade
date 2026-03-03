@@ -36,6 +36,7 @@ import { useLocalProgress } from "@/lib/useLocalProgress";
 import { useAuth } from "@/hooks/use-auth";
 import MouseFollower from "@/components/MouseFollower";
 import ScreenDecorations from "@/components/ScreenDecorations";
+import Tutorial from "@/components/Tutorial";
 
 function ScrollToTop() {
   const [location] = useLocation();
@@ -52,6 +53,21 @@ function Router() {
     setAvatar, setYearLevel, toggleMute,
   } = useLocalProgress();
 
+  const [showTutorial, setShowTutorial] = useState(() => {
+    return !localStorage.getItem("tutorial-done");
+  });
+
+  useEffect(() => {
+    const handler = () => setShowTutorial(true);
+    window.addEventListener("tutorial-reset", handler);
+    return () => window.removeEventListener("tutorial-reset", handler);
+  }, []);
+
+  const completeTutorial = useCallback(() => {
+    localStorage.setItem("tutorial-done", "1");
+    setShowTutorial(false);
+  }, []);
+
   if (!user) {
     return (
       <Switch>
@@ -66,6 +82,7 @@ function Router() {
 
   return (
     <>
+      {showTutorial && <Tutorial onComplete={completeTutorial} />}
       <ScrollToTop />
       <MouseFollower />
       <ScreenDecorations />

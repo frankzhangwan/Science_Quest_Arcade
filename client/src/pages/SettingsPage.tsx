@@ -1,9 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Sun, Moon, Volume2, VolumeX, LogOut, Sparkles, Rocket, Palette, Eye, EyeOff, Gem } from "lucide-react";
+import { Sun, Moon, Volume2, VolumeX, LogOut, Sparkles, Rocket, Palette, Eye, EyeOff, Gem, Globe, BookOpen } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useTranslation, LANGUAGES, setLanguage } from "@/lib/i18n";
 
 interface SettingsPageProps {
   isMuted: boolean;
@@ -25,6 +27,7 @@ function useCosmeticToggle(key: string, defaultEnabled = true) {
 
 export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProps) {
   const { logoutMutation } = useAuth();
+  const { t, lang } = useTranslation();
   const [darkMode, setDarkMode] = useState(() => {
     if (typeof window !== "undefined") {
       return localStorage.getItem("theme") === "dark";
@@ -64,11 +67,11 @@ export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProp
 
       <Card>
         <CardContent className="p-4 space-y-3">
-          <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wide">Appearance</h2>
+          <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wide">{t("settings.appearance")}</h2>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               {darkMode ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-              <span className="text-sm font-semibold">{darkMode ? "Dark Mode" : "Light Mode"}</span>
+              <span className="text-sm font-semibold">{darkMode ? t("settings.darkMode") : t("settings.lightMode")}</span>
             </div>
             <Button
               variant="outline"
@@ -76,7 +79,7 @@ export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProp
               onClick={() => setDarkMode(!darkMode)}
               data-testid="button-toggle-theme"
             >
-              {darkMode ? "Switch to Light" : "Switch to Dark"}
+              {darkMode ? t("settings.switchLight") : t("settings.switchDark")}
             </Button>
           </div>
         </CardContent>
@@ -84,11 +87,35 @@ export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProp
 
       <Card>
         <CardContent className="p-4 space-y-3">
-          <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wide">Sound</h2>
+          <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wide">{t("settings.language")}</h2>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Globe className="w-4 h-4 text-blue-500" />
+              <span className="text-sm font-semibold">{LANGUAGES.find(l => l.code === lang)?.name || "English"}</span>
+            </div>
+            <Select value={lang} onValueChange={(val) => setLanguage(val as any)} data-testid="select-language">
+              <SelectTrigger className="w-[160px]" data-testid="select-language-trigger">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LANGUAGES.map(l => (
+                  <SelectItem key={l.code} value={l.code} data-testid={`select-language-${l.code}`}>
+                    {l.flag} {l.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-4 space-y-3">
+          <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wide">{t("settings.sound")}</h2>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-              <span className="text-sm font-semibold">{isMuted ? "Sound Off" : "Sound On"}</span>
+              <span className="text-sm font-semibold">{isMuted ? t("settings.soundOff") : t("settings.soundOn")}</span>
             </div>
             <Button
               variant="outline"
@@ -96,7 +123,7 @@ export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProp
               onClick={onToggleMute}
               data-testid="button-toggle-sound"
             >
-              {isMuted ? "Unmute" : "Mute"}
+              {isMuted ? t("settings.unmute") : t("settings.mute")}
             </Button>
           </div>
         </CardContent>
@@ -105,7 +132,7 @@ export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProp
       <Card>
         <CardContent className="p-4 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wide">Cosmetics</h2>
+            <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wide">{t("settings.cosmetics")}</h2>
             <Button
               variant="ghost"
               size="sm"
@@ -114,17 +141,17 @@ export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProp
               data-testid="button-toggle-all-cosmetics"
             >
               {allEnabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-              {allEnabled ? "Disable All" : "Enable All"}
+              {allEnabled ? t("settings.disableAll") : t("settings.enableAll")}
             </Button>
           </div>
           <p className="text-xs text-muted-foreground -mt-2">
-            Turn off cosmetic effects you've bought from the shop.
+            {t("settings.cosmeticDesc")}
           </p>
 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Rocket className="w-4 h-4 text-orange-500" />
-              <span className="text-sm font-semibold">Mouse Followers</span>
+              <span className="text-sm font-semibold">{t("settings.mouseFollowers")}</span>
             </div>
             <Switch
               checked={followersEnabled}
@@ -136,7 +163,7 @@ export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProp
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-yellow-500" />
-              <span className="text-sm font-semibold">Decorations</span>
+              <span className="text-sm font-semibold">{t("settings.decorations")}</span>
             </div>
             <Switch
               checked={decorationsEnabled}
@@ -148,7 +175,7 @@ export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProp
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Palette className="w-4 h-4 text-purple-500" />
-              <span className="text-sm font-semibold">Badge Styles</span>
+              <span className="text-sm font-semibold">{t("settings.badgeStyles")}</span>
             </div>
             <Switch
               checked={badgeStylesEnabled}
@@ -160,7 +187,7 @@ export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProp
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Sun className="w-4 h-4 text-blue-500" />
-              <span className="text-sm font-semibold">Themes</span>
+              <span className="text-sm font-semibold">{t("settings.themes")}</span>
             </div>
             <Switch
               checked={themesEnabled}
@@ -172,7 +199,7 @@ export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProp
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Gem className="w-4 h-4 text-emerald-500" />
-              <span className="text-sm font-semibold">Gem Upgrades</span>
+              <span className="text-sm font-semibold">{t("settings.gemUpgrades")}</span>
             </div>
             <Switch
               checked={gemUpgradesEnabled}
@@ -181,23 +208,37 @@ export default function SettingsPage({ isMuted, onToggleMute }: SettingsPageProp
             />
           </div>
           <p className="text-xs text-muted-foreground -mt-2">
-            Disable to turn off all gem upgrade effects (XP Boost, Double Coins, etc.)
+            {t("settings.gemDesc")}
           </p>
         </CardContent>
       </Card>
 
       <Card>
         <CardContent className="p-4 space-y-3">
-          <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wide">Account</h2>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={() => logoutMutation.mutate()}
-            className="gap-2"
-            data-testid="button-logout"
-          >
-            <LogOut className="w-4 h-4" /> Log Out
-          </Button>
+          <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wide">{t("settings.account")}</h2>
+          <div className="flex items-center gap-3">
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => logoutMutation.mutate()}
+              className="gap-2"
+              data-testid="button-logout"
+            >
+              <LogOut className="w-4 h-4" /> {t("settings.logout")}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                localStorage.removeItem("tutorial-done");
+                window.dispatchEvent(new Event("tutorial-reset"));
+              }}
+              className="gap-2"
+              data-testid="button-replay-tutorial"
+            >
+              <BookOpen className="w-4 h-4" /> {t("settings.replayTutorial")}
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>
