@@ -78,7 +78,7 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
   };
 
   const filteredGames = GAME_MODES.filter((game) => {
-    if ((game as any).world) return false;
+    if (game.world) return false;
     if (selectedCategory !== "All" && game.category !== selectedCategory) return false;
     if (isGameLocked(game)) return false;
     return true;
@@ -87,7 +87,7 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
     return 0;
   });
 
-  const lockedSecrets = GAME_MODES.filter((g) => !(g as any).world && isGameLocked(g));
+  const lockedSecrets = GAME_MODES.filter((g) => !g.world && isGameLocked(g));
 
   const handleGameComplete = async (score: number, won: boolean, gameId: string, difficulty: string = "medium") => {
     try {

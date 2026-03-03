@@ -479,7 +479,7 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
             onAddCoins(coinReward);
             onEarnBadge(fightingForm.badgeId);
             onDefeatBoss(fightingBoss.id);
-            const regularBosses = BOSS_BATTLES.filter(b => !b.isSecret && !(b as any).world);
+            const regularBosses = BOSS_BATTLES.filter(b => !b.isSecret && !b.world);
             const allDefeated = regularBosses.every(b => (bossesDefeated[b.id] || 0) > 0 || b.id === fightingBoss.id);
             if (allDefeated) onEarnBadge("boss-slayer");
             apiRequest("POST", "/api/daily-challenge/complete", { challengeType: "boss-challenge" }).catch(() => {});
@@ -521,7 +521,7 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
       </div>
 
       <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {BOSS_BATTLES.filter(b => !b.isSecret && !(b as any).world).map((boss, i) => {
+        {BOSS_BATTLES.filter(b => !b.isSecret && !b.world).map((boss, i) => {
           const defeatCount = bossesDefeated[boss.id] || 0;
           const form = getBossForm(boss, defeatCount);
           const IconComp = ICON_MAP[form.icon] || Swords;
@@ -691,7 +691,7 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
       </div>
 
       <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {BOSS_BATTLES.filter(b => b.isSecret && !(b as any).world).map((boss, i) => {
+        {BOSS_BATTLES.filter(b => b.isSecret && !b.world).map((boss, i) => {
           const unlockCtx = { xp, bossesDefeated, badges, totalGamesPlayed };
           const meetsRebirthReq = !boss.requiredRebirth || rebirthLevel >= boss.requiredRebirth;
           const meetsXpReq = !boss.requiredXp || xp >= boss.requiredXp;
