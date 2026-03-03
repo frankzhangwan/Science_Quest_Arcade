@@ -1892,24 +1892,24 @@ export const AVATARS: AvatarInfo[] = [
   { id: "scientist", name: "Scientist", icon: "FlaskConical", requiredLevel: 1 },
 ];
 
-export const SHOP_AVATARS: { id: string; name: string; icon: string }[] = [
-  { id: "avatar-robot", name: "Robot", icon: "Bot" },
-  { id: "avatar-alien", name: "Alien Explorer", icon: "Sparkles" },
-  { id: "avatar-ninja", name: "Ninja Scientist", icon: "Swords" },
-  { id: "avatar-wizard", name: "Science Wizard", icon: "Wand2" },
-  { id: "avatar-dragon", name: "Lab Dragon", icon: "Flame" },
-  { id: "avatar-phoenix", name: "Phoenix", icon: "Bird" },
-  { id: "avatar-crystal", name: "Crystal Guardian", icon: "Diamond" },
-  { id: "avatar-galaxy", name: "Galaxy Explorer", icon: "Star" },
-  { id: "avatar-comet", name: "Comet Rider", icon: "Orbit" },
-  { id: "avatar-frost", name: "Frost Scientist", icon: "Snowflake" },
-  { id: "reward-plague-mask", name: "Plague Mask", icon: "Skull" },
-  { id: "reward-element-crown", name: "Element Crown", icon: "Crown" },
-  { id: "reward-nebula-crown", name: "Nebula Crown", icon: "Moon" },
-  { id: "reward-all-bosses", name: "Boss Slayer", icon: "Trophy" },
-  { id: "avatar-clan-champion", name: "Clan Champion", icon: "Globe" },
-  { id: "avatar-team-champion", name: "Team Champion", icon: "Medal" },
-  { id: "avatar-supreme-champion", name: "Supreme Champion", icon: "Gem" },
+export const SHOP_AVATARS: { id: string; name: string; icon: string; source?: string }[] = [
+  { id: "avatar-robot", name: "Robot", icon: "Bot", source: "Buy in Shop (100 coins)" },
+  { id: "avatar-alien", name: "Alien Explorer", icon: "Sparkles", source: "Buy in Shop (200 coins)" },
+  { id: "avatar-ninja", name: "Ninja Scientist", icon: "Swords", source: "Buy in Shop (300 coins)" },
+  { id: "avatar-wizard", name: "Science Wizard", icon: "Wand2", source: "Buy in Shop (500 coins)" },
+  { id: "avatar-dragon", name: "Lab Dragon", icon: "Flame", source: "Buy in Shop (800 coins)" },
+  { id: "avatar-phoenix", name: "Phoenix", icon: "Bird", source: "Buy in Shop (1200 coins)" },
+  { id: "avatar-crystal", name: "Prism Knight", icon: "Diamond", source: "Buy in Shop (1500 coins)" },
+  { id: "avatar-galaxy", name: "Galaxy Explorer", icon: "Star", source: "Buy in Shop (2000 coins)" },
+  { id: "avatar-comet", name: "Comet Rider", icon: "Orbit", source: "Buy in Shop (2500 coins)" },
+  { id: "avatar-frost", name: "Cryogenics Expert", icon: "Snowflake", source: "Buy in Shop (1800 coins)" },
+  { id: "reward-plague-mask", name: "Plague Mask", icon: "Skull", source: "Defeat Plague Lord" },
+  { id: "reward-element-crown", name: "Element Crown", icon: "Crown", source: "Defeat King Element" },
+  { id: "reward-nebula-crown", name: "Nebula Crown", icon: "Moon", source: "Defeat Nebula Queen" },
+  { id: "reward-all-bosses", name: "Boss Slayer", icon: "Trophy", source: "Defeat all 8 Regular Bosses" },
+  { id: "avatar-clan-champion", name: "Clan Champion", icon: "Globe", source: "Lead the #1 Ranked Clan" },
+  { id: "avatar-team-champion", name: "Team Champion", icon: "Medal", source: "Lead the #1 Ranked Team" },
+  { id: "avatar-supreme-champion", name: "Supreme Champion", icon: "Gem", source: "Reach #1 on Leaderboard" },
 ];
 
 export function getXPForLevel(level: number): number {

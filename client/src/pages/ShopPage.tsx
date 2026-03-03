@@ -165,9 +165,14 @@ function ItemCard({ item, i, userInventory, userCoins, userLevel, userXp, userRe
             </Badge>
           )}
           {isReward && owned && (
-            <Badge variant="secondary" className="text-[10px] font-bold gap-1 bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20">
-              <Check className="w-3 h-3" /> Unlocked
-            </Badge>
+            <>
+              <Badge variant="secondary" className="text-[10px] font-bold gap-1 bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20">
+                <Check className="w-3 h-3" /> Unlocked
+              </Badge>
+              <Badge variant="secondary" className="text-[10px] font-bold gap-1 bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20">
+                <Gift className="w-3 h-3" /> {REWARD_SOURCE_LABELS[(item as any).rewardSource] || (item as any).rewardSource}
+              </Badge>
+            </>
           )}
           {!levelLocked && !rebirthLocked && !xpLocked && !isReward && !owned && (item as any).requiredRebirth > 0 && (
             <Badge variant="secondary" className="text-[10px] font-bold gap-1 bg-green-500/10 text-green-500">

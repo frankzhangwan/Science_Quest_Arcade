@@ -437,7 +437,7 @@ export default function ProfilePage({
                 </div>
                 <p className="text-sm font-bold">{avatar.name}</p>
                 <p className="text-[10px] text-muted-foreground font-medium">
-                  {isOwned ? (isActive ? "Active" : "Click to use") : "Shop item"}
+                  {isOwned ? (isActive ? "Active" : "Click to use") : (avatar.source || "Shop item")}
                 </p>
               </Card>
             );
