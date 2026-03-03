@@ -8,6 +8,9 @@ import {
   Star, ArrowLeft, ArrowRight, Coins, Gem, Sparkles,
   Heart, Shield, Target, Play, Timer, XCircle,
   CloudLightning, Cpu, Skull, Atom, Diamond, Map,
+  Bot, Wand2, Bird, Crown, Palette, Zap, Compass,
+  Rocket, Circle, Dna, Rainbow, GraduationCap, Brain,
+  Magnet, Globe, Eye, FlaskConical, Moon, Award, Medal,
   type LucideIcon
 } from "lucide-react";
 import { WORLDS, GAME_MODES, BOSS_BATTLES } from "@/lib/gameData";
@@ -23,6 +26,20 @@ import type { WorldInfo, BossBattle, BossMutation, GameMode } from "@shared/sche
 const WORLD_ICONS: Record<string, LucideIcon> = {
   Waves, Flame, Snowflake, TreePine, Orbit,
   CloudLightning, Cpu, Skull, Atom, Diamond,
+};
+
+const SHOP_ICON_MAP: Record<string, LucideIcon> = {
+  Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond, Star, Crown,
+  TreePine, Palette, Zap, Shield, Coins, Trophy, Compass, Atom,
+  Rocket, Circle, Dna, Rainbow, Timer, GraduationCap, Brain,
+  Magnet, Snowflake, Orbit, Globe, Eye, FlaskConical, Waves, Award, Medal, Skull, Moon,
+  CloudLightning, Cpu, ShoppingBag,
+};
+
+const TYPE_EMOJI: Record<string, string> = {
+  theme: "🎨",
+  avatar: "👤",
+  decoration: "✨",
 };
 
 function getWorldIcon(iconName: string): LucideIcon {
@@ -642,9 +659,11 @@ export default function WorldsPage() {
                 const shopItem = shopItems.find((s: any) => s.id === itemId);
                 const displayName = shopItem?.name || itemId.replace(/(theme-|avatar-|deco-)/g, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
                 const description = shopItem?.description || "";
-                const price = shopItem?.price || 0;
+                const price = shopItem?.price ?? 0;
                 const rarity = shopItem?.rarity || "common";
-                const type = itemId.startsWith("theme-") ? "Theme" : itemId.startsWith("avatar-") ? "Avatar" : "Decoration";
+                const category = shopItem?.category || (itemId.startsWith("theme-") ? "theme" : itemId.startsWith("avatar-") ? "avatar" : "decoration");
+                const emoji = TYPE_EMOJI[category] || "🎁";
+                const ItemIcon = SHOP_ICON_MAP[shopItem?.icon] || ShoppingBag;
                 const rarityColors: Record<string, string> = {
                   common: "text-gray-300 bg-gray-500/20 border-gray-500/30",
                   uncommon: "text-green-300 bg-green-500/20 border-green-500/30",
@@ -657,15 +676,14 @@ export default function WorldsPage() {
                   <Card key={itemId} className="p-4 bg-black/30 border-white/10 backdrop-blur-sm flex flex-col" data-testid={`world-shop-item-${itemId}`}>
                     <div className="flex items-center gap-3 mb-2">
                       <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${currentWorld.gradient} flex items-center justify-center shrink-0`}>
-                        <ShoppingBag className="w-6 h-6 text-white" />
+                        <ItemIcon className="w-6 h-6 text-white" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-bold text-white text-sm leading-tight">{displayName}</p>
+                        <p className="font-bold text-white text-sm leading-tight">{emoji} {displayName}</p>
                         <div className="flex items-center gap-1.5 mt-1">
                           <Badge className={`text-[10px] px-1.5 py-0 ${rarityColors[rarity] || rarityColors.common}`}>
                             {rarity.charAt(0).toUpperCase() + rarity.slice(1)}
                           </Badge>
-                          <span className="text-white/40 text-[10px]">{type}</span>
                         </div>
                       </div>
                     </div>
