@@ -16,6 +16,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import GamePlayer from "@/components/GamePlayer";
 import type { WorldInfo, BossBattle, BossMutation, GameMode } from "@shared/schema";
 
@@ -343,6 +344,24 @@ export default function WorldsPage() {
   const yearLevel = (user as any)?.yearLevel || 7;
   const inventory: string[] = (user as any)?.inventory || [];
 
+  const { data: shopItems = [] } = useQuery<any[]>({
+    queryKey: ["/api/shop"],
+  });
+
+  const buyItemMutation = useMutation({
+    mutationFn: async (itemId: string) => {
+      const res = await apiRequest("POST", "/api/shop/buy", { itemId });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({ title: "Purchased!", description: "Item added to your collection." });
+    },
+    onError: (err: any) => {
+      toast({ title: "Can't buy", description: err.message || "Something went wrong", variant: "destructive" });
+    },
+  });
+
   function meetsRequirements(world: WorldInfo): boolean {
     if (userLevel < world.unlockLevel) return false;
     if (userXp < world.unlockXp) return false;
@@ -620,22 +639,55 @@ export default function WorldsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {currentWorld.shopItemIds.map(itemId => {
                 const owned = inventory.includes(itemId);
-                const displayName = itemId.replace(/(theme-|avatar-|deco-)/g, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+                const shopItem = shopItems.find((s: any) => s.id === itemId);
+                const displayName = shopItem?.name || itemId.replace(/(theme-|avatar-|deco-)/g, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+                const description = shopItem?.description || "";
+                const price = shopItem?.price || 0;
+                const rarity = shopItem?.rarity || "common";
                 const type = itemId.startsWith("theme-") ? "Theme" : itemId.startsWith("avatar-") ? "Avatar" : "Decoration";
+                const rarityColors: Record<string, string> = {
+                  common: "text-gray-300 bg-gray-500/20 border-gray-500/30",
+                  uncommon: "text-green-300 bg-green-500/20 border-green-500/30",
+                  rare: "text-blue-300 bg-blue-500/20 border-blue-500/30",
+                  epic: "text-purple-300 bg-purple-500/20 border-purple-500/30",
+                  legendary: "text-yellow-300 bg-yellow-500/20 border-yellow-500/30",
+                };
+                const canBuy = !owned && userCoins >= price && userLevel >= (shopItem?.requiredLevel || 0);
                 return (
-                  <Card key={itemId} className="p-4 bg-black/30 border-white/10 backdrop-blur-sm" data-testid={`world-shop-item-${itemId}`}>
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${currentWorld.gradient} flex items-center justify-center`}>
-                        <ShoppingBag className="w-5 h-5 text-white" />
+                  <Card key={itemId} className="p-4 bg-black/30 border-white/10 backdrop-blur-sm flex flex-col" data-testid={`world-shop-item-${itemId}`}>
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${currentWorld.gradient} flex items-center justify-center shrink-0`}>
+                        <ShoppingBag className="w-6 h-6 text-white" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-bold text-white text-sm">{displayName}</p>
-                        <p className="text-white/50 text-xs">{type}</p>
+                        <p className="font-bold text-white text-sm leading-tight">{displayName}</p>
+                        <div className="flex items-center gap-1.5 mt-1">
+                          <Badge className={`text-[10px] px-1.5 py-0 ${rarityColors[rarity] || rarityColors.common}`}>
+                            {rarity.charAt(0).toUpperCase() + rarity.slice(1)}
+                          </Badge>
+                          <span className="text-white/40 text-[10px]">{type}</span>
+                        </div>
                       </div>
+                    </div>
+                    {description && <p className="text-white/50 text-xs mb-3 leading-relaxed">{description}</p>}
+                    <div className="mt-auto flex items-center justify-between">
                       {owned ? (
                         <Badge className="bg-green-500/20 text-green-300 border-green-500/30 text-xs">Owned</Badge>
                       ) : (
-                        <Badge className="bg-white/10 text-white/60 border-white/20 text-xs">Shop</Badge>
+                        <div className="flex items-center gap-1 text-yellow-400 text-sm font-bold">
+                          <Coins className="w-4 h-4" /> {price.toLocaleString()}
+                        </div>
+                      )}
+                      {!owned && (
+                        <Button
+                          size="sm"
+                          className="gap-1 font-bold text-xs"
+                          disabled={!canBuy || buyItemMutation.isPending}
+                          onClick={() => buyItemMutation.mutate(itemId)}
+                          data-testid={`button-buy-${itemId}`}
+                        >
+                          <ShoppingBag className="w-3 h-3" /> Buy
+                        </Button>
                       )}
                     </div>
                   </Card>

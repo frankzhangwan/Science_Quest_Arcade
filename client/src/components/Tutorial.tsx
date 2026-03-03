@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   Gamepad2, Map, Swords, FlaskConical, ShoppingBag,
-  Rocket, ArrowLeft, ArrowRight, X, Sparkles
+  Rocket, ArrowLeft, ArrowRight, X, Sparkles, MessageSquare
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "@/lib/i18n";
@@ -13,7 +13,7 @@ interface TutorialProps {
   onComplete: () => void;
 }
 
-const STEP_ICONS = [Sparkles, Gamepad2, Map, Swords, FlaskConical, ShoppingBag, Rocket];
+const STEP_ICONS = [Sparkles, Gamepad2, Map, Swords, FlaskConical, ShoppingBag, MessageSquare, Rocket];
 const STEP_GRADIENTS = [
   "from-purple-600 to-blue-600",
   "from-blue-500 to-cyan-500",
@@ -21,9 +21,10 @@ const STEP_GRADIENTS = [
   "from-red-500 to-orange-500",
   "from-emerald-500 to-teal-500",
   "from-amber-500 to-yellow-500",
+  "from-pink-500 to-rose-500",
   "from-purple-500 to-pink-500",
 ];
-const STEP_KEYS = ["welcome", "arcade", "worlds", "bosses", "lab", "shop", "ready"];
+const STEP_KEYS = ["welcome", "arcade", "worlds", "bosses", "lab", "shop", "feedback", "ready"];
 
 export default function Tutorial({ onComplete }: TutorialProps) {
   const [step, setStep] = useState(0);
