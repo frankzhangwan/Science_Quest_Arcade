@@ -2225,7 +2225,7 @@ export const WORLDS: WorldInfo[] = [
     requiredWorldId: "space-station",
     gameIds: ["crystal-match", "gem-cutter", "mineral-sort"],
     bossId: "crystal-golem",
-    shopItemIds: ["theme-crystal-caverns", "avatar-crystal-golem", "deco-crystal-glow"],
+    shopItemIds: ["theme-crystal-caverns", "avatar-crystal-golem", "deco-crystal-shimmer"],
     badgeIds: ["crystal-match-badge", "gem-cutter-badge", "mineral-sort-badge"],
   },
   {
@@ -2243,7 +2243,7 @@ export const WORLDS: WorldInfo[] = [
     requiredWorldId: "crystal-caverns",
     gameIds: ["lightning-rod", "storm-runner", "pressure-puzzle"],
     bossId: "thunder-king",
-    shopItemIds: ["theme-storm-citadel", "avatar-thunder-king", "deco-lightning-strike"],
+    shopItemIds: ["theme-storm-citadel", "avatar-thunder-king", "deco-lightning-storm"],
     badgeIds: ["lightning-rod-badge", "storm-runner-badge", "pressure-puzzle-badge"],
   },
   {
@@ -2261,7 +2261,7 @@ export const WORLDS: WorldInfo[] = [
     requiredWorldId: "storm-citadel",
     gameIds: ["binary-blitz", "firewall-defense", "code-cracker"],
     bossId: "virus-prime",
-    shopItemIds: ["theme-cyber-grid", "avatar-virus-prime", "deco-data-stream"],
+    shopItemIds: ["theme-cyber-grid", "avatar-virus-prime", "deco-digital-rain"],
     badgeIds: ["binary-blitz-badge", "firewall-defense-badge", "code-cracker-badge"],
   },
   {
@@ -2279,7 +2279,7 @@ export const WORLDS: WorldInfo[] = [
     requiredWorldId: "cyber-grid",
     gameIds: ["fossil-dig", "dino-sort", "extinction-escape"],
     bossId: "rex-overlord",
-    shopItemIds: ["theme-dino-valley", "avatar-rex-overlord", "deco-fossil-wall"],
+    shopItemIds: ["theme-dino-valley", "avatar-rex-overlord", "deco-fossil-dust"],
     badgeIds: ["fossil-dig-badge", "dino-sort-badge", "extinction-escape-badge"],
   },
   {
@@ -2297,7 +2297,7 @@ export const WORLDS: WorldInfo[] = [
     requiredWorldId: "dino-valley",
     gameIds: ["wave-rider", "particle-pairs", "quantum-clicks"],
     bossId: "quantum-phantom",
-    shopItemIds: ["theme-quantum-realm", "avatar-quantum-phantom", "deco-quantum-flux"],
+    shopItemIds: ["theme-quantum-realm", "avatar-quantum-phantom", "deco-particle-field"],
     badgeIds: ["wave-rider-badge", "particle-pairs-badge", "quantum-clicks-badge"],
   },
 ];
