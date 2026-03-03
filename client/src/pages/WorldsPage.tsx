@@ -11,6 +11,7 @@ import {
   Bot, Wand2, Bird, Crown, Palette, Zap, Compass,
   Rocket, Circle, Dna, Rainbow, GraduationCap, Brain,
   Magnet, Globe, Eye, FlaskConical, Moon, Award, Medal,
+  Check, Undo2, Loader2,
   type LucideIcon
 } from "lucide-react";
 import { WORLDS, GAME_MODES, BOSS_BATTLES } from "@/lib/gameData";
@@ -365,6 +366,10 @@ export default function WorldsPage() {
     queryKey: ["/api/shop"],
   });
 
+  const userAvatarId = (user as any)?.avatarId || "";
+  const equippedCosmetics: Record<string, string> = (user as any)?.equippedCosmetics || {};
+  const EQUIPPABLE_CATEGORIES = ["follower", "decoration", "badge_style", "theme", "title"];
+
   const buyItemMutation = useMutation({
     mutationFn: async (itemId: string) => {
       const res = await apiRequest("POST", "/api/shop/buy", { itemId });
@@ -372,10 +377,50 @@ export default function WorldsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/shop"] });
       toast({ title: "Purchased!", description: "Item added to your collection." });
     },
     onError: (err: any) => {
       toast({ title: "Can't buy", description: err.message || "Something went wrong", variant: "destructive" });
+    },
+  });
+
+  const equipAvatarMutation = useMutation({
+    mutationFn: async (avatarId: string) => {
+      const res = await apiRequest("PATCH", "/api/user/progress", { avatarId });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({ title: "Equipped!", description: "Your new avatar is now active." });
+    },
+  });
+
+  const equipCosmeticMutation = useMutation({
+    mutationFn: async ({ itemId, category }: { itemId: string; category: string }) => {
+      const res = await apiRequest("POST", "/api/shop/equip-cosmetic", { itemId, category });
+      return res.json();
+    },
+    onSuccess: (data: any, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      const updatedCosmetics = data?.user?.equippedCosmetics || {};
+      const nowEquipped = updatedCosmetics[variables.category] === variables.itemId;
+      toast({ title: nowEquipped ? "Equipped!" : "Unequipped!", description: nowEquipped ? "Your cosmetic is now active." : "Item has been unequipped." });
+    },
+  });
+
+  const refundMutation = useMutation({
+    mutationFn: async (itemId: string) => {
+      const res = await apiRequest("POST", "/api/shop/refund", { itemId });
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/shop"] });
+      toast({ title: "Refunded!", description: `You got ${data.refundAmount} coins back (70% refund).` });
+    },
+    onError: (err: any) => {
+      toast({ title: "Can't refund", description: err.message || "Something went wrong", variant: "destructive" });
     },
   });
 
@@ -690,7 +735,7 @@ export default function WorldsPage() {
               <ShoppingBag className="w-6 h-6" /> Exclusive Items
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {currentWorld.shopItemIds.map(itemId => {
+              {currentWorld.shopItemIds.map((itemId, idx) => {
                 const owned = inventory.includes(itemId);
                 const shopItem = shopItems.find((s: any) => s.id === itemId);
                 const displayName = shopItem?.name || itemId.replace(/(theme-|avatar-|deco-)/g, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
@@ -700,51 +745,134 @@ export default function WorldsPage() {
                 const category = shopItem?.category || (itemId.startsWith("theme-") ? "theme" : itemId.startsWith("avatar-") ? "avatar" : "decoration");
                 const emoji = TYPE_EMOJI[category] || "🎁";
                 const ItemIcon = SHOP_ICON_MAP[shopItem?.icon] || ShoppingBag;
-                const rarityColors: Record<string, string> = {
-                  common: "text-gray-300 bg-gray-500/20 border-gray-500/30",
-                  uncommon: "text-green-300 bg-green-500/20 border-green-500/30",
-                  rare: "text-blue-300 bg-blue-500/20 border-blue-500/30",
-                  epic: "text-purple-300 bg-purple-500/20 border-purple-500/30",
-                  legendary: "text-yellow-300 bg-yellow-500/20 border-yellow-500/30",
+                const rarityGlow: Record<string, string> = {
+                  common: "from-gray-400/30 to-gray-600/30 shadow-gray-500/10",
+                  uncommon: "from-green-400/30 to-emerald-600/30 shadow-green-500/10",
+                  rare: "from-blue-400/30 to-indigo-600/30 shadow-blue-500/10",
+                  epic: "from-purple-400/30 to-violet-600/30 shadow-purple-500/10",
+                  legendary: "from-yellow-400/30 to-amber-600/30 shadow-yellow-500/10",
+                };
+                const rarityText: Record<string, string> = {
+                  common: "text-gray-300", uncommon: "text-green-300",
+                  rare: "text-blue-300", epic: "text-purple-300", legendary: "text-yellow-300",
+                };
+                const rarityBorder: Record<string, string> = {
+                  common: "border-gray-500/20", uncommon: "border-green-500/20",
+                  rare: "border-blue-500/20", epic: "border-purple-500/20", legendary: "border-yellow-500/30",
                 };
                 const canBuy = !owned && userCoins >= price && userLevel >= (shopItem?.requiredLevel || 0);
+                const isEquippedAvatar = category === "avatar" && userAvatarId === itemId;
+                const isEquippedCosmetic = EQUIPPABLE_CATEGORIES.includes(category) && equippedCosmetics[category] === itemId;
+                const isEquipped = isEquippedAvatar || isEquippedCosmetic;
+
                 return (
-                  <Card key={itemId} className="p-4 bg-black/30 border-white/10 backdrop-blur-sm flex flex-col" data-testid={`world-shop-item-${itemId}`}>
-                    <div className="flex items-center gap-3 mb-2">
-                      <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${currentWorld.gradient} flex items-center justify-center shrink-0`}>
-                        <ItemIcon className="w-6 h-6 text-white" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-bold text-white text-sm leading-tight">{emoji} {displayName}</p>
-                        <div className="flex items-center gap-1.5 mt-1">
-                          <Badge className={`text-[10px] px-1.5 py-0 ${rarityColors[rarity] || rarityColors.common}`}>
-                            {rarity.charAt(0).toUpperCase() + rarity.slice(1)}
+                  <motion.div
+                    key={itemId}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, delay: idx * 0.08 }}
+                  >
+                    <Card className={`overflow-hidden border ${rarityBorder[rarity] || rarityBorder.common} bg-black/40 backdrop-blur-sm ${isEquipped ? "ring-2 ring-green-400/50" : ""}`} data-testid={`world-shop-item-${itemId}`}>
+                      <div className={`h-24 bg-gradient-to-br ${rarityGlow[rarity] || rarityGlow.common} flex items-center justify-center relative`}>
+                        <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${currentWorld.gradient} flex items-center justify-center shadow-lg`}>
+                          <ItemIcon className="w-8 h-8 text-white drop-shadow-md" />
+                        </div>
+                        <Badge className={`absolute top-2 right-2 text-[10px] font-bold ${rarityText[rarity]} bg-black/40 border-white/10`}>
+                          {rarity.toUpperCase()}
+                        </Badge>
+                        {isEquipped && (
+                          <Badge className="absolute top-2 left-2 text-[10px] font-bold bg-green-500/80 text-white border-green-400/50 gap-0.5">
+                            <Check className="w-3 h-3" /> Active
                           </Badge>
+                        )}
+                      </div>
+
+                      <div className="p-4">
+                        <p className="font-bold text-white text-sm">{emoji} {displayName}</p>
+                        {description && <p className="text-white/40 text-xs mt-1 leading-relaxed line-clamp-2">{description}</p>}
+
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          {owned ? (
+                            <div className="flex items-center gap-1.5 flex-wrap flex-1">
+                              {category === "avatar" ? (
+                                isEquippedAvatar ? (
+                                  <Badge className="bg-green-500/20 text-green-300 border-green-500/30 text-xs gap-1">
+                                    <Check className="w-3 h-3" /> Equipped
+                                  </Badge>
+                                ) : (
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    className="font-bold text-xs h-7"
+                                    disabled={equipAvatarMutation.isPending}
+                                    onClick={() => equipAvatarMutation.mutate(itemId)}
+                                    data-testid={`button-equip-${itemId}`}
+                                  >
+                                    Equip
+                                  </Button>
+                                )
+                              ) : EQUIPPABLE_CATEGORIES.includes(category) ? (
+                                isEquippedCosmetic ? (
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    className="font-bold text-xs h-7 bg-green-600/20 border-green-600/40 text-green-400"
+                                    disabled={equipCosmeticMutation.isPending}
+                                    onClick={() => equipCosmeticMutation.mutate({ itemId, category })}
+                                    data-testid={`button-unequip-${itemId}`}
+                                  >
+                                    <Check className="w-3 h-3 mr-1" /> Equipped
+                                  </Button>
+                                ) : (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="font-bold text-xs h-7 border-white/20 text-white hover:bg-white/10"
+                                    disabled={equipCosmeticMutation.isPending}
+                                    onClick={() => equipCosmeticMutation.mutate({ itemId, category })}
+                                    data-testid={`button-equip-${itemId}`}
+                                  >
+                                    Equip
+                                  </Button>
+                                )
+                              ) : (
+                                <Badge className="bg-green-500/20 text-green-300 border-green-500/30 text-xs gap-1">
+                                  <Check className="w-3 h-3" /> Owned
+                                </Badge>
+                              )}
+                              {!isEquipped && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="font-bold text-xs h-7 text-red-400 hover:text-red-300 hover:bg-red-500/10 px-2"
+                                  disabled={refundMutation.isPending}
+                                  onClick={() => refundMutation.mutate(itemId)}
+                                  data-testid={`button-refund-${itemId}`}
+                                >
+                                  <Undo2 className="w-3 h-3" />
+                                </Button>
+                              )}
+                            </div>
+                          ) : (
+                            <>
+                              <div className="flex items-center gap-1 text-yellow-400 text-sm font-bold">
+                                <Coins className="w-4 h-4" /> {price.toLocaleString()}
+                              </div>
+                              <Button
+                                size="sm"
+                                className="gap-1 font-bold text-xs h-7"
+                                disabled={!canBuy || buyItemMutation.isPending}
+                                onClick={() => buyItemMutation.mutate(itemId)}
+                                data-testid={`button-buy-${itemId}`}
+                              >
+                                {buyItemMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <ShoppingBag className="w-3 h-3" />} Buy
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </div>
-                    </div>
-                    {description && <p className="text-white/50 text-xs mb-3 leading-relaxed">{description}</p>}
-                    <div className="mt-auto flex items-center justify-between">
-                      {owned ? (
-                        <Badge className="bg-green-500/20 text-green-300 border-green-500/30 text-xs">Owned</Badge>
-                      ) : (
-                        <div className="flex items-center gap-1 text-yellow-400 text-sm font-bold">
-                          <Coins className="w-4 h-4" /> {price.toLocaleString()}
-                        </div>
-                      )}
-                      {!owned && (
-                        <Button
-                          size="sm"
-                          className="gap-1 font-bold text-xs"
-                          disabled={!canBuy || buyItemMutation.isPending}
-                          onClick={() => buyItemMutation.mutate(itemId)}
-                          data-testid={`button-buy-${itemId}`}
-                        >
-                          <ShoppingBag className="w-3 h-3" /> Buy
-                        </Button>
-                      )}
-                    </div>
-                  </Card>
+                    </Card>
+                  </motion.div>
                 );
               })}
             </div>
