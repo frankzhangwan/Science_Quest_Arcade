@@ -269,14 +269,44 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, has
       </Button>
 
       <div className="text-center mb-4">
+        <div className={`inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br ${bossForm.gradient} mb-2 shadow-lg`}>
+          <Swords className="w-7 h-7 text-white drop-shadow-md" />
+        </div>
         <h2 className="text-2xl font-black text-white">{bossForm.name}</h2>
-        <p className="text-white/60 text-sm">{bossForm.difficulty} Difficulty</p>
+        {bossForm.mutationLevel > 0 && (
+          <p className="text-yellow-400 text-xs font-bold uppercase tracking-widest mt-1">{bossForm.title}</p>
+        )}
+        <div className="flex items-center justify-center gap-2 mt-1">
+          <Badge className={`text-[10px] ${
+            bossForm.mutationLevel === 0 ? "bg-green-500/20 text-green-300 border-green-500/30" :
+            bossForm.mutationLevel === 1 ? "bg-orange-500/20 text-orange-300 border-orange-500/30" :
+            "bg-red-500/20 text-red-300 border-red-500/30"
+          }`}>
+            {bossForm.difficulty}
+          </Badge>
+          {bossForm.mutationLevel > 0 && (
+            <Badge className="text-[10px] bg-yellow-500/20 text-yellow-300 border-yellow-500/30">
+              Mutation {bossForm.mutationLevel}
+            </Badge>
+          )}
+          {bossForm.mutationLevel > 0 && (
+            <Badge className="text-[10px] bg-purple-500/20 text-purple-300 border-purple-500/30">
+              {bossForm.mutationLevel === 1 ? "Timed" : "Fast Timer"} · {wrongDamage} dmg
+            </Badge>
+          )}
+        </div>
       </div>
 
       {timerMax > 0 && (
         <div className="flex items-center justify-center gap-2 mb-3">
-          <Timer className="w-4 h-4 text-orange-400" />
-          <span className={`font-bold ${timer <= 5 ? "text-red-400 animate-pulse" : "text-orange-400"}`}>{timer}s</span>
+          <Timer className={`w-4 h-4 ${timer <= 5 ? "text-red-400" : "text-orange-400"}`} />
+          <div className="w-32 bg-gray-800 rounded-full h-2">
+            <div
+              className={`h-2 rounded-full transition-all duration-500 ${timer <= 5 ? "bg-red-500 animate-pulse" : timer <= 10 ? "bg-orange-500" : "bg-green-500"}`}
+              style={{ width: `${(timer / timerMax) * 100}%` }}
+            />
+          </div>
+          <span className={`font-bold text-sm ${timer <= 5 ? "text-red-400 animate-pulse" : "text-orange-400"}`}>{timer}s</span>
         </div>
       )}
 
@@ -291,19 +321,22 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, has
           </div>
           <p className="text-xs text-gray-400 mt-1">{Math.round(playerHP)}%</p>
         </Card>
-        <Card className="p-4 bg-red-900/40 border-red-700/50">
+        <Card className={`p-4 border ${bossForm.mutationLevel === 0 ? "bg-red-900/40 border-red-700/50" : bossForm.mutationLevel === 1 ? "bg-orange-900/40 border-orange-600/50" : "bg-purple-900/40 border-purple-600/50"}`}>
           <div className="flex items-center gap-2 mb-2">
-            <Swords className="w-4 h-4 text-red-400" />
-            <span className="text-sm font-bold text-white">Boss</span>
+            <Swords className={`w-4 h-4 ${bossForm.mutationLevel >= 2 ? "text-purple-400" : "text-red-400"}`} />
+            <span className="text-sm font-bold text-white">{bossForm.mutationLevel > 0 ? bossForm.name : "Boss"}</span>
+            {bossHealOnWrong > 0 && (
+              <span className="text-[10px] text-yellow-400 ml-auto">Heals +{bossHealOnWrong}%</span>
+            )}
           </div>
           <div className="w-full bg-gray-800 rounded-full h-3">
-            <div className="bg-gradient-to-r from-red-500 to-orange-400 h-3 rounded-full transition-all duration-500" style={{ width: `${bossHP}%` }} />
+            <div className={`h-3 rounded-full transition-all duration-500 bg-gradient-to-r ${bossForm.mutationLevel === 0 ? "from-red-500 to-orange-400" : bossForm.mutationLevel === 1 ? "from-orange-500 to-yellow-400" : "from-purple-500 to-pink-400"}`} style={{ width: `${bossHP}%` }} />
           </div>
           <p className="text-xs text-gray-400 mt-1">{Math.round(bossHP)}%</p>
         </Card>
       </div>
 
-      <Card className="p-6 bg-gray-900/80 border-gray-700 mb-4">
+      <Card className={`p-6 mb-4 ${bossForm.mutationLevel === 0 ? "bg-gray-900/80 border-gray-700" : bossForm.mutationLevel === 1 ? "bg-gray-900/80 border-orange-700/30" : "bg-gray-900/80 border-purple-700/30"}`}>
         <p className="text-xs text-gray-400 mb-2 font-semibold">Question {currentQ + 1} of {questions.length}</p>
         <h3 className="text-lg font-bold text-white mb-4">{q.question}</h3>
         <div className="grid grid-cols-1 gap-2">
