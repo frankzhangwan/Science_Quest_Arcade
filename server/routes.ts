@@ -323,7 +323,7 @@ export async function registerRoutes(
   app.post("/api/game/result", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
-      const { gameId, score, won, difficulty, gemUpgradesDisabled } = req.body;
+      const { gameId, score, won, difficulty, gemUpgradesDisabled, isChallenge } = req.body;
       if (!gameId || typeof score !== "number") {
         return res.status(400).json({ message: "Invalid game result" });
       }
@@ -434,7 +434,7 @@ export async function registerRoutes(
       let lastDailyChallengeDate = user.lastDailyChallengeDate;
 
       const challenge = await storage.getDailyChallenge(today);
-      if (challenge && challenge.gameId === gameId && score >= challenge.targetScore && user.lastDailyChallengeDate !== today) {
+      if (isChallenge && challenge && challenge.gameId === gameId && score >= challenge.targetScore && user.lastDailyChallengeDate !== today) {
         dailyBonusXP = challenge.xpReward;
         dailyBonusCoins = 25;
         if (user.inventory.includes("powerup-daily-double")) {
