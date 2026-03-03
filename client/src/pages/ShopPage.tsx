@@ -16,6 +16,9 @@ import { useAuth } from "@/hooks/use-auth";
 import { motion } from "framer-motion";
 import type { ShopItem } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { WORLDS } from "@/lib/gameData";
+
+const WORLD_EXCLUSIVE_IDS = new Set(WORLDS.flatMap(w => w.shopItemIds));
 
 const ICON_MAP: Record<string, any> = {
   Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond, Star, Crown,
@@ -343,8 +346,12 @@ export default function ShopPage() {
       return res.json();
     },
     onSuccess: (data: any, variables) => {
+      const userData = data?.user || data;
+      if (userData?.id) {
+        queryClient.setQueryData(["/api/user"], userData);
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-      const updatedCosmetics = data?.user?.equippedCosmetics || {};
+      const updatedCosmetics = userData?.equippedCosmetics || {};
       const nowEquipped = updatedCosmetics[variables.category] === variables.itemId;
       toast({ title: nowEquipped ? "Equipped!" : "Unequipped!", description: nowEquipped ? "Your cosmetic is now active." : "Item has been unequipped." });
     },
@@ -365,6 +372,7 @@ export default function ShopPage() {
   });
 
   const filteredItems = items
+    .filter((item) => !WORLD_EXCLUSIVE_IDS.has(item.id))
     .filter((item) => {
       if (selectedCategory === "reward") return !!(item as any).rewardSource;
       if (selectedCategory === "All") return true;

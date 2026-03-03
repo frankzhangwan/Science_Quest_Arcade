@@ -423,7 +423,11 @@ export default function WorldsPage() {
       const res = await apiRequest("PATCH", "/api/user/progress", { avatarId });
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data: any) => {
+      const userData = data?.user || data;
+      if (userData?.id) {
+        queryClient.setQueryData(["/api/user"], userData);
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({ title: "Equipped!", description: "Your new avatar is now active." });
     },
@@ -435,8 +439,12 @@ export default function WorldsPage() {
       return res.json();
     },
     onSuccess: (data: any, variables) => {
+      const userData = data?.user || data;
+      if (userData?.id) {
+        queryClient.setQueryData(["/api/user"], userData);
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-      const updatedCosmetics = data?.user?.equippedCosmetics || {};
+      const updatedCosmetics = userData?.equippedCosmetics || {};
       const nowEquipped = updatedCosmetics[variables.category] === variables.itemId;
       toast({ title: nowEquipped ? "Equipped!" : "Unequipped!", description: nowEquipped ? "Your cosmetic is now active." : "Item has been unequipped." });
     },
