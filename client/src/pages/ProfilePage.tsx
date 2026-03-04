@@ -41,6 +41,35 @@ function formatTitleId(id: string): string {
   return id.replace(/^(title-|reward-)/, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 }
 
+const FRAME_STYLES: Record<string, { border: string; shadow: string; animation?: string }> = {
+  "frame-basic": { border: "ring-2 ring-gray-400", shadow: "" },
+  "frame-rounded": { border: "ring-2 ring-blue-400 rounded-3xl", shadow: "shadow-md shadow-blue-400/20" },
+  "frame-science": { border: "ring-2 ring-emerald-400", shadow: "shadow-lg shadow-emerald-400/30", animation: "animate-pulse-slow" },
+  "frame-fire": { border: "ring-2 ring-orange-500", shadow: "shadow-lg shadow-orange-500/40", animation: "animate-frame-fire" },
+  "frame-ice": { border: "ring-2 ring-cyan-400", shadow: "shadow-lg shadow-cyan-400/40", animation: "animate-frame-ice" },
+  "frame-lightning": { border: "ring-2 ring-yellow-400", shadow: "shadow-lg shadow-yellow-400/50", animation: "animate-frame-lightning" },
+  "frame-rainbow": { border: "ring ring-pink-500", shadow: "shadow-xl shadow-pink-500/30", animation: "animate-frame-rainbow" },
+  "frame-galaxy": { border: "ring ring-purple-500", shadow: "shadow-xl shadow-purple-500/40", animation: "animate-frame-galaxy" },
+  "frame-golden": { border: "ring ring-yellow-500", shadow: "shadow-xl shadow-yellow-500/50", animation: "animate-frame-golden" },
+  "frame-void": { border: "ring ring-violet-600", shadow: "shadow-2xl shadow-violet-600/60", animation: "animate-frame-void" },
+  "frame-world-conqueror": { border: "ring ring-amber-500", shadow: "shadow-2xl shadow-amber-500/50", animation: "animate-frame-golden" },
+  "reward-tournament-frame": { border: "ring ring-yellow-400", shadow: "shadow-xl shadow-yellow-400/40", animation: "animate-frame-golden" },
+};
+
+const COIN_STYLE_COLORS: Record<string, { icon: string; text: string }> = {
+  "coin-style-diamond": { icon: "text-cyan-400", text: "text-cyan-500 dark:text-cyan-400" },
+  "coin-style-fire": { icon: "text-orange-500", text: "text-orange-600 dark:text-orange-400" },
+  "coin-style-ice": { icon: "text-sky-400", text: "text-sky-500 dark:text-sky-400" },
+  "coin-style-rainbow": { icon: "text-pink-500", text: "text-pink-600 dark:text-pink-400" },
+};
+
+const GEM_STYLE_COLORS: Record<string, { icon: string; text: string }> = {
+  "gem-style-emerald": { icon: "text-emerald-500", text: "text-emerald-600 dark:text-emerald-400" },
+  "gem-style-ruby": { icon: "text-red-500", text: "text-red-600 dark:text-red-400" },
+  "gem-style-sapphire": { icon: "text-blue-500", text: "text-blue-600 dark:text-blue-400" },
+  "gem-style-cosmic": { icon: "text-fuchsia-500", text: "text-fuchsia-600 dark:text-fuchsia-400" },
+};
+
 const AVATAR_ICONS: Record<string, any> = {
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond, Star,
   Shield, Crown, Snowflake, Orbit, Skull, Moon, Trophy, Globe, Medal, Gem,
@@ -141,10 +170,31 @@ export default function ProfilePage({
   const { user } = useAuth();
   const { toast } = useToast();
   const equippedBadgeStyle = (user as any)?.equippedCosmetics?.badge_style || "";
+  const equippedFrame = (user as any)?.equippedCosmetics?.frame || "";
+  const equippedCoinStyle = (user as any)?.equippedCosmetics?.coin_style || "";
+  const equippedGemStyle = (user as any)?.equippedCosmetics?.gem_style || "";
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+
+  const equipCosmeticMutation = useMutation({
+    mutationFn: async ({ itemId, category }: { itemId: string; category: string }) => {
+      const res = await apiRequest("POST", "/api/shop/equip-cosmetic", { itemId, category });
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      const userData = data?.user || data;
+      if (userData?.id) {
+        queryClient.setQueryData(["/api/user"], userData);
+      }
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({ title: "Updated!", description: "Your cosmetic has been updated." });
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message || "Failed to update cosmetic", variant: "destructive" });
+    },
+  });
 
   const changePasswordMutation = useMutation({
     mutationFn: async (data: { currentPassword: string; newPassword: string }) => {
@@ -191,9 +241,19 @@ export default function ProfilePage({
       <div className="grid lg:grid-cols-3 gap-6">
         <Card className={`p-6 lg:col-span-1 ${localStorage.getItem("cosmetic-gem-upgrades") !== "false" && inventory.includes("upgrade-golden-profile") ? "border-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.15)]" : "border-border"}`} data-testid="card-profile">
           <div className="text-center">
-            <div className={`w-24 h-24 rounded-full bg-gradient-to-br ${localStorage.getItem("cosmetic-gem-upgrades") !== "false" && inventory.includes("upgrade-golden-profile") ? "from-yellow-400 to-amber-500" : "from-purple-500 to-blue-500"} flex items-center justify-center mx-auto mb-4 ${localStorage.getItem("cosmetic-gem-upgrades") !== "false" && inventory.includes("upgrade-golden-profile") ? "ring-4 ring-yellow-400 shadow-[0_0_15px_rgba(250,204,21,0.4)]" : ""}`} data-testid="profile-avatar-container">
-              <AvatarIcon className="w-12 h-12 text-white" />
-            </div>
+            {(() => {
+              const isGolden = localStorage.getItem("cosmetic-gem-upgrades") !== "false" && inventory.includes("upgrade-golden-profile");
+              const frameStyle = FRAME_STYLES[equippedFrame];
+              const frameClasses = frameStyle
+                ? `${frameStyle.border} ${frameStyle.shadow} ${frameStyle.animation || ""}`
+                : isGolden ? "ring-4 ring-yellow-400 shadow-[0_0_15px_rgba(250,204,21,0.4)]" : "";
+              const bgGradient = isGolden ? "from-yellow-400 to-amber-500" : "from-purple-500 to-blue-500";
+              return (
+                <div className={`w-24 h-24 rounded-full bg-gradient-to-br ${bgGradient} flex items-center justify-center mx-auto mb-4 ${frameClasses}`} data-testid="profile-avatar-container">
+                  <AvatarIcon className="w-12 h-12 text-white" />
+                </div>
+              );
+            })()}
 
             <div className="flex items-center gap-2 justify-center mb-1">
               <h2 className="text-xl font-black" data-testid="text-username">{nickname}</h2>
@@ -471,10 +531,7 @@ export default function ProfilePage({
       </div>
 
       {(() => {
-        const equippedFrame = (user as any)?.equippedCosmetics?.frame;
-        const equippedCoinStyle = (user as any)?.equippedCosmetics?.coin_style;
-        const equippedGemStyle = (user as any)?.equippedCosmetics?.gem_style;
-        const ownedFrames = inventory.filter(i => i.startsWith("frame-"));
+        const ownedFrames = inventory.filter(i => i.startsWith("frame-") || i === "reward-tournament-frame");
         const ownedCoinStyles = inventory.filter(i => i.startsWith("coin-style-"));
         const ownedGemStyles = inventory.filter(i => i.startsWith("gem-style-"));
         const hasCustomization = ownedFrames.length > 0 || ownedCoinStyles.length > 0 || ownedGemStyles.length > 0;
@@ -492,12 +549,24 @@ export default function ProfilePage({
                     <Square className="w-4 h-4 text-pink-500" /> Frames
                   </h3>
                   <div className="space-y-1.5">
-                    {ownedFrames.map(f => (
-                      <div key={f} className={`text-xs p-2 rounded-md cursor-pointer flex items-center gap-2 ${equippedFrame === f ? "bg-pink-500/20 text-pink-600 dark:text-pink-400 font-bold" : "bg-muted/50 hover:bg-muted"}`} data-testid={`frame-${f}`}>
-                        <Check className={`w-3 h-3 ${equippedFrame === f ? "opacity-100" : "opacity-0"}`} />
-                        {f.replace("frame-", "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())}
-                      </div>
-                    ))}
+                    {ownedFrames.map(f => {
+                      const isActive = equippedFrame === f;
+                      const frameInfo = FRAME_STYLES[f];
+                      return (
+                        <div
+                          key={f}
+                          className={`text-xs p-2 rounded-md cursor-pointer flex items-center gap-2 transition-all ${isActive ? "bg-pink-500/20 text-pink-600 dark:text-pink-400 font-bold" : "bg-muted/50 hover:bg-muted"}`}
+                          onClick={() => equipCosmeticMutation.mutate({ itemId: f, category: "frame" })}
+                          data-testid={`frame-${f}`}
+                        >
+                          <Check className={`w-3 h-3 shrink-0 ${isActive ? "opacity-100" : "opacity-0"}`} />
+                          <span className="flex-1">{f.replace(/^(frame-|reward-)/, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())}</span>
+                          {frameInfo?.animation && (
+                            <div className={`w-4 h-4 rounded-full bg-gradient-to-br from-pink-400 to-purple-500 ${frameInfo.animation}`} />
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </Card>
               )}
@@ -507,12 +576,22 @@ export default function ProfilePage({
                     <Coins className="w-4 h-4 text-yellow-500" /> Coin Style
                   </h3>
                   <div className="space-y-1.5">
-                    {ownedCoinStyles.map(c => (
-                      <div key={c} className={`text-xs p-2 rounded-md cursor-pointer flex items-center gap-2 ${equippedCoinStyle === c ? "bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 font-bold" : "bg-muted/50 hover:bg-muted"}`} data-testid={`coin-style-${c}`}>
-                        <Check className={`w-3 h-3 ${equippedCoinStyle === c ? "opacity-100" : "opacity-0"}`} />
-                        {c.replace("coin-style-", "").replace(/-/g, " ").replace(/\b\w/g, ch => ch.toUpperCase())}
-                      </div>
-                    ))}
+                    {ownedCoinStyles.map(c => {
+                      const isActive = equippedCoinStyle === c;
+                      const styleInfo = COIN_STYLE_COLORS[c];
+                      return (
+                        <div
+                          key={c}
+                          className={`text-xs p-2 rounded-md cursor-pointer flex items-center gap-2 transition-all ${isActive ? "bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 font-bold" : "bg-muted/50 hover:bg-muted"}`}
+                          onClick={() => equipCosmeticMutation.mutate({ itemId: c, category: "coin_style" })}
+                          data-testid={`coin-style-${c}`}
+                        >
+                          <Check className={`w-3 h-3 shrink-0 ${isActive ? "opacity-100" : "opacity-0"}`} />
+                          <span className="flex-1">{c.replace("coin-style-", "").replace(/-/g, " ").replace(/\b\w/g, ch => ch.toUpperCase())}</span>
+                          {styleInfo && <Coins className={`w-3.5 h-3.5 ${styleInfo.icon}`} />}
+                        </div>
+                      );
+                    })}
                   </div>
                 </Card>
               )}
@@ -522,12 +601,22 @@ export default function ProfilePage({
                     <Gem className="w-4 h-4 text-purple-500" /> Gem Style
                   </h3>
                   <div className="space-y-1.5">
-                    {ownedGemStyles.map(g => (
-                      <div key={g} className={`text-xs p-2 rounded-md cursor-pointer flex items-center gap-2 ${equippedGemStyle === g ? "bg-purple-500/20 text-purple-600 dark:text-purple-400 font-bold" : "bg-muted/50 hover:bg-muted"}`} data-testid={`gem-style-${g}`}>
-                        <Check className={`w-3 h-3 ${equippedGemStyle === g ? "opacity-100" : "opacity-0"}`} />
-                        {g.replace("gem-style-", "").replace(/-/g, " ").replace(/\b\w/g, ch => ch.toUpperCase())}
-                      </div>
-                    ))}
+                    {ownedGemStyles.map(g => {
+                      const isActive = equippedGemStyle === g;
+                      const styleInfo = GEM_STYLE_COLORS[g];
+                      return (
+                        <div
+                          key={g}
+                          className={`text-xs p-2 rounded-md cursor-pointer flex items-center gap-2 transition-all ${isActive ? "bg-purple-500/20 text-purple-600 dark:text-purple-400 font-bold" : "bg-muted/50 hover:bg-muted"}`}
+                          onClick={() => equipCosmeticMutation.mutate({ itemId: g, category: "gem_style" })}
+                          data-testid={`gem-style-${g}`}
+                        >
+                          <Check className={`w-3 h-3 shrink-0 ${isActive ? "opacity-100" : "opacity-0"}`} />
+                          <span className="flex-1">{g.replace("gem-style-", "").replace(/-/g, " ").replace(/\b\w/g, ch => ch.toUpperCase())}</span>
+                          {styleInfo && <Gem className={`w-3.5 h-3.5 ${styleInfo.icon}`} />}
+                        </div>
+                      );
+                    })}
                   </div>
                 </Card>
               )}

@@ -77,6 +77,35 @@ function formatTitleId(id: string): string {
   return id.replace(/^(title-|reward-)/, "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 }
 
+const COIN_STYLE_COLORS: Record<string, { icon: string; text: string }> = {
+  "coin-style-diamond": { icon: "text-cyan-400 drop-shadow-sm", text: "text-cyan-500 dark:text-cyan-400" },
+  "coin-style-fire": { icon: "text-orange-500 drop-shadow-sm", text: "text-orange-600 dark:text-orange-400" },
+  "coin-style-ice": { icon: "text-sky-400 drop-shadow-sm", text: "text-sky-500 dark:text-sky-400" },
+  "coin-style-rainbow": { icon: "text-pink-500 drop-shadow-sm", text: "text-pink-600 dark:text-pink-400" },
+};
+
+const GEM_STYLE_COLORS: Record<string, { icon: string; text: string }> = {
+  "gem-style-emerald": { icon: "text-emerald-500 drop-shadow-sm", text: "text-emerald-600 dark:text-emerald-400" },
+  "gem-style-ruby": { icon: "text-red-500 drop-shadow-sm", text: "text-red-600 dark:text-red-400" },
+  "gem-style-sapphire": { icon: "text-blue-500 drop-shadow-sm", text: "text-blue-600 dark:text-blue-400" },
+  "gem-style-cosmic": { icon: "text-fuchsia-500 drop-shadow-sm", text: "text-fuchsia-600 dark:text-fuchsia-400" },
+};
+
+const FRAME_MINI_STYLES: Record<string, string> = {
+  "frame-basic": "ring-1 ring-gray-400",
+  "frame-rounded": "ring-1 ring-blue-400",
+  "frame-science": "ring-1 ring-emerald-400 animate-pulse-slow",
+  "frame-fire": "ring-2 ring-orange-500 animate-frame-fire",
+  "frame-ice": "ring-2 ring-cyan-400 animate-frame-ice",
+  "frame-lightning": "ring-2 ring-yellow-400 animate-frame-lightning",
+  "frame-rainbow": "ring-2 ring-pink-500 animate-frame-rainbow",
+  "frame-galaxy": "ring-2 ring-purple-500 animate-frame-galaxy",
+  "frame-golden": "ring-2 ring-yellow-500 animate-frame-golden",
+  "frame-void": "ring-2 ring-violet-600 animate-frame-void",
+  "frame-world-conqueror": "ring-2 ring-amber-500 animate-frame-golden",
+  "reward-tournament-frame": "ring-2 ring-yellow-400 animate-frame-golden",
+};
+
 interface NavbarProps {
   isMuted: boolean;
   onToggleMute: () => void;
@@ -128,6 +157,13 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
 
   const userCoins = (user as any)?.coins || 0;
   const userGems = (user as any)?.gems || 0;
+  const equippedCoinStyle = (user as any)?.equippedCosmetics?.coin_style || "";
+  const equippedGemStyle = (user as any)?.equippedCosmetics?.gem_style || "";
+  const equippedFrame = (user as any)?.equippedCosmetics?.frame || "";
+  const coinColors = COIN_STYLE_COLORS[equippedCoinStyle];
+  const gemColors = GEM_STYLE_COLORS[equippedGemStyle];
+  const coinIconClass = coinColors?.icon || "text-yellow-600 dark:text-yellow-400 drop-shadow-sm";
+  const gemIconClass = gemColors?.icon || "text-purple-500 dark:text-purple-400 drop-shadow-sm";
   const userXp = (user as any)?.xp || 0;
   const userLevel = (user as any)?.level || computeLevel(userXp);
   const username = (user as any)?.username || "";
@@ -164,10 +200,10 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
           {user && (
             <div className="flex items-center gap-1">
               <Badge variant="secondary" className="font-bold text-[10px] gap-0.5 px-1.5 py-0.5 border border-border/50">
-                <Coins className="w-3 h-3 text-yellow-600 dark:text-yellow-400 drop-shadow-sm" /> {userCoins.toLocaleString()}
+                <Coins className={`w-3 h-3 ${coinIconClass}`} /> {userCoins.toLocaleString()}
               </Badge>
               <Badge variant="secondary" className="font-bold text-[10px] gap-0.5 px-1.5 py-0.5 border border-border/50">
-                <Gem className="w-3 h-3 text-purple-500 dark:text-purple-400 drop-shadow-sm" /> {userGems.toLocaleString()}
+                <Gem className={`w-3 h-3 ${gemIconClass}`} /> {userGems.toLocaleString()}
               </Badge>
             </div>
           )}
@@ -238,12 +274,12 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
             <Link href="/profile">
               <div className={`cursor-pointer hover:bg-muted/50 transition-colors ${collapsed ? "p-2 flex justify-center" : "px-3 py-2"}`} data-testid="link-nav-profile">
                 {collapsed ? (
-                  <div className={`w-8 h-8 rounded-full bg-gradient-to-br ${avatarInfo.gradient} flex items-center justify-center`} title={username}>
+                  <div className={`w-8 h-8 rounded-full bg-gradient-to-br ${avatarInfo.gradient} flex items-center justify-center ${FRAME_MINI_STYLES[equippedFrame] || ""}`} title={username}>
                     <AvatarIcon className="w-4 h-4 text-white" />
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
-                    <div className={`w-7 h-7 rounded-full bg-gradient-to-br ${avatarInfo.gradient} flex items-center justify-center shrink-0`}>
+                    <div className={`w-7 h-7 rounded-full bg-gradient-to-br ${avatarInfo.gradient} flex items-center justify-center shrink-0 ${FRAME_MINI_STYLES[equippedFrame] || ""}`}>
                       <AvatarIcon className="w-3.5 h-3.5 text-white" />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -264,10 +300,10 @@ export default function Navbar({ isMuted, onToggleMute }: NavbarProps) {
                       <Progress value={xpPercent} className="h-1 mt-0.5" />
                       <div className="flex items-center gap-1.5 mt-1">
                         <span className="flex items-center gap-0.5 text-[9px] font-bold text-muted-foreground">
-                          <Coins className="w-2.5 h-2.5 text-yellow-600 dark:text-yellow-400" />{userCoins.toLocaleString()}
+                          <Coins className={`w-2.5 h-2.5 ${coinIconClass}`} />{userCoins.toLocaleString()}
                         </span>
                         <span className="flex items-center gap-0.5 text-[9px] font-bold text-muted-foreground">
-                          <Gem className="w-2.5 h-2.5 text-purple-500 dark:text-purple-400" />{userGems.toLocaleString()}
+                          <Gem className={`w-2.5 h-2.5 ${gemIconClass}`} />{userGems.toLocaleString()}
                         </span>
                       </div>
                     </div>

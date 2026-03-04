@@ -902,3 +902,75 @@ body {
   0%, 100% { opacity: 1; filter: brightness(1); }
   50% { opacity: 0.85; filter: brightness(1.25); }
 }
+
+.animate-pulse-slow {
+  animation: pulse-slow 3s ease-in-out infinite;
+}
+@keyframes pulse-slow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  50% { box-shadow: 0 0 12px 4px rgba(16, 185, 129, 0.35); }
+}
+
+.animate-frame-fire {
+  animation: frame-fire 2s ease-in-out infinite;
+}
+@keyframes frame-fire {
+  0%, 100% { box-shadow: 0 0 8px 2px rgba(249, 115, 22, 0.3), 0 0 16px 4px rgba(239, 68, 68, 0.15); }
+  50% { box-shadow: 0 0 16px 6px rgba(249, 115, 22, 0.5), 0 0 24px 8px rgba(239, 68, 68, 0.3); }
+}
+
+.animate-frame-ice {
+  animation: frame-ice 3s ease-in-out infinite;
+}
+@keyframes frame-ice {
+  0%, 100% { box-shadow: 0 0 8px 2px rgba(34, 211, 238, 0.3), 0 0 16px 4px rgba(56, 189, 248, 0.15); }
+  50% { box-shadow: 0 0 14px 5px rgba(34, 211, 238, 0.5), 0 0 22px 8px rgba(56, 189, 248, 0.25); }
+}
+
+.animate-frame-lightning {
+  animation: frame-lightning 1.5s ease-in-out infinite;
+}
+@keyframes frame-lightning {
+  0%, 90%, 100% { box-shadow: 0 0 6px 2px rgba(250, 204, 21, 0.2); }
+  45% { box-shadow: 0 0 20px 8px rgba(250, 204, 21, 0.6), 0 0 30px 12px rgba(234, 179, 8, 0.3); }
+  50% { box-shadow: 0 0 4px 1px rgba(250, 204, 21, 0.1); }
+  55% { box-shadow: 0 0 18px 6px rgba(250, 204, 21, 0.5); }
+}
+
+.animate-frame-rainbow {
+  animation: frame-rainbow 4s linear infinite;
+}
+@keyframes frame-rainbow {
+  0% { box-shadow: 0 0 12px 4px rgba(239, 68, 68, 0.4); --tw-ring-color: rgb(239 68 68); }
+  16% { box-shadow: 0 0 12px 4px rgba(249, 115, 22, 0.4); --tw-ring-color: rgb(249 115 22); }
+  33% { box-shadow: 0 0 12px 4px rgba(250, 204, 21, 0.4); --tw-ring-color: rgb(250 204 21); }
+  50% { box-shadow: 0 0 12px 4px rgba(34, 197, 94, 0.4); --tw-ring-color: rgb(34 197 94); }
+  66% { box-shadow: 0 0 12px 4px rgba(59, 130, 246, 0.4); --tw-ring-color: rgb(59 130 246); }
+  83% { box-shadow: 0 0 12px 4px rgba(168, 85, 247, 0.4); --tw-ring-color: rgb(168 85 247); }
+  100% { box-shadow: 0 0 12px 4px rgba(239, 68, 68, 0.4); --tw-ring-color: rgb(239 68 68); }
+}
+
+.animate-frame-galaxy {
+  animation: frame-galaxy 3s ease-in-out infinite;
+}
+@keyframes frame-galaxy {
+  0%, 100% { box-shadow: 0 0 10px 3px rgba(168, 85, 247, 0.3), 0 0 20px 6px rgba(99, 102, 241, 0.15); }
+  33% { box-shadow: 0 0 16px 6px rgba(139, 92, 246, 0.5), 0 0 28px 10px rgba(79, 70, 229, 0.25); }
+  66% { box-shadow: 0 0 12px 4px rgba(192, 132, 252, 0.4), 0 0 24px 8px rgba(129, 140, 248, 0.2); }
+}
+
+.animate-frame-golden {
+  animation: frame-golden 2.5s ease-in-out infinite;
+}
+@keyframes frame-golden {
+  0%, 100% { box-shadow: 0 0 10px 3px rgba(234, 179, 8, 0.3), 0 0 20px 6px rgba(245, 158, 11, 0.15); }
+  50% { box-shadow: 0 0 18px 6px rgba(234, 179, 8, 0.6), 0 0 30px 10px rgba(245, 158, 11, 0.3); }
+}
+
+.animate-frame-void {
+  animation: frame-void 2s ease-in-out infinite;
+}
+@keyframes frame-void {
+  0%, 100% { box-shadow: 0 0 12px 4px rgba(124, 58, 237, 0.4), 0 0 24px 8px rgba(91, 33, 182, 0.2), inset 0 0 8px 2px rgba(124, 58, 237, 0.1); }
+  50% { box-shadow: 0 0 20px 8px rgba(124, 58, 237, 0.6), 0 0 36px 14px rgba(91, 33, 182, 0.35), inset 0 0 12px 4px rgba(124, 58, 237, 0.2); }
+}
