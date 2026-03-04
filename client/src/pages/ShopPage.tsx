@@ -98,6 +98,60 @@ const GEM_UPGRADES: { id: string; name: string; description: string; icon: strin
   { id: "upgrade-lab-mastery", name: "Lab Mastery", description: "Earn 3x XP and coins from all lab experiments!", icon: "FlaskConical", price: 30, rarity: "legendary", requiredLevel: 25 },
 ];
 
+const COIN_STYLE_COLORS: Record<string, { icon: string; text: string; anim: string }> = {
+  "coin-style-diamond": { icon: "text-cyan-400 drop-shadow-sm", text: "text-cyan-500 dark:text-cyan-400", anim: "animate-coin-diamond" },
+  "coin-style-fire": { icon: "text-orange-500 drop-shadow-sm", text: "text-orange-600 dark:text-orange-400", anim: "animate-coin-fire" },
+  "coin-style-ice": { icon: "text-sky-400 drop-shadow-sm", text: "text-sky-500 dark:text-sky-400", anim: "animate-coin-ice" },
+  "coin-style-rainbow": { icon: "text-pink-500 drop-shadow-sm", text: "text-pink-500 dark:text-pink-400", anim: "animate-coin-rainbow" },
+};
+
+const GEM_STYLE_COLORS: Record<string, { icon: string; text: string; anim: string }> = {
+  "gem-style-emerald": { icon: "text-emerald-500 drop-shadow-sm", text: "text-emerald-600 dark:text-emerald-400", anim: "animate-gem-emerald" },
+  "gem-style-ruby": { icon: "text-red-500 drop-shadow-sm", text: "text-red-600 dark:text-red-400", anim: "animate-gem-ruby" },
+  "gem-style-sapphire": { icon: "text-blue-500 drop-shadow-sm", text: "text-blue-600 dark:text-blue-400", anim: "animate-gem-sapphire" },
+  "gem-style-cosmic": { icon: "text-violet-500 drop-shadow-sm", text: "text-violet-600 dark:text-violet-400", anim: "animate-gem-cosmic" },
+};
+
+const ITEM_CARD_EFFECTS: Record<string, string> = {
+  "badge-glow": "animate-item-glow",
+  "badge-sparkle": "animate-item-sparkle",
+  "badge-flame": "animate-item-fire",
+  "badge-rainbow": "animate-item-rainbow",
+  "badge-crystal": "animate-item-ice",
+  "badge-neon": "animate-item-electric",
+  "badge-hologram": "animate-item-cosmic",
+  "badge-legendary": "animate-item-sparkle",
+  "coin-style-diamond": "animate-item-sparkle",
+  "coin-style-fire": "animate-item-fire",
+  "coin-style-ice": "animate-item-ice",
+  "coin-style-rainbow": "animate-item-rainbow",
+  "gem-style-emerald": "animate-item-glow",
+  "gem-style-ruby": "animate-item-fire",
+  "gem-style-sapphire": "animate-item-ice",
+  "gem-style-cosmic": "animate-item-cosmic",
+  "frame-fire": "animate-item-fire",
+  "frame-ice": "animate-item-ice",
+  "frame-lightning": "animate-item-electric",
+  "frame-rainbow": "animate-item-rainbow",
+  "frame-galaxy": "animate-item-cosmic",
+  "frame-golden": "animate-item-sparkle",
+  "frame-void": "animate-item-cosmic",
+  "frame-world-conqueror": "animate-item-sparkle",
+  "theme-rainbow": "animate-item-rainbow",
+  "theme-gold": "animate-item-sparkle",
+  "theme-supreme-champion": "animate-item-sparkle",
+  "deco-aurora": "animate-item-shimmer",
+  "deco-galaxy": "animate-item-cosmic",
+  "deco-nebula": "animate-item-cosmic",
+  "deco-lightning": "animate-item-electric",
+  "deco-lightning-storm": "animate-item-electric",
+  "deco-crystal-shimmer": "animate-item-sparkle",
+  "deco-particle-field": "animate-item-cosmic",
+  "follower-lightning": "animate-item-electric",
+  "follower-sparkle": "animate-item-sparkle",
+  "follower-comet": "animate-item-fire",
+};
+
 const EQUIPPABLE_CATEGORIES_CONST = ["follower", "decoration", "badge_style", "theme", "title", "frame", "coin_style", "gem_style"];
 
 function ItemCard({ item, i, userInventory, userCoins, userLevel, userXp, userRebirth, userAvatarId, equippedCosmetics, equipMutation, equipCosmeticMutation, refundMutation, buyMutation }: {
@@ -112,6 +166,7 @@ function ItemCard({ item, i, userInventory, userCoins, userLevel, userXp, userRe
   const isReward = !!(item as any).rewardSource;
   const anyLocked = (levelLocked || rebirthLocked || xpLocked || isReward) && !owned;
   const IconComp = ICON_MAP[item.icon] || Star;
+  const cardEffect = ITEM_CARD_EFFECTS[item.id] || "";
 
   return (
     <motion.div
@@ -119,7 +174,7 @@ function ItemCard({ item, i, userInventory, userCoins, userLevel, userXp, userRe
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: i * 0.04 }}
     >
-      <Card className={`p-5 border-border ${owned ? "opacity-75" : ""} ${anyLocked ? "opacity-50" : ""} ${isReward && !owned ? "border-amber-500/30 bg-gradient-to-br from-amber-500/5 to-orange-500/5" : ""} ${isReward && owned ? "border-green-500/30 bg-gradient-to-br from-green-500/5 to-emerald-500/5" : ""}`} data-testid={`card-item-${item.id}`}>
+      <Card className={`p-5 border-border ${cardEffect} ${owned ? "opacity-75" : ""} ${anyLocked ? "opacity-50" : ""} ${isReward && !owned ? "border-amber-500/30 bg-gradient-to-br from-amber-500/5 to-orange-500/5" : ""} ${isReward && owned ? "border-green-500/30 bg-gradient-to-br from-green-500/5 to-emerald-500/5" : ""}`} data-testid={`card-item-${item.id}`}>
         <div className="flex items-center justify-between mb-3">
           <Badge className={`text-[10px] font-bold border ${RARITY_COLORS[item.rarity]}`}>
             {item.rarity.toUpperCase()}
@@ -433,12 +488,26 @@ export default function ShopPage() {
           </p>
         </div>
         <div className="flex gap-3 self-start md:self-auto flex-wrap">
-          <Badge variant="secondary" className="text-lg font-bold px-4 py-2 gap-2">
-            <Coins className="w-5 h-5 text-yellow-500" /> {userCoins.toLocaleString()} Coins
-          </Badge>
-          <Badge variant="secondary" className="text-lg font-bold px-4 py-2 gap-2 bg-orange-500/10 border-orange-500/30 text-orange-600 dark:text-orange-300">
-            <Gem className="w-5 h-5 text-orange-400" /> {userGems.toLocaleString()} Gems
-          </Badge>
+          {(() => {
+            const coinStyle = COIN_STYLE_COLORS[equippedCosmetics.coin_style];
+            const gemStyle = GEM_STYLE_COLORS[equippedCosmetics.gem_style];
+            const coinIconClass = coinStyle?.icon || "text-yellow-500";
+            const coinTextClass = coinStyle?.text || "";
+            const coinAnim = coinStyle?.anim || "";
+            const gemIconClass = gemStyle?.icon || "text-orange-400";
+            const gemTextClass = gemStyle?.text || "text-orange-600 dark:text-orange-300";
+            const gemAnim = gemStyle?.anim || "";
+            return (
+              <>
+                <Badge variant="secondary" className={`text-lg font-bold px-4 py-2 gap-2 ${coinTextClass} ${coinAnim}`}>
+                  <Coins className={`w-5 h-5 ${coinIconClass}`} /> {userCoins.toLocaleString()} Coins
+                </Badge>
+                <Badge variant="secondary" className={`text-lg font-bold px-4 py-2 gap-2 bg-orange-500/10 border-orange-500/30 ${gemTextClass} ${gemAnim}`}>
+                  <Gem className={`w-5 h-5 ${gemIconClass}`} /> {userGems.toLocaleString()} Gems
+                </Badge>
+              </>
+            );
+          })()}
           <Badge variant="outline" className="text-sm font-bold px-3 py-2 gap-1.5">
             <Star className="w-4 h-4 text-purple-500" /> Lv.{userLevel}
           </Badge>
