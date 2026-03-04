@@ -7,7 +7,7 @@ import {
   Bird, Diamond, User, Gem, Coins, Award, Shield, Users, UsersRound,
   Snowflake, Orbit, Moon, Globe, Waves, Zap, Cpu, Atom, TreePine,
   Telescope, Mountain, Wind, Sun, Hexagon, Footprints, TrendingUp,
-  GraduationCap, Calendar, RefreshCw, Skull, Gamepad2
+  GraduationCap, Calendar, RefreshCw, Skull
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
