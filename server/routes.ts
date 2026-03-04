@@ -597,6 +597,21 @@ export async function registerRoutes(
         }
       }
 
+      const currentInv = user.inventory || [];
+      const xpAvatarMilestones: [number, string][] = [[5000,"avatar-xp-rising"],[25000,"avatar-xp-veteran"],[50000,"avatar-xp-master"],[100000,"avatar-xp-legend"]];
+      for (const [threshold, avatarId] of xpAvatarMilestones) {
+        if (newXP >= threshold && !currentInv.includes(avatarId) && !gameItemsAwarded.includes(avatarId)) {
+          gameItemsAwarded.push(avatarId);
+        }
+      }
+      const totalGamesForAvatar = user.totalGamesPlayed + 1;
+      if (totalGamesForAvatar >= 100 && !currentInv.includes("avatar-game-master") && !gameItemsAwarded.includes("avatar-game-master")) {
+        gameItemsAwarded.push("avatar-game-master");
+      }
+      if (streak >= 30 && !currentInv.includes("avatar-streak-master") && !gameItemsAwarded.includes("avatar-streak-master")) {
+        gameItemsAwarded.push("avatar-streak-master");
+      }
+
       const newInventory = gameItemsAwarded.length > 0 ? [...user.inventory, ...gameItemsAwarded] : undefined;
 
       const updated = await storage.updateUser(user.id, {
@@ -3472,6 +3487,11 @@ export async function registerRoutes(
       if (newRebirthLevel >= 5 && !currentBadges.includes("rebirth-veteran")) rebirthBadges.push("rebirth-veteran");
       if (newRebirthLevel >= 10 && !currentBadges.includes("rebirth-master")) rebirthBadges.push("rebirth-master");
 
+      const rebirthAvatars: string[] = [];
+      const currentInv = user.inventory || [];
+      if (newRebirthLevel >= 1 && !currentInv.includes("avatar-rebirth-phoenix")) rebirthAvatars.push("avatar-rebirth-phoenix");
+      if (newRebirthLevel >= 5 && !currentInv.includes("avatar-rebirth-titan")) rebirthAvatars.push("avatar-rebirth-titan");
+
       const updated = await storage.updateUser(user.id, {
         rebirthLevel: newRebirthLevel,
         rebirthMultiplier: newMultiplier,
@@ -3479,7 +3499,7 @@ export async function registerRoutes(
         coins: 0,
         gems: 0,
         level: 1,
-        inventory: [],
+        inventory: [...rebirthAvatars],
         gameScores: {},
         gamesWon: 0,
         totalGamesPlayed: 0,

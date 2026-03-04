@@ -10,7 +10,8 @@ import {
   Microscope, GraduationCap, Crown, Medal, Lock, Loader2, Check,
   Snowflake, Orbit, Skull, Moon, Globe, Gem, Waves, Cpu, Heart,
   Gamepad2, Diamond, ShoppingBag, MapPin, TrendingUp, Coins,
-  Square, Circle, Rainbow, Palette, Frame, Eye
+  Square, Circle, Rainbow, Palette, Frame, Eye,
+  Telescope, Mountain, Wind, Sun, Hexagon, Footprints, RefreshCw, Users
 } from "lucide-react";
 import { BADGES, AVATARS, SHOP_AVATARS, getXPForLevel, type AvatarCategory } from "@/lib/gameData";
 import { motion } from "framer-motion";
@@ -73,6 +74,8 @@ const AVATAR_ICONS: Record<string, any> = {
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond, Star,
   Shield, Crown, Snowflake, Orbit, Skull, Moon, Trophy, Globe, Medal, Gem,
   Waves, Zap, Cpu, Atom, TreePine, Award, Gamepad2, Heart,
+  Telescope, Mountain, Wind, Sun, Hexagon, Footprints, TrendingUp, GraduationCap,
+  Calendar, RefreshCw, Users,
 };
 
 const BADGE_ICONS: Record<string, any> = {

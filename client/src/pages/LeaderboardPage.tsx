@@ -5,7 +5,9 @@ import {
   Trophy, Star, Medal, Crown, Loader2, Gamepad2, Flame,
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2,
   Bird, Diamond, User, Gem, Coins, Award, Shield, Users, UsersRound,
-  Snowflake, Orbit
+  Snowflake, Orbit, Moon, Globe, Waves, Zap, Cpu, Atom, TreePine,
+  Telescope, Mountain, Wind, Sun, Hexagon, Footprints, TrendingUp,
+  GraduationCap, Calendar, RefreshCw
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
@@ -71,12 +73,35 @@ const AVATAR_ICONS: Record<string, { icon: LucideIcon; gradient: string }> = {
   "avatar-dragon": { icon: Flame, gradient: "from-orange-500 to-red-600" },
   "avatar-phoenix": { icon: Bird, gradient: "from-pink-500 to-rose-600" },
   "avatar-crystal": { icon: Diamond, gradient: "from-cyan-500 to-teal-600" },
-  "avatar-galaxy": { icon: Star, gradient: "from-purple-500 to-fuchsia-600" },
+  "avatar-galaxy": { icon: Telescope, gradient: "from-purple-500 to-fuchsia-600" },
   "avatar-frost": { icon: Snowflake, gradient: "from-sky-400 to-blue-600" },
   "avatar-comet": { icon: Orbit, gradient: "from-amber-400 to-orange-600" },
-  "reward-plague-mask": { icon: Shield, gradient: "from-lime-500 to-green-700" },
+  "reward-plague-mask": { icon: Skull, gradient: "from-lime-500 to-green-700" },
   "reward-element-crown": { icon: Crown, gradient: "from-yellow-400 to-amber-600" },
-  "reward-boss-slayer": { icon: Swords, gradient: "from-red-600 to-rose-800" },
+  "reward-all-bosses": { icon: Trophy, gradient: "from-red-600 to-rose-800" },
+  "reward-nebula-crown": { icon: Moon, gradient: "from-indigo-500 to-purple-700" },
+  "avatar-kraken": { icon: Waves, gradient: "from-blue-600 to-cyan-800" },
+  "avatar-magma-titan": { icon: Mountain, gradient: "from-red-600 to-orange-800" },
+  "avatar-frost-wyrm": { icon: Wind, gradient: "from-cyan-400 to-blue-700" },
+  "avatar-jungle-hydra": { icon: TreePine, gradient: "from-green-500 to-emerald-700" },
+  "avatar-cosmic-entity": { icon: Sun, gradient: "from-amber-400 to-yellow-600" },
+  "avatar-crystal-golem": { icon: Hexagon, gradient: "from-pink-400 to-purple-600" },
+  "avatar-thunder-king": { icon: Zap, gradient: "from-yellow-400 to-amber-600" },
+  "avatar-virus-prime": { icon: Cpu, gradient: "from-green-500 to-teal-700" },
+  "avatar-rex-overlord": { icon: Footprints, gradient: "from-amber-500 to-orange-700" },
+  "avatar-quantum-phantom": { icon: Atom, gradient: "from-violet-500 to-indigo-700" },
+  "avatar-xp-rising": { icon: TrendingUp, gradient: "from-emerald-400 to-green-600" },
+  "avatar-xp-veteran": { icon: GraduationCap, gradient: "from-blue-400 to-indigo-600" },
+  "avatar-xp-master": { icon: Award, gradient: "from-purple-400 to-violet-600" },
+  "avatar-xp-legend": { icon: Star, gradient: "from-yellow-400 to-amber-600" },
+  "avatar-streak-master": { icon: Calendar, gradient: "from-orange-400 to-red-600" },
+  "avatar-game-master": { icon: Gamepad2, gradient: "from-blue-500 to-purple-600" },
+  "avatar-rebirth-phoenix": { icon: RefreshCw, gradient: "from-rose-400 to-pink-600" },
+  "avatar-rebirth-titan": { icon: Shield, gradient: "from-slate-400 to-gray-700" },
+  "reward-tournament-avatar": { icon: Medal, gradient: "from-yellow-400 to-orange-600" },
+  "avatar-clan-champion": { icon: Globe, gradient: "from-blue-500 to-slate-700" },
+  "avatar-team-champion": { icon: Users, gradient: "from-purple-500 to-violet-700" },
+  "avatar-supreme-champion": { icon: Gem, gradient: "from-yellow-400 to-orange-600" },
 };
 
 function getAvatarInfo(avatarId: string | null) {
