@@ -33,7 +33,6 @@ const TITLE_DISPLAY: Record<string, string> = {
   "title-team-1st": "#1 Team Captain",
   "reward-tournament-title": "Tournament Champion",
   "reward-clan-champion": "Clan Champion",
-  "reward-all-world-bosses": "World Conqueror",
   "title-world-conqueror": "World Conqueror",
 };
 
