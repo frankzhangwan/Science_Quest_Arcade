@@ -38,6 +38,9 @@ export const users = pgTable("users", {
   potionsUsed: integer("potions_used").notNull().default(0),
   equippedCosmetics: jsonb("equipped_cosmetics").notNull().default(sql`'{}'::jsonb`),
   lastStreakShieldDate: text("last_streak_shield_date"),
+  lastDailyRewardDate: text("last_daily_reward_date"),
+  dailyRewardStreak: integer("daily_reward_streak").notNull().default(0),
+  mysteryBoxesOpened: integer("mystery_boxes_opened").notNull().default(0),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });

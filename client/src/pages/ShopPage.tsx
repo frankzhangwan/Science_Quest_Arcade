@@ -9,7 +9,8 @@ import {
   Circle, Dna, Rainbow, Gem, Undo2, Gift, RotateCcw, Timer,
   GraduationCap, Brain, Magnet, Snowflake, Orbit, Globe, Eye,
   FlaskConical, Waves, Award, Medal, Skull, Moon, Frame, Square,
-  Gamepad2, Mountain, Droplets, Anchor, Bug, Settings
+  Gamepad2, Mountain, Droplets, Anchor, Bug, Settings,
+  Calendar, Package, Box, PartyPopper, CircleDot, HelpCircle
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -37,14 +38,14 @@ const RARITY_COLORS: Record<string, string> = {
   legendary: "text-yellow-500 bg-yellow-500/10 border-yellow-500/20",
 };
 
-const CATEGORIES = ["All", "avatar", "decoration", "follower", "badge_style", "theme", "frame", "coin_style", "gem_style", "powerup", "title", "reward", "upgrade"];
+const CATEGORIES = ["All", "daily", "mystery", "avatar", "decoration", "follower", "badge_style", "theme", "frame", "coin_style", "gem_style", "powerup", "title", "reward", "upgrade"];
 const CATEGORY_LABELS: Record<string, string> = {
-  All: "All", avatar: "Avatars", decoration: "Decorations", follower: "Mouse Followers",
+  All: "All", daily: "Daily Rewards", mystery: "Mystery Boxes", avatar: "Avatars", decoration: "Decorations", follower: "Mouse Followers",
   badge_style: "Badge Styles", theme: "Themes", frame: "Frames", coin_style: "Coin Styles",
   gem_style: "Gem Styles", powerup: "Power-ups", title: "Titles", reward: "Rewards", upgrade: "Upgrades (Gems)",
 };
 const CATEGORY_ICONS: Record<string, any> = {
-  All: ShoppingBag, avatar: Bot, decoration: Sparkles, follower: Rocket,
+  All: ShoppingBag, daily: Calendar, mystery: Package, avatar: Bot, decoration: Sparkles, follower: Rocket,
   badge_style: Star, theme: Palette, frame: Frame, coin_style: Coins,
   gem_style: Gem, powerup: Zap, title: Crown, reward: Gift, upgrade: Gem,
 };
@@ -435,10 +436,58 @@ export default function ShopPage() {
     },
   });
 
+  const { data: dailyRewardData, isLoading: dailyLoading } = useQuery<any>({
+    queryKey: ["/api/shop/daily-reward"],
+  });
+
+  const claimDailyMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/shop/daily-reward/claim", {});
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/shop/daily-reward"] });
+      const r = data.reward;
+      let desc = `+${r.coins} Coins, +${r.xp} XP`;
+      if (r.gems) desc += `, +${r.gems} Gems`;
+      toast({ title: "Daily Reward Claimed!", description: desc });
+    },
+    onError: (err: any) => {
+      toast({ title: "Can't claim", description: err.message || "Already claimed today!", variant: "destructive" });
+    },
+  });
+
+  const { data: mysteryBoxData } = useQuery<any>({
+    queryKey: ["/api/shop/mystery-boxes"],
+  });
+
+  const [openingBox, setOpeningBox] = useState<string | null>(null);
+  const [boxResult, setBoxResult] = useState<{ type: string; label: string; amount: number; itemName?: string } | null>(null);
+
+  const openBoxMutation = useMutation({
+    mutationFn: async (boxId: string) => {
+      const res = await apiRequest("POST", "/api/shop/mystery-box/open", { boxId });
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/shop/mystery-boxes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/shop"] });
+      setBoxResult(data.reward);
+      setTimeout(() => setOpeningBox(null), 300);
+    },
+    onError: (err: any) => {
+      setOpeningBox(null);
+      toast({ title: "Can't open", description: err.message || "Something went wrong", variant: "destructive" });
+    },
+  });
+
   const filteredItems = items
     .filter((item) => !WORLD_EXCLUSIVE_IDS.has(item.id))
     .filter((item) => {
       if (selectedCategory === "reward") return !!(item as any).rewardSource;
+      if (selectedCategory === "daily" || selectedCategory === "mystery") return false;
       if (selectedCategory === "All") return true;
       return item.category === selectedCategory;
     })
@@ -475,6 +524,14 @@ export default function ShopPage() {
   const equippedCosmetics: Record<string, string> = (user as any)?.equippedCosmetics || {};
 
   const showUpgrades = selectedCategory === "All" || selectedCategory === "upgrade";
+  const showDaily = selectedCategory === "All" || selectedCategory === "daily";
+  const showMystery = selectedCategory === "All" || selectedCategory === "mystery";
+
+  const MYSTERY_BOX_STYLES: Record<string, { gradient: string; border: string; icon: string; glow: string }> = {
+    bronze: { gradient: "from-amber-700/30 to-orange-800/30", border: "border-amber-600/30", icon: "text-amber-500", glow: "shadow-amber-500/20" },
+    silver: { gradient: "from-gray-400/20 to-slate-500/20", border: "border-gray-400/30", icon: "text-gray-300", glow: "shadow-gray-400/20" },
+    gold: { gradient: "from-yellow-400/20 to-amber-500/20", border: "border-yellow-500/30", icon: "text-yellow-400", glow: "shadow-yellow-400/30" },
+  };
 
   return (
     <div className="min-h-screen max-w-6xl mx-auto px-4 py-8">
@@ -537,6 +594,258 @@ export default function ShopPage() {
           );
         })}
       </div>
+
+      {showDaily && (
+        <div className="mb-8">
+          <h2 className="text-2xl font-black flex items-center gap-2 mb-2" data-testid="text-daily-rewards-title">
+            <Calendar className="w-6 h-6 text-emerald-500" /> Daily Rewards
+          </h2>
+          <p className="text-sm text-muted-foreground mb-4 font-medium">
+            Come back every day to claim free rewards! 7-day streak = bonus gems!
+          </p>
+          {dailyLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : dailyRewardData ? (
+            <div>
+              <div className="flex items-center gap-3 mb-4 flex-wrap">
+                <Badge variant="secondary" className="text-sm font-bold gap-1.5 px-3 py-1.5">
+                  <Flame className="w-4 h-4 text-orange-500" /> {dailyRewardData.streak} Day Streak
+                </Badge>
+                {dailyRewardData.alreadyClaimed && (
+                  <Badge className="bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20 text-sm font-bold gap-1.5">
+                    <Check className="w-4 h-4" /> Claimed Today
+                  </Badge>
+                )}
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+                {(dailyRewardData.rewards || []).map((reward: any, idx: number) => {
+                  const isToday = idx === dailyRewardData.dayIndex;
+                  const isPast = idx < dailyRewardData.dayIndex;
+                  const isBonusDay = idx === 6;
+                  return (
+                    <motion.div
+                      key={idx}
+                      initial={{ opacity: 0, y: 15 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.3, delay: idx * 0.05 }}
+                    >
+                      <Card
+                        className={`p-4 text-center relative overflow-hidden transition-all ${
+                          isToday && !dailyRewardData.alreadyClaimed
+                            ? "border-2 border-emerald-500 shadow-lg shadow-emerald-500/20 ring-2 ring-emerald-500/20"
+                            : isToday && dailyRewardData.alreadyClaimed
+                            ? "border-2 border-green-500/50 opacity-75"
+                            : isPast && dailyRewardData.alreadyClaimed
+                            ? "opacity-50 border-border"
+                            : isBonusDay
+                            ? "border-yellow-500/30 bg-gradient-to-br from-yellow-500/5 to-amber-500/5"
+                            : "border-border"
+                        }`}
+                        data-testid={`daily-reward-day-${idx}`}
+                      >
+                        {isPast && dailyRewardData.alreadyClaimed && (
+                          <div className="absolute top-1 right-1">
+                            <Check className="w-4 h-4 text-green-500" />
+                          </div>
+                        )}
+                        <p className={`text-xs font-bold mb-2 ${isBonusDay ? "text-yellow-500" : "text-muted-foreground"}`}>
+                          {reward.label}
+                        </p>
+                        <div className={`w-10 h-10 rounded-lg mx-auto mb-2 flex items-center justify-center ${
+                          isBonusDay ? "bg-gradient-to-br from-yellow-500/20 to-amber-500/20" : "bg-gradient-to-br from-emerald-500/10 to-cyan-500/10"
+                        }`}>
+                          {isBonusDay ? <Sparkles className="w-5 h-5 text-yellow-500" /> : <Gift className="w-5 h-5 text-emerald-500" />}
+                        </div>
+                        <div className="space-y-0.5">
+                          <p className="text-xs font-bold flex items-center justify-center gap-1">
+                            <Coins className="w-3 h-3 text-yellow-500" /> {reward.coins}
+                          </p>
+                          <p className="text-xs font-semibold flex items-center justify-center gap-1 text-muted-foreground">
+                            <Zap className="w-3 h-3 text-blue-500" /> {reward.xp} XP
+                          </p>
+                          {reward.gems && (
+                            <p className="text-xs font-bold flex items-center justify-center gap-1 text-cyan-500">
+                              <Gem className="w-3 h-3" /> +{reward.gems}
+                            </p>
+                          )}
+                        </div>
+                      </Card>
+                    </motion.div>
+                  );
+                })}
+              </div>
+              {!dailyRewardData.alreadyClaimed && (
+                <div className="mt-4 text-center">
+                  <Button
+                    size="lg"
+                    className="gap-2 font-bold text-base px-8 bg-gradient-to-r from-emerald-500 to-cyan-500 border-0 text-white hover:opacity-90"
+                    disabled={claimDailyMutation.isPending}
+                    onClick={() => claimDailyMutation.mutate()}
+                    data-testid="button-claim-daily-reward"
+                  >
+                    {claimDailyMutation.isPending ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <Gift className="w-5 h-5" />
+                    )}
+                    Claim Today's Reward
+                  </Button>
+                </div>
+              )}
+            </div>
+          ) : null}
+        </div>
+      )}
+
+      {showMystery && (
+        <div className="mb-8">
+          <h2 className="text-2xl font-black flex items-center gap-2 mb-2" data-testid="text-mystery-boxes-title">
+            <Package className="w-6 h-6 text-purple-500" /> Mystery Boxes
+          </h2>
+          <p className="text-sm text-muted-foreground mb-1 font-medium">
+            Open a mystery box for a chance at coins, XP, gems, or a random shop item!
+          </p>
+          {mysteryBoxData && (
+            <p className="text-xs text-muted-foreground mb-4">
+              Total opened: <span className="font-bold">{mysteryBoxData.totalOpened}</span>
+            </p>
+          )}
+
+          {boxResult && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="mb-6"
+            >
+              <Card className="p-6 border-2 border-purple-500/50 bg-gradient-to-br from-purple-500/10 to-pink-500/10 text-center max-w-md mx-auto">
+                <motion.div
+                  initial={{ rotate: -10, scale: 0 }}
+                  animate={{ rotate: 0, scale: 1 }}
+                  transition={{ type: "spring", delay: 0.1 }}
+                >
+                  <PartyPopper className="w-12 h-12 text-yellow-500 mx-auto mb-3" />
+                </motion.div>
+                <h3 className="text-xl font-black mb-2">You Got:</h3>
+                <div className="flex items-center justify-center gap-2 mb-3">
+                  {boxResult.type === "coins" && <Coins className="w-6 h-6 text-yellow-500" />}
+                  {boxResult.type === "xp" && <Zap className="w-6 h-6 text-blue-500" />}
+                  {boxResult.type === "gems" && <Gem className="w-6 h-6 text-cyan-500" />}
+                  {boxResult.type === "random_item" && <Sparkles className="w-6 h-6 text-purple-500" />}
+                  <span className="text-lg font-black">{boxResult.label}</span>
+                </div>
+                {boxResult.type === "random_item" && boxResult.itemName && (
+                  <p className="text-sm text-muted-foreground font-medium mb-2">
+                    Added to your inventory!
+                  </p>
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="font-bold"
+                  onClick={() => setBoxResult(null)}
+                  data-testid="button-dismiss-box-result"
+                >
+                  Continue
+                </Button>
+              </Card>
+            </motion.div>
+          )}
+
+          <div className="grid sm:grid-cols-3 gap-4">
+            {(mysteryBoxData?.boxes || []).map((box: any, i: number) => {
+              const style = MYSTERY_BOX_STYLES[box.id] || MYSTERY_BOX_STYLES.bronze;
+              const canAffordCoins = box.coinCost === 0 || userCoins >= box.coinCost;
+              const canAffordGems = box.gemCost === 0 || userGems >= box.gemCost;
+              const canOpen = !box.locked && canAffordCoins && canAffordGems;
+              const isOpening = openingBox === box.id;
+
+              return (
+                <motion.div
+                  key={box.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: i * 0.08 }}
+                >
+                  <Card className={`p-5 border ${style.border} bg-gradient-to-br ${style.gradient} relative overflow-hidden ${box.locked ? "opacity-50" : ""}`} data-testid={`card-mystery-box-${box.id}`}>
+                    {box.locked && (
+                      <div className="absolute inset-0 bg-background/60 flex items-center justify-center z-10 rounded-md">
+                        <div className="text-center">
+                          <Lock className="w-6 h-6 text-muted-foreground mx-auto mb-1" />
+                          <p className="text-xs font-bold text-muted-foreground">Level {box.minLevel}</p>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="text-center mb-4">
+                      <motion.div
+                        className={`w-20 h-20 rounded-2xl mx-auto mb-3 flex items-center justify-center bg-gradient-to-br ${style.gradient} shadow-lg ${style.glow} border ${style.border}`}
+                        whileHover={!box.locked ? { scale: 1.05, rotate: [0, -3, 3, 0] } : {}}
+                        animate={isOpening ? { scale: [1, 1.2, 0.8, 1.1, 1], rotate: [0, -10, 10, -5, 0] } : {}}
+                        transition={isOpening ? { duration: 0.8 } : {}}
+                      >
+                        <Package className={`w-10 h-10 ${style.icon}`} />
+                      </motion.div>
+                      <h3 className="text-lg font-black">{box.name}</h3>
+                    </div>
+
+                    <div className="space-y-1.5 mb-4">
+                      {box.rewards.map((r: any, ri: number) => (
+                        <div key={ri} className="flex items-center justify-between text-xs">
+                          <span className="text-muted-foreground font-medium flex items-center gap-1">
+                            {r.type === "coins" && <Coins className="w-3 h-3 text-yellow-500" />}
+                            {r.type === "xp" && <Zap className="w-3 h-3 text-blue-500" />}
+                            {r.type === "gems" && <Gem className="w-3 h-3 text-cyan-500" />}
+                            {r.type === "random_item" && <HelpCircle className="w-3 h-3 text-purple-500" />}
+                            {r.label}
+                          </span>
+                          <Badge variant="secondary" className="text-[10px] font-bold">
+                            {Math.round(r.chance * 100)}%
+                          </Badge>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1 font-bold text-sm">
+                        {box.coinCost > 0 && (
+                          <span className={`flex items-center gap-1 ${canAffordCoins ? "text-yellow-600 dark:text-yellow-400" : "text-red-500"}`}>
+                            <Coins className="w-4 h-4" /> {box.coinCost}
+                          </span>
+                        )}
+                        {box.gemCost > 0 && (
+                          <span className={`flex items-center gap-1 ${canAffordGems ? "text-cyan-600 dark:text-cyan-400" : "text-red-500"}`}>
+                            <Gem className="w-4 h-4" /> {box.gemCost}
+                          </span>
+                        )}
+                      </div>
+                      <Button
+                        size="sm"
+                        className="font-bold gap-1.5"
+                        disabled={!canOpen || openBoxMutation.isPending}
+                        onClick={() => {
+                          setOpeningBox(box.id);
+                          setBoxResult(null);
+                          openBoxMutation.mutate(box.id);
+                        }}
+                        data-testid={`button-open-box-${box.id}`}
+                      >
+                        {openBoxMutation.isPending && openingBox === box.id ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Package className="w-3.5 h-3.5" />
+                        )}
+                        Open
+                      </Button>
+                    </div>
+                  </Card>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {isLoading ? (
         <div className="flex justify-center py-16">

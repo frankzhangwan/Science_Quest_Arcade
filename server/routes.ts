@@ -2048,6 +2048,186 @@ export async function registerRoutes(
     }
   });
 
+  const DAILY_REWARD_TABLE = [
+    { coins: 50, xp: 25, label: "Day 1" },
+    { coins: 75, xp: 40, label: "Day 2" },
+    { coins: 100, xp: 60, label: "Day 3" },
+    { coins: 150, xp: 80, label: "Day 4" },
+    { coins: 200, xp: 100, label: "Day 5" },
+    { coins: 300, xp: 150, label: "Day 6" },
+    { coins: 500, xp: 250, gems: 2, label: "Day 7 Bonus!" },
+  ];
+
+  app.get("/api/shop/daily-reward", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const user = req.user!;
+      const today = new Date().toISOString().slice(0, 10);
+      const lastDate = (user as any).lastDailyRewardDate || "";
+      const streak = (user as any).dailyRewardStreak || 0;
+      const alreadyClaimed = lastDate === today;
+      const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+      const streakContinues = lastDate === yesterday;
+      const currentStreak = alreadyClaimed ? streak : (streakContinues ? streak : 0);
+      const wouldBeStreak = alreadyClaimed ? streak : (streakContinues ? streak + 1 : 1);
+      const dayIndex = alreadyClaimed ? (streak - 1) % 7 : (wouldBeStreak - 1) % 7;
+      const nextReward = DAILY_REWARD_TABLE[dayIndex];
+      res.json({ alreadyClaimed, streak: currentStreak, dayIndex, nextReward, rewards: DAILY_REWARD_TABLE });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to check daily reward" });
+    }
+  });
+
+  app.post("/api/shop/daily-reward/claim", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const user = req.user!;
+      const today = new Date().toISOString().slice(0, 10);
+      const lastDate = (user as any).lastDailyRewardDate || "";
+      if (lastDate === today) return res.status(400).json({ message: "Already claimed today!" });
+      const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+      const streakContinues = lastDate === yesterday;
+      const oldStreak = (user as any).dailyRewardStreak || 0;
+      const newStreak = streakContinues ? oldStreak + 1 : 1;
+      const dayIndex = (newStreak - 1) % 7;
+      const reward = DAILY_REWARD_TABLE[dayIndex];
+      const updates: any = {
+        lastDailyRewardDate: today,
+        dailyRewardStreak: newStreak,
+        coins: (user.coins || 0) + reward.coins,
+        xp: (user.xp || 0) + reward.xp,
+      };
+      if (reward.gems) updates.gems = ((user as any).gems || 0) + reward.gems;
+      await storage.updateUser(user.id, updates);
+      res.json({ success: true, reward, streak: newStreak, dayIndex });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to claim daily reward" });
+    }
+  });
+
+  const MYSTERY_BOX_TIERS: { id: string; name: string; coinCost: number; gemCost: number; minLevel: number; rewards: { type: string; min: number; max: number; chance: number; label: string }[] }[] = [
+    {
+      id: "bronze", name: "Bronze Box", coinCost: 100, gemCost: 0, minLevel: 1,
+      rewards: [
+        { type: "coins", min: 50, max: 200, chance: 0.45, label: "Coins" },
+        { type: "xp", min: 30, max: 150, chance: 0.35, label: "XP" },
+        { type: "gems", min: 1, max: 1, chance: 0.10, label: "Gems" },
+        { type: "random_item", min: 0, max: 0, chance: 0.10, label: "Random Item" },
+      ],
+    },
+    {
+      id: "silver", name: "Silver Box", coinCost: 300, gemCost: 0, minLevel: 5,
+      rewards: [
+        { type: "coins", min: 150, max: 500, chance: 0.35, label: "Coins" },
+        { type: "xp", min: 100, max: 400, chance: 0.30, label: "XP" },
+        { type: "gems", min: 1, max: 3, chance: 0.20, label: "Gems" },
+        { type: "random_item", min: 0, max: 0, chance: 0.15, label: "Random Item" },
+      ],
+    },
+    {
+      id: "gold", name: "Gold Box", coinCost: 0, gemCost: 5, minLevel: 10,
+      rewards: [
+        { type: "coins", min: 300, max: 1000, chance: 0.25, label: "Coins" },
+        { type: "xp", min: 200, max: 800, chance: 0.25, label: "XP" },
+        { type: "gems", min: 2, max: 5, chance: 0.25, label: "Gems" },
+        { type: "random_item", min: 0, max: 0, chance: 0.25, label: "Random Item" },
+      ],
+    },
+  ];
+
+  app.get("/api/shop/mystery-boxes", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user!;
+    const userLevel = (user as any).level || 1;
+    const boxes = MYSTERY_BOX_TIERS.map(box => ({
+      ...box,
+      locked: userLevel < box.minLevel,
+    }));
+    res.json({ boxes, totalOpened: (user as any).mysteryBoxesOpened || 0 });
+  });
+
+  const VALID_BOX_IDS = new Set(MYSTERY_BOX_TIERS.map(b => b.id));
+
+  app.post("/api/shop/mystery-box/open", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const user = req.user!;
+      const { boxId } = req.body;
+      if (!boxId || typeof boxId !== "string" || !VALID_BOX_IDS.has(boxId)) {
+        return res.status(400).json({ message: "Invalid box type" });
+      }
+      const box = MYSTERY_BOX_TIERS.find(b => b.id === boxId);
+      if (!box) return res.status(400).json({ message: "Unknown box type" });
+      const userLevel = (user as any).level || 1;
+      if (userLevel < box.minLevel) return res.status(400).json({ message: `Requires level ${box.minLevel}` });
+      if (box.coinCost > 0 && (user.coins || 0) < box.coinCost) return res.status(400).json({ message: "Not enough coins!" });
+      if (box.gemCost > 0 && ((user as any).gems || 0) < box.gemCost) return res.status(400).json({ message: "Not enough gems!" });
+
+      const roll = Math.random();
+      let cumulative = 0;
+      let selectedReward = box.rewards[0];
+      for (const r of box.rewards) {
+        cumulative += r.chance;
+        if (roll < cumulative) { selectedReward = r; break; }
+      }
+
+      const updates: any = {
+        mysteryBoxesOpened: ((user as any).mysteryBoxesOpened || 0) + 1,
+      };
+      if (box.coinCost > 0) updates.coins = (user.coins || 0) - box.coinCost;
+      if (box.gemCost > 0) updates.gems = ((user as any).gems || 0) - box.gemCost;
+
+      let rewardResult: { type: string; amount: number; label: string; itemId?: string; itemName?: string } = { type: selectedReward.type, amount: 0, label: selectedReward.label };
+
+      if (selectedReward.type === "coins") {
+        const amount = Math.floor(Math.random() * (selectedReward.max - selectedReward.min + 1)) + selectedReward.min;
+        updates.coins = (updates.coins ?? user.coins ?? 0) + amount;
+        rewardResult.amount = amount;
+        rewardResult.label = `${amount} Coins`;
+      } else if (selectedReward.type === "xp") {
+        const amount = Math.floor(Math.random() * (selectedReward.max - selectedReward.min + 1)) + selectedReward.min;
+        updates.xp = (user.xp || 0) + amount;
+        rewardResult.amount = amount;
+        rewardResult.label = `${amount} XP`;
+      } else if (selectedReward.type === "gems") {
+        const amount = Math.floor(Math.random() * (selectedReward.max - selectedReward.min + 1)) + selectedReward.min;
+        updates.gems = (updates.gems ?? (user as any).gems ?? 0) + amount;
+        rewardResult.amount = amount;
+        rewardResult.label = `${amount} Gems`;
+      } else if (selectedReward.type === "random_item") {
+        const allShopItems = await storage.getShopItems();
+        const inventory = user.inventory || [];
+        const userRebirth = (user as any).rebirthLevel || 0;
+        const userXpTotal = user.xp || 0;
+        const buyableItems = allShopItems.filter(item =>
+          !inventory.includes(item.id) &&
+          !(item as any).rewardSource &&
+          item.price <= (box.id === "gold" ? 2000 : box.id === "silver" ? 1000 : 500) &&
+          (item.requiredLevel || 0) <= userLevel &&
+          (item.requiredRebirth || 0) <= userRebirth &&
+          (item.requiredXp || 0) <= userXpTotal
+        );
+        if (buyableItems.length > 0) {
+          const randomItem = buyableItems[Math.floor(Math.random() * buyableItems.length)];
+          updates.inventory = [...inventory, randomItem.id];
+          rewardResult.itemId = randomItem.id;
+          rewardResult.itemName = randomItem.name;
+          rewardResult.label = randomItem.name;
+          rewardResult.amount = 1;
+        } else {
+          const fallbackCoins = Math.floor(Math.random() * 200) + 100;
+          updates.coins = (updates.coins ?? user.coins ?? 0) + fallbackCoins;
+          rewardResult = { type: "coins", amount: fallbackCoins, label: `${fallbackCoins} Coins (all items owned!)` };
+        }
+      }
+
+      await storage.updateUser(user.id, updates);
+      res.json({ success: true, reward: rewardResult, boxId });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to open mystery box" });
+    }
+  });
+
   app.get("/api/community/packs", async (_req, res) => {
     try {
       const packs = await storage.getCommunityPacks();
