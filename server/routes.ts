@@ -158,8 +158,52 @@ export async function registerRoutes(
           { id: "deco-supreme-champion", name: "Supreme Champion Aura", description: "A blazing golden plasma border for the #1 ranked player. The most epic decoration in the game.", category: "decoration", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
           { id: "reward-tournament-champion", name: "Tournament Champion Aura", description: "A golden glow for winning a tournament - decoration that shows your champion status", category: "decoration", price: 0, icon: "Trophy", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "tournament:winner" },
           { id: "reward-tournament-title", name: "Tournament Champion", description: "Awarded for winning 1st place in any tournament", category: "title", price: 0, icon: "Trophy", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "tournament:winner" },
+          { id: "reward-tournament-avatar", name: "Tournament Victor", description: "A golden trophy-wielding avatar for tournament winners", category: "avatar", price: 0, icon: "Trophy", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "tournament:winner" },
+          { id: "reward-tournament-frame", name: "Champion Frame", description: "An animated golden frame that pulses with victory energy", category: "frame", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "tournament:winner" },
+          { id: "reward-tournament-theme", name: "Victory Theme", description: "A glowing gold and white theme for tournament champions", category: "theme", price: 0, icon: "Palette", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "tournament:winner" },
           { id: "reward-clan-warrior", name: "Clan Warrior Follower", description: "A tiny shield follows your cursor - awarded for winning a clan battle", category: "follower", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "clan-battle:winner" },
           { id: "reward-clan-champion", name: "Clan Champion", description: "Awarded for winning a clan battle", category: "title", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "clan-battle:winner" },
+          { id: "reward-kraken-ink", name: "Kraken Ink", description: "Dark tentacles creep from the edges of your screen - from defeating The Kraken", category: "decoration", price: 0, icon: "Waves", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:the-kraken" },
+          { id: "reward-magma-core", name: "Magma Core Follower", description: "A glowing magma orb trails behind your cursor - from defeating The Magma Titan", category: "follower", price: 0, icon: "Flame", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:magma-titan" },
+          { id: "reward-frost-breath", name: "Frost Breath", description: "Icy mist drifts from the edges of your screen - from defeating The Frost Wyrm", category: "decoration", price: 0, icon: "Snowflake", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:frost-wyrm" },
+          { id: "reward-vine-whip", name: "Vine Whip Follower", description: "A living vine follows your cursor leaving tiny flowers - from defeating The Jungle Hydra", category: "follower", price: 0, icon: "TreePine", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:jungle-hydra" },
+          { id: "reward-cosmic-rift", name: "Cosmic Rift", description: "A shimmering space-time rift pulses at the edge of your screen - from defeating The Cosmic Entity", category: "decoration", price: 0, icon: "Orbit", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:cosmic-entity" },
+          { id: "reward-crystal-shard", name: "Crystal Shard Follower", description: "Floating crystal shards orbit your cursor - from defeating The Crystal Golem", category: "follower", price: 0, icon: "Diamond", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:crystal-golem" },
+          { id: "reward-thunder-bolt", name: "Thunder Bolt Aura", description: "Lightning arcs across your screen periodically - from defeating The Thunder King", category: "decoration", price: 0, icon: "Zap", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:thunder-king" },
+          { id: "reward-virus-code", name: "Virus Code Rain", description: "Green code rains down your screen edges - from defeating Virus Prime", category: "decoration", price: 0, icon: "Cpu", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:virus-prime" },
+          { id: "reward-dino-fossil", name: "Fossil Follower", description: "A tiny fossil fragment orbits your cursor - from defeating The Rex Overlord", category: "follower", price: 0, icon: "Skull", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:rex-overlord" },
+          { id: "reward-quantum-wave", name: "Quantum Wave", description: "Reality warps and ripples around your screen - from defeating The Quantum Phantom", category: "decoration", price: 0, icon: "Atom", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:quantum-phantom" },
+          { id: "reward-all-world-bosses", name: "World Conqueror Title", description: "Awarded for defeating all 10 world bosses", category: "title", price: 0, icon: "Globe", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:all-world" },
+          { id: "frame-basic", name: "Simple Frame", description: "A clean thin border frame around your profile avatar", category: "frame", price: 200, icon: "Square", rarity: "common", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "frame-rounded", name: "Rounded Frame", description: "A smooth rounded frame with soft edges", category: "frame", price: 350, icon: "Circle", rarity: "uncommon", requiredLevel: 3, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "frame-science", name: "Science Frame", description: "A frame decorated with atoms and molecules", category: "frame", price: 600, icon: "Atom", rarity: "rare", requiredLevel: 6, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "frame-fire", name: "Fire Frame", description: "An animated frame with flickering flames", category: "frame", price: 1000, icon: "Flame", rarity: "rare", requiredLevel: 8, requiredRebirth: 0, requiredXp: 500, rewardSource: null },
+          { id: "frame-ice", name: "Frost Frame", description: "An animated frame with swirling snowflakes and ice crystals", category: "frame", price: 1200, icon: "Snowflake", rarity: "epic", requiredLevel: 10, requiredRebirth: 1, requiredXp: 1000, rewardSource: null },
+          { id: "frame-lightning", name: "Lightning Frame", description: "An animated frame crackling with electric energy", category: "frame", price: 1500, icon: "Zap", rarity: "epic", requiredLevel: 12, requiredRebirth: 1, requiredXp: 2000, rewardSource: null },
+          { id: "frame-rainbow", name: "Rainbow Frame", description: "An animated frame that cycles through all rainbow colors", category: "frame", price: 2000, icon: "Rainbow", rarity: "epic", requiredLevel: 14, requiredRebirth: 2, requiredXp: 3000, rewardSource: null },
+          { id: "frame-galaxy", name: "Galaxy Frame", description: "An animated frame with swirling galaxies and twinkling stars", category: "frame", price: 3000, icon: "Star", rarity: "legendary", requiredLevel: 16, requiredRebirth: 3, requiredXp: 5000, rewardSource: null },
+          { id: "frame-golden", name: "Golden Frame", description: "A luxurious animated golden frame with shimmering particles", category: "frame", price: 5000, icon: "Crown", rarity: "legendary", requiredLevel: 18, requiredRebirth: 4, requiredXp: 10000, rewardSource: null },
+          { id: "frame-void", name: "Void Frame", description: "An animated frame of pure darkness that seems to absorb light around it", category: "frame", price: 8000, icon: "Moon", rarity: "legendary", requiredLevel: 20, requiredRebirth: 5, requiredXp: 20000, rewardSource: null },
+          { id: "coin-style-default", name: "Classic Coins", description: "The standard gold coin display", category: "coin_style", price: 0, icon: "Coins", rarity: "common", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "coin-style-diamond", name: "Diamond Coins", description: "Your coins sparkle like cut diamonds", category: "coin_style", price: 500, icon: "Diamond", rarity: "uncommon", requiredLevel: 5, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "coin-style-fire", name: "Molten Coins", description: "Your coins glow with a fiery orange lava effect", category: "coin_style", price: 1000, icon: "Flame", rarity: "rare", requiredLevel: 8, requiredRebirth: 0, requiredXp: 500, rewardSource: null },
+          { id: "coin-style-ice", name: "Frozen Coins", description: "Your coins shimmer with an icy blue frost effect", category: "coin_style", price: 1500, icon: "Snowflake", rarity: "epic", requiredLevel: 12, requiredRebirth: 1, requiredXp: 2000, rewardSource: null },
+          { id: "coin-style-rainbow", name: "Prismatic Coins", description: "Your coins cycle through rainbow colors", category: "coin_style", price: 2500, icon: "Rainbow", rarity: "legendary", requiredLevel: 16, requiredRebirth: 3, requiredXp: 8000, rewardSource: null },
+          { id: "gem-style-default", name: "Classic Gems", description: "The standard purple gem display", category: "gem_style", price: 0, icon: "Gem", rarity: "common", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "gem-style-emerald", name: "Emerald Gems", description: "Your gems glow with a rich emerald green", category: "gem_style", price: 3, icon: "Gem", rarity: "uncommon", requiredLevel: 5, requiredRebirth: 0, requiredXp: 0, rewardSource: null },
+          { id: "gem-style-ruby", name: "Ruby Gems", description: "Your gems burn with a deep ruby red", category: "gem_style", price: 5, icon: "Gem", rarity: "rare", requiredLevel: 8, requiredRebirth: 0, requiredXp: 500, rewardSource: null },
+          { id: "gem-style-sapphire", name: "Sapphire Gems", description: "Your gems shimmer with a royal sapphire blue", category: "gem_style", price: 8, icon: "Gem", rarity: "epic", requiredLevel: 12, requiredRebirth: 1, requiredXp: 2000, rewardSource: null },
+          { id: "gem-style-cosmic", name: "Cosmic Gems", description: "Your gems pulse with swirling galaxy energy", category: "gem_style", price: 15, icon: "Gem", rarity: "legendary", requiredLevel: 16, requiredRebirth: 3, requiredXp: 8000, rewardSource: null },
+          { id: "avatar-xp-rising", name: "Rising Star", description: "An avatar for reaching 5,000 total XP", category: "avatar", price: 0, icon: "Star", rarity: "uncommon", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "xp:5000" },
+          { id: "avatar-xp-veteran", name: "Science Veteran", description: "An avatar for reaching 25,000 total XP", category: "avatar", price: 0, icon: "Medal", rarity: "rare", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "xp:25000" },
+          { id: "avatar-xp-master", name: "XP Master", description: "An avatar for reaching 50,000 total XP", category: "avatar", price: 0, icon: "Award", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "xp:50000" },
+          { id: "avatar-xp-legend", name: "XP Legend", description: "An avatar for reaching 100,000 total XP", category: "avatar", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "xp:100000" },
+          { id: "avatar-streak-master", name: "Streak Master", description: "An avatar for reaching a 30-day streak", category: "avatar", price: 0, icon: "Flame", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "streak:30" },
+          { id: "avatar-game-master", name: "Game Master", description: "An avatar for playing 100 total games", category: "avatar", price: 0, icon: "Gamepad2", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "games:100" },
+          { id: "avatar-rebirth-phoenix", name: "Rebirth Phoenix", description: "A blazing phoenix avatar for completing your first rebirth", category: "avatar", price: 0, icon: "Bird", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "rebirth:1" },
+          { id: "avatar-rebirth-titan", name: "Rebirth Titan", description: "A towering titan avatar for reaching rebirth level 5", category: "avatar", price: 0, icon: "Shield", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "rebirth:5" },
+          { id: "frame-world-conqueror", name: "World Conqueror Frame", description: "An animated elemental frame for defeating all 10 world bosses", category: "frame", price: 0, icon: "Globe", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:all-world" },
+          { id: "title-world-conqueror", name: "World Conqueror", description: "Awarded for defeating all 10 world bosses", category: "title", price: 0, icon: "Globe", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "boss:all-world" },
           { id: "theme-ocean-depths", name: "Ocean Depths Theme", description: "Deep sea blues and bioluminescent glows from the ocean floor", category: "theme", price: 400, icon: "Waves", rarity: "uncommon", requiredLevel: 3, requiredRebirth: 0, requiredXp: 200, rewardSource: null },
           { id: "avatar-kraken", name: "Kraken Avatar", description: "A mighty kraken rises from the deep ocean depths", category: "avatar", price: 600, icon: "Anchor", rarity: "rare", requiredLevel: 5, requiredRebirth: 0, requiredXp: 500, rewardSource: null },
           { id: "deco-bubbles-deep", name: "Deep Sea Bubbles", description: "Luminous bubbles float upward from the ocean depths around your screen", category: "decoration", price: 500, icon: "Droplets", rarity: "rare", requiredLevel: 4, requiredRebirth: 0, requiredXp: 300, rewardSource: null },
@@ -576,6 +620,16 @@ export async function registerRoutes(
     "dark-matter": ["dark-warden", "singularity-stopper-2", "universe-saver"],
     "nano-swarm": ["nano-tamer", "goo-buster", "nano-destroyer"],
     "quantum-computer": ["quantum-crusher", "reality-anchor", "loop-master"],
+    "the-kraken": ["kraken-tamer", "leviathan-slayer", "abyss-conqueror"],
+    "magma-titan": ["titan-cooler", "pyroclast-survivor", "core-stabilizer"],
+    "frost-wyrm": ["frost-breaker", "ice-age-ender", "zero-defier"],
+    "jungle-hydra": ["hydra-tamer", "overgrowth-pruner", "apex-conqueror"],
+    "cosmic-entity": ["entity-banisher", "nebula-containor", "reality-savior"],
+    "crystal-golem": ["golem-smasher", "prism-breaker", "geode-conqueror"],
+    "thunder-king": ["thunder-tamer", "tempest-crusher", "storm-ender"],
+    "virus-prime": ["virus-purger", "malware-slayer", "singularity-purger"],
+    "rex-overlord": ["rex-tamer", "apex-hunter", "extinction-stopper"],
+    "quantum-phantom": ["phantom-collapser", "entanglement-breaker", "probability-master"],
   };
 
   app.post("/api/boss/defeat", async (req, res) => {
@@ -591,6 +645,13 @@ export async function registerRoutes(
       if (!user) return res.status(404).json({ message: "User not found" });
       
       let gemsEarned = 0;
+      const prevDefeats = (user.bossesDefeated as Record<string, number> || {})[bossId] || 0;
+      if (prevDefeats === 0) {
+        gemsEarned = 2;
+      }
+      if (mutationLevel >= 1 && prevDefeats < 2) {
+        gemsEarned = Math.max(gemsEarned, 3);
+      }
       if (mutationLevel >= 2) {
         gemsEarned = 5;
       }
@@ -619,6 +680,7 @@ export async function registerRoutes(
       }
 
       const REGULAR_BOSSES = ["chaos-storm", "dr-blackout", "mutation-master", "professor-meltdown", "gravity-king", "plague-lord", "tecton-the-shaker", "nebula-queen"];
+      const WORLD_BOSSES = ["the-kraken", "magma-titan", "frost-wyrm", "jungle-hydra", "cosmic-entity", "crystal-golem", "thunder-king", "virus-prime", "rex-overlord", "quantum-phantom"];
       const bossesDefeated = user.bossesDefeated as Record<string, number> || {};
       const updatedBosses = { ...bossesDefeated, [bossId]: Math.max(bossesDefeated[bossId] || 0, mutationLevel + 1) };
       const allRegularDefeated = REGULAR_BOSSES.every(b => (updatedBosses[b] || 0) > 0);
@@ -626,6 +688,15 @@ export async function registerRoutes(
         const allBossReward = allShopItems.find(i => i.rewardSource === "boss:all-regular");
         if (allBossReward && !user.inventory.includes(allBossReward.id) && !itemsAwarded.includes(allBossReward.id)) {
           itemsAwarded.push(allBossReward.id);
+        }
+      }
+      const allWorldDefeated = WORLD_BOSSES.every(b => (updatedBosses[b] || 0) > 0);
+      if (allWorldDefeated) {
+        const worldRewards = allShopItems.filter(i => i.rewardSource === "boss:all-world");
+        for (const wr of worldRewards) {
+          if (!user.inventory.includes(wr.id) && !itemsAwarded.includes(wr.id)) {
+            itemsAwarded.push(wr.id);
+          }
         }
       }
 
@@ -922,7 +993,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Item ID and category required" });
       }
 
-      const validCategories = ["follower", "decoration", "badge_style", "theme", "title"];
+      const validCategories = ["follower", "decoration", "badge_style", "theme", "title", "frame", "coin_style", "gem_style"];
       if (!validCategories.includes(category)) {
         return res.status(400).json({ message: "Invalid cosmetic category" });
       }
@@ -2325,6 +2396,16 @@ export async function registerRoutes(
         "dark-matter": ["dark-warden", "singularity-stopper-2", "universe-saver"],
         "nano-swarm": ["nano-tamer", "goo-buster", "nano-destroyer"],
         "quantum-computer": ["quantum-crusher", "reality-anchor", "loop-master"],
+        "the-kraken": ["kraken-tamer", "leviathan-slayer", "abyss-conqueror"],
+        "magma-titan": ["titan-cooler", "pyroclast-survivor", "core-stabilizer"],
+        "frost-wyrm": ["frost-breaker", "ice-age-ender", "zero-defier"],
+        "jungle-hydra": ["hydra-tamer", "overgrowth-pruner", "apex-conqueror"],
+        "cosmic-entity": ["entity-banisher", "nebula-containor", "reality-savior"],
+        "crystal-golem": ["golem-smasher", "prism-breaker", "geode-conqueror"],
+        "thunder-king": ["thunder-tamer", "tempest-crusher", "storm-ender"],
+        "virus-prime": ["virus-purger", "malware-slayer", "singularity-purger"],
+        "rex-overlord": ["rex-tamer", "apex-hunter", "extinction-stopper"],
+        "quantum-phantom": ["phantom-collapser", "entanglement-breaker", "probability-master"],
       };
       const badges = user.badges || [];
       const bossBadges = BOSS_BADGE_MAP[bossId];

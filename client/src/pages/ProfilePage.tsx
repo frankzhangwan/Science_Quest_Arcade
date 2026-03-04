@@ -8,13 +8,14 @@ import {
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Bird,
   Dna, Clock, Atom, TreePine, Puzzle, CloudLightning, Shield,
   Microscope, GraduationCap, Crown, Medal, Lock, Loader2, Check,
-  Snowflake, Orbit, Skull, Moon, Globe, Gem
+  Snowflake, Orbit, Skull, Moon, Globe, Gem, Waves, Cpu, Heart,
+  Gamepad2, Diamond, ShoppingBag, MapPin, TrendingUp, Coins,
+  Square, Circle, Rainbow, Palette, Frame, Eye
 } from "lucide-react";
-import { BADGES, AVATARS, SHOP_AVATARS, getXPForLevel } from "@/lib/gameData";
+import { BADGES, AVATARS, SHOP_AVATARS, getXPForLevel, type AvatarCategory } from "@/lib/gameData";
 import { motion } from "framer-motion";
-import { Diamond } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
@@ -32,6 +33,8 @@ const TITLE_DISPLAY: Record<string, string> = {
   "title-team-1st": "#1 Team Captain",
   "reward-tournament-title": "Tournament Champion",
   "reward-clan-champion": "Clan Champion",
+  "reward-all-world-bosses": "World Conqueror",
+  "title-world-conqueror": "World Conqueror",
 };
 
 function formatTitleId(id: string): string {
@@ -41,11 +44,23 @@ function formatTitleId(id: string): string {
 const AVATAR_ICONS: Record<string, any> = {
   Rocket, FlaskConical, Bot, Sparkles, Swords, Wand2, Flame, Bird, Diamond, Star,
   Shield, Crown, Snowflake, Orbit, Skull, Moon, Trophy, Globe, Medal, Gem,
+  Waves, Zap, Cpu, Atom, TreePine, Award, Gamepad2, Heart,
 };
 
 const BADGE_ICONS: Record<string, any> = {
   Star, Rocket, Dna, Zap, FlaskConical, Clock, Atom, TreePine, Puzzle,
   CloudLightning, Shield, Microscope, Swords, Flame, Trophy, GraduationCap, Calendar, Crown,
+  Waves, Diamond, Cpu, Skull, Orbit, Heart, Snowflake, Globe, Medal, Award,
+};
+
+const AVATAR_CATEGORY_LABELS: Record<AvatarCategory, { label: string; icon: any; color: string }> = {
+  shop: { label: "Shop", icon: ShoppingBag, color: "text-blue-500" },
+  boss: { label: "Boss Reward", icon: Swords, color: "text-red-500" },
+  world: { label: "World Exclusive", icon: MapPin, color: "text-green-500" },
+  xp: { label: "XP Milestone", icon: TrendingUp, color: "text-purple-500" },
+  achievement: { label: "Achievement", icon: Award, color: "text-amber-500" },
+  tournament: { label: "Tournament", icon: Trophy, color: "text-yellow-500" },
+  leaderboard: { label: "Leaderboard", icon: Crown, color: "text-orange-500" },
 };
 
 function getBadgeStyleCSS(style: string, badgeColor: string): React.CSSProperties {
@@ -410,6 +425,9 @@ export default function ProfilePage({
                   <IconComp className={`w-7 h-7 ${isActive ? "text-white" : "text-muted-foreground"}`} />
                 </div>
                 <p className="text-sm font-bold">{avatar.name}</p>
+                <Badge variant="secondary" className="text-[9px] font-bold mb-0.5 gap-0.5">
+                  <Rocket className="w-2.5 h-2.5" /> Starter
+                </Badge>
                 <p className="text-[10px] text-muted-foreground font-medium">
                   {isUnlocked ? (isActive ? "Active" : "Click to use") : `Level ${avatar.requiredLevel}`}
                 </p>
@@ -420,6 +438,8 @@ export default function ProfilePage({
             const IconComp = AVATAR_ICONS[avatar.icon] || User;
             const isOwned = inventory.includes(avatar.id);
             const isActive = avatarId === avatar.id;
+            const catInfo = avatar.category ? AVATAR_CATEGORY_LABELS[avatar.category] : null;
+            const CatIcon = catInfo?.icon || ShoppingBag;
 
             return (
               <Card
@@ -436,6 +456,11 @@ export default function ProfilePage({
                   <IconComp className={`w-7 h-7 ${isActive ? "text-white" : "text-muted-foreground"}`} />
                 </div>
                 <p className="text-sm font-bold">{avatar.name}</p>
+                {catInfo && (
+                  <Badge variant="secondary" className={`text-[9px] font-bold mb-0.5 gap-0.5 ${catInfo.color}`}>
+                    <CatIcon className="w-2.5 h-2.5" /> {catInfo.label}
+                  </Badge>
+                )}
                 <p className="text-[10px] text-muted-foreground font-medium">
                   {isOwned ? (isActive ? "Active" : "Click to use") : (avatar.source || "Shop item")}
                 </p>
@@ -444,6 +469,72 @@ export default function ProfilePage({
           })}
         </div>
       </div>
+
+      {(() => {
+        const equippedFrame = (user as any)?.equippedCosmetics?.frame;
+        const equippedCoinStyle = (user as any)?.equippedCosmetics?.coin_style;
+        const equippedGemStyle = (user as any)?.equippedCosmetics?.gem_style;
+        const ownedFrames = inventory.filter(i => i.startsWith("frame-"));
+        const ownedCoinStyles = inventory.filter(i => i.startsWith("coin-style-"));
+        const ownedGemStyles = inventory.filter(i => i.startsWith("gem-style-"));
+        const hasCustomization = ownedFrames.length > 0 || ownedCoinStyles.length > 0 || ownedGemStyles.length > 0;
+
+        if (!hasCustomization) return null;
+        return (
+          <div className="mt-8">
+            <h2 className="text-xl font-black mb-4 flex items-center gap-2">
+              <Frame className="w-6 h-6 text-pink-500" /> Customization
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {ownedFrames.length > 0 && (
+                <Card className="p-4 border-border">
+                  <h3 className="font-bold text-sm mb-2 flex items-center gap-1.5">
+                    <Square className="w-4 h-4 text-pink-500" /> Frames
+                  </h3>
+                  <div className="space-y-1.5">
+                    {ownedFrames.map(f => (
+                      <div key={f} className={`text-xs p-2 rounded-md cursor-pointer flex items-center gap-2 ${equippedFrame === f ? "bg-pink-500/20 text-pink-600 dark:text-pink-400 font-bold" : "bg-muted/50 hover:bg-muted"}`} data-testid={`frame-${f}`}>
+                        <Check className={`w-3 h-3 ${equippedFrame === f ? "opacity-100" : "opacity-0"}`} />
+                        {f.replace("frame-", "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())}
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+              {ownedCoinStyles.length > 0 && (
+                <Card className="p-4 border-border">
+                  <h3 className="font-bold text-sm mb-2 flex items-center gap-1.5">
+                    <Coins className="w-4 h-4 text-yellow-500" /> Coin Style
+                  </h3>
+                  <div className="space-y-1.5">
+                    {ownedCoinStyles.map(c => (
+                      <div key={c} className={`text-xs p-2 rounded-md cursor-pointer flex items-center gap-2 ${equippedCoinStyle === c ? "bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 font-bold" : "bg-muted/50 hover:bg-muted"}`} data-testid={`coin-style-${c}`}>
+                        <Check className={`w-3 h-3 ${equippedCoinStyle === c ? "opacity-100" : "opacity-0"}`} />
+                        {c.replace("coin-style-", "").replace(/-/g, " ").replace(/\b\w/g, ch => ch.toUpperCase())}
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+              {ownedGemStyles.length > 0 && (
+                <Card className="p-4 border-border">
+                  <h3 className="font-bold text-sm mb-2 flex items-center gap-1.5">
+                    <Gem className="w-4 h-4 text-purple-500" /> Gem Style
+                  </h3>
+                  <div className="space-y-1.5">
+                    {ownedGemStyles.map(g => (
+                      <div key={g} className={`text-xs p-2 rounded-md cursor-pointer flex items-center gap-2 ${equippedGemStyle === g ? "bg-purple-500/20 text-purple-600 dark:text-purple-400 font-bold" : "bg-muted/50 hover:bg-muted"}`} data-testid={`gem-style-${g}`}>
+                        <Check className={`w-3 h-3 ${equippedGemStyle === g ? "opacity-100" : "opacity-0"}`} />
+                        {g.replace("gem-style-", "").replace(/-/g, " ").replace(/\b\w/g, ch => ch.toUpperCase())}
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

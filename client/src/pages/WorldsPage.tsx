@@ -42,6 +42,11 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   avatar: User,
   decoration: Sparkles,
   follower: MousePointer,
+  frame: Award,
+  coin_style: Coins,
+  gem_style: Gem,
+  badge_style: Star,
+  title: Crown,
 };
 
 function getWorldIcon(iconName: string): LucideIcon {
@@ -402,7 +407,7 @@ export default function WorldsPage() {
 
   const userAvatarId = (user as any)?.avatarId || "";
   const equippedCosmetics: Record<string, string> = (user as any)?.equippedCosmetics || {};
-  const EQUIPPABLE_CATEGORIES = ["follower", "decoration", "badge_style", "theme", "title"];
+  const EQUIPPABLE_CATEGORIES = ["follower", "decoration", "badge_style", "theme", "title", "frame", "coin_style", "gem_style"];
 
   const buyItemMutation = useMutation({
     mutationFn: async (itemId: string) => {
@@ -787,12 +792,17 @@ export default function WorldsPage() {
                 const category = shopItem?.category || (itemId.startsWith("theme-") ? "theme" : itemId.startsWith("avatar-") ? "avatar" : "decoration");
                 const ItemIcon = SHOP_ICON_MAP[shopItem?.icon] || ShoppingBag;
                 const CategoryIcon = CATEGORY_ICONS[category] || ShoppingBag;
-                const categoryLabel: Record<string, string> = { theme: "UI Theme", avatar: "Avatar Skin", decoration: "Screen Effect", follower: "Mouse Trail" };
+                const categoryLabel: Record<string, string> = { theme: "UI Theme", avatar: "Avatar Skin", decoration: "Screen Effect", follower: "Mouse Trail", frame: "Profile Frame", coin_style: "Coin Style", gem_style: "Gem Style", badge_style: "Badge Style", title: "Title" };
                 const categoryDesc: Record<string, string> = {
                   theme: "Changes your app colors and accent tones",
                   avatar: "A unique profile avatar only from this world",
                   decoration: "Floating particles and effects on your screen",
                   follower: "Leaves a trail of particles behind your cursor",
+                  frame: "A decorative border around your profile",
+                  coin_style: "Changes how your coin counter looks",
+                  gem_style: "Changes how your gem counter looks",
+                  badge_style: "Changes how your badges are displayed",
+                  title: "A title displayed on your profile",
                 };
                 const rarityGlow: Record<string, string> = {
                   common: "from-gray-400/30 to-gray-600/30",

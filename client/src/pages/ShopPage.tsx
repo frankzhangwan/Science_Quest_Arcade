@@ -8,7 +8,8 @@ import {
   Swords, TreePine, Diamond, Compass, Lock, Atom, Rocket,
   Circle, Dna, Rainbow, Gem, Undo2, Gift, RotateCcw, Timer,
   GraduationCap, Brain, Magnet, Snowflake, Orbit, Globe, Eye,
-  FlaskConical, Waves, Award, Medal, Skull, Moon
+  FlaskConical, Waves, Award, Medal, Skull, Moon, Frame, Square,
+  Gamepad2, Mountain, Droplets, Anchor, Bug, Settings
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -25,6 +26,7 @@ const ICON_MAP: Record<string, any> = {
   TreePine, Palette, Zap, Shield, Coins, Trophy, Compass, Atom,
   Rocket, Circle, Dna, Rainbow, Timer, GraduationCap, Brain,
   Magnet, Snowflake, Orbit, Globe, Eye, FlaskConical, Waves, Gift, Award, Medal, Skull, Moon,
+  Frame, Square, Gamepad2, Gem, Mountain, Droplets, Anchor, Bug, Settings,
 };
 
 const RARITY_COLORS: Record<string, string> = {
@@ -35,14 +37,16 @@ const RARITY_COLORS: Record<string, string> = {
   legendary: "text-yellow-500 bg-yellow-500/10 border-yellow-500/20",
 };
 
-const CATEGORIES = ["All", "avatar", "decoration", "follower", "badge_style", "theme", "powerup", "title", "reward", "upgrade"];
+const CATEGORIES = ["All", "avatar", "decoration", "follower", "badge_style", "theme", "frame", "coin_style", "gem_style", "powerup", "title", "reward", "upgrade"];
 const CATEGORY_LABELS: Record<string, string> = {
   All: "All", avatar: "Avatars", decoration: "Decorations", follower: "Mouse Followers",
-  badge_style: "Badge Styles", theme: "Themes", powerup: "Power-ups", title: "Titles", reward: "Rewards", upgrade: "Upgrades (Gems)",
+  badge_style: "Badge Styles", theme: "Themes", frame: "Frames", coin_style: "Coin Styles",
+  gem_style: "Gem Styles", powerup: "Power-ups", title: "Titles", reward: "Rewards", upgrade: "Upgrades (Gems)",
 };
 const CATEGORY_ICONS: Record<string, any> = {
   All: ShoppingBag, avatar: Bot, decoration: Sparkles, follower: Rocket,
-  badge_style: Star, theme: Palette, powerup: Zap, title: Crown, reward: Gift, upgrade: Gem,
+  badge_style: Star, theme: Palette, frame: Frame, coin_style: Coins,
+  gem_style: Gem, powerup: Zap, title: Crown, reward: Gift, upgrade: Gem,
 };
 
 const REWARD_GROUPS: { key: string; label: string; icon: any; match: (src: string) => boolean }[] = [
@@ -94,7 +98,7 @@ const GEM_UPGRADES: { id: string; name: string; description: string; icon: strin
   { id: "upgrade-lab-mastery", name: "Lab Mastery", description: "Earn 3x XP and coins from all lab experiments!", icon: "FlaskConical", price: 30, rarity: "legendary", requiredLevel: 25 },
 ];
 
-const EQUIPPABLE_CATEGORIES_CONST = ["follower", "decoration", "badge_style", "theme", "title"];
+const EQUIPPABLE_CATEGORIES_CONST = ["follower", "decoration", "badge_style", "theme", "title", "frame", "coin_style", "gem_style"];
 
 function ItemCard({ item, i, userInventory, userCoins, userLevel, userXp, userRebirth, userAvatarId, equippedCosmetics, equipMutation, equipCosmeticMutation, refundMutation, buyMutation }: {
   item: ShopItem; i: number; userInventory: string[]; userCoins: number; userLevel: number; userXp: number; userRebirth: number; userAvatarId: string; equippedCosmetics: Record<string, string>;

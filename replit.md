@@ -22,7 +22,7 @@ The application is built with a modern web stack:
     - **Boss Battles**: Includes 8 regular, 6 secret, and 10 world boss battles, each with multi-phase combat and mutation systems. All bosses have unique reward items (decorations, avatars, followers). Defeating all 8 regular bosses earns "Boss Slayer Avatar".
     - **Lab Experiments**: Offers 6 regular and 3 secret interactive experiments with live visualizations.
     - **Progression System**: Incorporates XP/level progression, a coin/XP economy, and 45+ collectible badges.
-    - **Shop**: A comprehensive in-game shop offers 122+ items (including 30 world-exclusive items) across categories like Avatars, Decorations, Mouse Followers, Badge Styles, Themes, Power-ups, Titles, and Gem Upgrades. Includes Star Trail (12 gems) and Rainbow Trail (18 gems) cursor effects.
+    - **Shop**: A comprehensive in-game shop offers 166+ items (including 30 world-exclusive items) across categories: Avatars, Decorations, Mouse Followers, Badge Styles, Themes, Frames, Coin Styles, Gem Styles, Power-ups, Titles, and Gem Upgrades. Includes Star Trail (12 gems) and Rainbow Trail (18 gems) cursor effects.
     - **Currencies**: Utilizes coins and gems (earned from community boosts and boss defeats) for in-game purchases.
     - **Powerups**: Lucky Answer (eliminates one wrong option per question in quiz games, button-triggered), Science Scanner (shows science topic per question), Bonus Round (+50 XP per game), Daily Double (2x daily challenge rewards), Comeback King (+50% XP on losses). All effects applied server-side in `/api/game/result` and `/api/daily-challenge/complete`.
     - **Trade Center**: Player-to-player trading with anti-scam escrow system. Gifting feature allows sending items/coins to other players.
