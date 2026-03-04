@@ -519,6 +519,36 @@ export async function registerRoutes(
         "acid-base-blitz": "ph-master",
         "food-chain-frenzy": "chain-champion",
         "rocket-engineer": "rocket-engineer-badge",
+        "marine-pairs": "marine-pairs-badge",
+        "ocean-layers": "ocean-layers-badge",
+        "deep-sea-defense": "deep-sea-defense-badge",
+        "lava-escape": "lava-escape-badge",
+        "eruption-timing": "eruption-timing-badge",
+        "magma-memory": "magma-memory-badge",
+        "arctic-match": "arctic-match-badge",
+        "ice-words": "ice-words-badge",
+        "blizzard-runner": "blizzard-runner-badge",
+        "species-sort": "species-sort-badge",
+        "canopy-catch": "canopy-catch-badge",
+        "vine-scramble": "vine-scramble-badge",
+        "star-memory": "star-memory-badge",
+        "reactor-clicks": "reactor-clicks-badge",
+        "asteroid-dodge": "asteroid-dodge-badge",
+        "crystal-match": "crystal-match-badge",
+        "gem-cutter": "gem-cutter-badge",
+        "mineral-sort": "mineral-sort-badge",
+        "lightning-rod": "lightning-rod-badge",
+        "storm-runner": "storm-runner-badge",
+        "pressure-puzzle": "pressure-puzzle-badge",
+        "binary-blitz": "binary-blitz-badge",
+        "firewall-defense": "firewall-defense-badge",
+        "code-cracker": "code-cracker-badge",
+        "fossil-dig": "fossil-dig-badge",
+        "dino-sort": "dino-sort-badge",
+        "extinction-escape": "extinction-escape-badge",
+        "wave-rider": "wave-rider-badge",
+        "particle-pairs": "particle-pairs-badge",
+        "quantum-clicks": "quantum-clicks-badge",
       };
 
       const newBadges = [...(user.badges || [])];
@@ -845,6 +875,56 @@ export async function registerRoutes(
       res.json(items);
     } catch (error) {
       res.status(500).json({ message: "Failed to get shop items" });
+    }
+  });
+
+  const WORLD_COSTS: Record<string, { coins: number; gems: number }> = {
+    "ocean-depths": { coins: 200, gems: 0 },
+    "volcanic-core": { coins: 500, gems: 0 },
+    "frozen-tundra": { coins: 1000, gems: 2 },
+    "jungle-canopy": { coins: 2000, gems: 5 },
+    "space-station": { coins: 3000, gems: 8 },
+    "crystal-caverns": { coins: 4000, gems: 12 },
+    "storm-citadel": { coins: 5000, gems: 16 },
+    "cyber-grid": { coins: 7000, gems: 22 },
+    "dino-valley": { coins: 9000, gems: 28 },
+    "quantum-realm": { coins: 12000, gems: 35 },
+  };
+
+  app.post("/api/worlds/unlock", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { worldId } = req.body;
+      if (!worldId || typeof worldId !== "string") {
+        return res.status(400).json({ message: "Valid world ID required" });
+      }
+
+      const worldCost = WORLD_COSTS[worldId];
+      if (!worldCost) return res.status(404).json({ message: "Unknown world" });
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      if (user.coins < worldCost.coins) {
+        return res.status(400).json({ message: "Not enough coins" });
+      }
+      if (worldCost.gems > 0 && user.gems < worldCost.gems) {
+        return res.status(400).json({ message: "Not enough gems" });
+      }
+
+      const updates: any = {};
+      if (worldCost.coins > 0) updates.coins = user.coins - worldCost.coins;
+      if (worldCost.gems > 0) updates.gems = user.gems - worldCost.gems;
+
+      if (Object.keys(updates).length > 0) {
+        await storage.updateUser(req.user!.id, updates);
+      }
+
+      const updatedUser = await storage.getUser(req.user!.id);
+      const { password: _, ...safeUser } = updatedUser as any;
+      res.json({ success: true, user: safeUser });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to unlock world" });
     }
   });
 

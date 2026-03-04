@@ -504,23 +504,14 @@ export default function WorldsPage() {
     }
 
     try {
-      const totalCost = (world.coinCost || 0);
-      if (totalCost > 0) {
-        await apiRequest("POST", "/api/shop/buy", { itemId: `world-unlock-${world.id}`, cost: totalCost });
-      }
-      if (world.gemCost && world.gemCost > 0) {
-        await apiRequest("POST", "/api/gems/spend", { amount: world.gemCost, reason: `Unlock ${world.name}` });
-      }
+      await apiRequest("POST", "/api/worlds/unlock", { worldId: world.id });
       const newUnlocked = [...unlockedWorlds, world.id];
       setUnlockedWorlds(newUnlocked);
       localStorage.setItem("unlocked-worlds", JSON.stringify(newUnlocked));
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({ title: `${world.name} Unlocked!`, description: `Welcome to ${world.name}! Explore games and defeat the boss!` });
-    } catch (e) {
-      const newUnlocked = [...unlockedWorlds, world.id];
-      setUnlockedWorlds(newUnlocked);
-      localStorage.setItem("unlocked-worlds", JSON.stringify(newUnlocked));
-      toast({ title: `${world.name} Unlocked!`, description: `Welcome to ${world.name}!` });
+    } catch (e: any) {
+      toast({ title: "Unlock Failed", description: e.message || "Something went wrong", variant: "destructive" });
     }
   }
 
