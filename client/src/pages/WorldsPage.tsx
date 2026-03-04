@@ -575,13 +575,18 @@ export default function WorldsPage() {
           onBack={() => { setFightingBoss(null); setFightingForm(null); }}
           onComplete={(won) => {
             if (won) {
-              const xpReward = fightingForm.mutationLevel === 0 ? 500 : fightingForm.mutationLevel === 1 ? 750 : 1500;
-              const coinReward = fightingForm.mutationLevel === 0 ? 100 : fightingForm.mutationLevel === 1 ? 200 : 500;
-              apiRequest("POST", "/api/boss/defeat", { bossId: fightingBoss.id, mutationLevel: fightingForm.mutationLevel, gemUpgradesDisabled: false })
+              const gemUpgradesEnabled = localStorage.getItem("cosmetic-gem-upgrades") !== "false";
+              apiRequest("POST", "/api/boss/defeat", { bossId: fightingBoss.id, mutationLevel: fightingForm.mutationLevel, gemUpgradesDisabled: !gemUpgradesEnabled })
                 .then(async (r) => {
                   const data = await r.json();
-                  if (data.gemsEarned > 0) {
-                    toast({ title: "Bonus Gems!", description: `You earned ${data.gemsEarned} gems!` });
+                  const parts: string[] = [];
+                  if (data.xpEarned > 0) parts.push(`${data.xpEarned} XP`);
+                  if (data.coinsEarned > 0) parts.push(`${data.coinsEarned} coins`);
+                  if (data.gemsEarned > 0) parts.push(`${data.gemsEarned} gems`);
+                  if (data.itemsAwarded?.length > 0) parts.push(`${data.itemsAwarded.length} reward item${data.itemsAwarded.length > 1 ? "s" : ""}`);
+                  if (data.badgesAwarded?.length > 0) parts.push(`${data.badgesAwarded.length} badge${data.badgesAwarded.length > 1 ? "s" : ""}`);
+                  if (parts.length > 0) {
+                    toast({ title: "Boss Rewards!", description: `You earned ${parts.join(", ")}!` });
                   }
                   queryClient.invalidateQueries({ queryKey: ["/api/user"] });
                 })

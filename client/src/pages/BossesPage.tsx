@@ -467,32 +467,19 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
         onBack={() => { setFightingBoss(null); setFightingForm(null); setIsReplay(false); }}
         onComplete={(won) => {
           if (won && !isReplay) {
-            const isSecretBoss = fightingBoss.isSecret;
-            const bossRushMult = hasBossRush ? 1.5 : 1;
-            const xpReward = Math.floor((isSecretBoss
-              ? (fightingForm.mutationLevel === 0 ? 2000 : 3000)
-              : (fightingForm.mutationLevel === 0 ? 500 : fightingForm.mutationLevel === 1 ? 750 : 1500)) * bossRushMult);
-            const coinReward = Math.floor((isSecretBoss
-              ? (fightingForm.mutationLevel === 0 ? 500 : 1000)
-              : (fightingForm.mutationLevel === 0 ? 100 : fightingForm.mutationLevel === 1 ? 200 : 500)) * bossRushMult);
-            onAddXP(xpReward);
-            onAddCoins(coinReward);
-            onEarnBadge(fightingForm.badgeId);
-            onDefeatBoss(fightingBoss.id);
-            const regularBosses = BOSS_BATTLES.filter(b => !b.isSecret && !b.world);
-            const allDefeated = regularBosses.every(b => (bossesDefeated[b.id] || 0) > 0 || b.id === fightingBoss.id);
-            if (allDefeated) onEarnBadge("boss-slayer");
             apiRequest("POST", "/api/daily-challenge/complete", { challengeType: "boss-challenge" }).catch(() => {});
             
             apiRequest("POST", "/api/boss/defeat", { bossId: fightingBoss.id, mutationLevel: fightingForm.mutationLevel, gemUpgradesDisabled: !gemUpgradesEnabled })
               .then(async (r) => {
                 const data = await r.json();
                 const parts: string[] = [];
+                if (data.xpEarned > 0) parts.push(`${data.xpEarned} XP`);
+                if (data.coinsEarned > 0) parts.push(`${data.coinsEarned} coins`);
                 if (data.gemsEarned > 0) parts.push(`${data.gemsEarned} gems`);
                 if (data.itemsAwarded?.length > 0) parts.push(`${data.itemsAwarded.length} reward item${data.itemsAwarded.length > 1 ? "s" : ""}`);
                 if (data.badgesAwarded?.length > 0) parts.push(`${data.badgesAwarded.length} badge${data.badgesAwarded.length > 1 ? "s" : ""}`);
                 if (parts.length > 0) {
-                  toast({ title: "Boss Rewards!", description: `You earned ${parts.join(" and ")}!` });
+                  toast({ title: "Boss Rewards!", description: `You earned ${parts.join(", ")}!` });
                 }
                 queryClient.invalidateQueries({ queryKey: ["/api/user"] });
               })

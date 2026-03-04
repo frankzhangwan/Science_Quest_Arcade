@@ -747,7 +747,31 @@ export async function registerRoutes(
         badgesAwarded.push("boss-slayer");
       }
 
-      const updates: any = { bossesDefeated: updatedBosses };
+      const SECRET_BOSSES = ["professor-paradox", "the-void"];
+      const isSecret = SECRET_BOSSES.includes(bossId);
+      const baseXP = isSecret
+        ? (mutationLevel === 0 ? 500 : 1000)
+        : (mutationLevel === 0 ? 500 : mutationLevel === 1 ? 750 : 1500);
+      const baseCoins = isSecret
+        ? (mutationLevel === 0 ? 500 : 1000)
+        : (mutationLevel === 0 ? 100 : mutationLevel === 1 ? 200 : 500);
+      const xpEarned = Math.floor(baseXP * bossXpMultiplier);
+      const coinsEarned = Math.floor(baseCoins * bossCoinsMultiplier);
+
+      const rebirthMult = (user.rebirthMultiplier || 100) / 100;
+      const finalXP = Math.floor(xpEarned * rebirthMult);
+      const finalCoins = Math.floor(coinsEarned * rebirthMult);
+
+      const newXP = (user.xp || 0) + finalXP;
+      const newCoins = (user.coins || 0) + finalCoins;
+      let newLevel = user.level || 1;
+      let xpCheck = 0;
+      for (let l = 1; l <= 100; l++) {
+        xpCheck += l * 100 + (l - 1) * 50;
+        if (newXP < xpCheck) { newLevel = l; break; }
+      }
+
+      const updates: any = { bossesDefeated: updatedBosses, xp: newXP, coins: newCoins, level: newLevel };
       if (gemsEarned > 0) {
         updates.gems = (user.gems || 0) + gemsEarned;
       }
@@ -759,7 +783,7 @@ export async function registerRoutes(
       }
       await storage.updateUser(user.id, updates);
       
-      res.json({ gemsEarned, itemsAwarded, badgesAwarded, bossXpMultiplier, bossCoinsMultiplier });
+      res.json({ gemsEarned, xpEarned: finalXP, coinsEarned: finalCoins, itemsAwarded, badgesAwarded, bossXpMultiplier, bossCoinsMultiplier });
     } catch (error) {
       res.status(500).json({ message: "Failed to record boss defeat" });
     }
