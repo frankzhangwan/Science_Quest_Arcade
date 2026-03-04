@@ -526,6 +526,256 @@ body {
   --chart-3: 35 90% 58%;
 }
 
+.theme-ocean-depths {
+  --primary: 200 80% 45%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 190 75% 40%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 215 70% 50%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 200 80% 45%;
+  --chart-1: 200 80% 45%;
+  --chart-2: 215 70% 50%;
+  --chart-3: 190 75% 40%;
+}
+.dark.theme-ocean-depths {
+  --primary: 200 80% 52%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 190 75% 48%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 215 70% 58%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 200 80% 52%;
+  --chart-1: 200 80% 55%;
+  --chart-2: 215 70% 58%;
+  --chart-3: 190 75% 50%;
+}
+
+.theme-magma-core {
+  --primary: 15 90% 48%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 25 85% 45%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 5 80% 50%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 15 90% 48%;
+  --chart-1: 15 90% 48%;
+  --chart-2: 5 80% 50%;
+  --chart-3: 25 85% 45%;
+}
+.dark.theme-magma-core {
+  --primary: 15 90% 55%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 25 85% 52%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 5 80% 58%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 15 90% 55%;
+  --chart-1: 15 90% 58%;
+  --chart-2: 5 80% 58%;
+  --chart-3: 25 85% 52%;
+}
+
+.theme-frozen-tundra {
+  --primary: 195 80% 52%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 205 75% 55%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 185 70% 48%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 195 80% 52%;
+  --chart-1: 195 80% 52%;
+  --chart-2: 185 70% 48%;
+  --chart-3: 205 75% 55%;
+}
+.dark.theme-frozen-tundra {
+  --primary: 195 80% 58%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 205 75% 60%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 185 70% 55%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 195 80% 58%;
+  --chart-1: 195 80% 60%;
+  --chart-2: 185 70% 58%;
+  --chart-3: 205 75% 60%;
+}
+
+.theme-jungle-canopy {
+  --primary: 130 65% 38%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 145 60% 42%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 95 55% 45%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 130 65% 38%;
+  --chart-1: 130 65% 38%;
+  --chart-2: 95 55% 45%;
+  --chart-3: 145 60% 42%;
+}
+.dark.theme-jungle-canopy {
+  --primary: 130 65% 48%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 145 60% 50%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 95 55% 52%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 130 65% 48%;
+  --chart-1: 130 65% 50%;
+  --chart-2: 95 55% 52%;
+  --chart-3: 145 60% 50%;
+}
+
+.theme-space-station {
+  --primary: 260 80% 55%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 70% 50%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 280 75% 55%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 260 80% 55%;
+  --chart-1: 260 80% 55%;
+  --chart-2: 280 75% 55%;
+  --chart-3: 240 70% 50%;
+}
+.dark.theme-space-station {
+  --primary: 260 80% 62%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 70% 58%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 280 75% 62%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 260 80% 62%;
+  --chart-1: 260 80% 65%;
+  --chart-2: 280 75% 62%;
+  --chart-3: 240 70% 58%;
+}
+
+.theme-crystal-caverns {
+  --primary: 320 75% 52%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 290 65% 50%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 340 70% 55%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 320 75% 52%;
+  --chart-1: 320 75% 52%;
+  --chart-2: 340 70% 55%;
+  --chart-3: 290 65% 50%;
+}
+.dark.theme-crystal-caverns {
+  --primary: 320 75% 58%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 290 65% 58%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 340 70% 60%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 320 75% 58%;
+  --chart-1: 320 75% 60%;
+  --chart-2: 340 70% 62%;
+  --chart-3: 290 65% 58%;
+}
+
+.theme-storm-citadel {
+  --primary: 50 85% 48%;
+  --primary-foreground: 0 0% 10%;
+  --secondary: 220 20% 45%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 40 80% 52%;
+  --accent-foreground: 0 0% 10%;
+  --ring: 50 85% 48%;
+  --chart-1: 50 85% 48%;
+  --chart-2: 40 80% 52%;
+  --chart-3: 220 20% 45%;
+}
+.dark.theme-storm-citadel {
+  --primary: 50 85% 55%;
+  --primary-foreground: 0 0% 10%;
+  --secondary: 220 20% 35%;
+  --secondary-foreground: 50 60% 75%;
+  --accent: 40 80% 58%;
+  --accent-foreground: 0 0% 10%;
+  --ring: 50 85% 55%;
+  --chart-1: 50 85% 58%;
+  --chart-2: 40 80% 60%;
+  --chart-3: 220 20% 40%;
+}
+
+.theme-cyber-grid {
+  --primary: 160 80% 42%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 175 70% 40%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 145 75% 45%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 160 80% 42%;
+  --chart-1: 160 80% 42%;
+  --chart-2: 145 75% 45%;
+  --chart-3: 175 70% 40%;
+}
+.dark.theme-cyber-grid {
+  --primary: 160 80% 50%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 175 70% 48%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 145 75% 52%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 160 80% 50%;
+  --chart-1: 160 80% 52%;
+  --chart-2: 145 75% 52%;
+  --chart-3: 175 70% 48%;
+}
+
+.theme-dino-valley {
+  --primary: 35 75% 48%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 25 65% 42%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 45 70% 50%;
+  --accent-foreground: 0 0% 10%;
+  --ring: 35 75% 48%;
+  --chart-1: 35 75% 48%;
+  --chart-2: 45 70% 50%;
+  --chart-3: 25 65% 42%;
+}
+.dark.theme-dino-valley {
+  --primary: 35 75% 55%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 25 65% 50%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 45 70% 58%;
+  --accent-foreground: 0 0% 10%;
+  --ring: 35 75% 55%;
+  --chart-1: 35 75% 58%;
+  --chart-2: 45 70% 58%;
+  --chart-3: 25 65% 50%;
+}
+
+.theme-quantum-realm {
+  --primary: 270 80% 55%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 250 70% 50%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 290 75% 55%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 270 80% 55%;
+  --chart-1: 270 80% 55%;
+  --chart-2: 290 75% 55%;
+  --chart-3: 250 70% 50%;
+}
+.dark.theme-quantum-realm {
+  --primary: 270 80% 62%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 250 70% 58%;
+  --secondary-foreground: 0 0% 100%;
+  --accent: 290 75% 62%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 270 80% 62%;
+  --chart-1: 270 80% 65%;
+  --chart-2: 290 75% 62%;
+  --chart-3: 250 70% 58%;
+}
+
 @layer base {
   * {
     @apply border-border;

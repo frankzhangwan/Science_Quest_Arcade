@@ -11,7 +11,7 @@ import {
   Bot, Wand2, Bird, Crown, Palette, Zap, Compass,
   Rocket, Circle, Dna, Rainbow, GraduationCap, Brain,
   Magnet, Globe, Eye, FlaskConical, Moon, Award, Medal,
-  Check, Undo2, Loader2,
+  Check, Undo2, Loader2, User, MousePointer,
   type LucideIcon
 } from "lucide-react";
 import { WORLDS, GAME_MODES, BOSS_BATTLES } from "@/lib/gameData";
@@ -37,10 +37,11 @@ const SHOP_ICON_MAP: Record<string, LucideIcon> = {
   CloudLightning, Cpu, ShoppingBag,
 };
 
-const TYPE_EMOJI: Record<string, string> = {
-  theme: "🎨",
-  avatar: "👤",
-  decoration: "✨",
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  theme: Palette,
+  avatar: User,
+  decoration: Sparkles,
+  follower: MousePointer,
 };
 
 function getWorldIcon(iconName: string): LucideIcon {
@@ -784,14 +785,21 @@ export default function WorldsPage() {
                 const price = shopItem?.price ?? 0;
                 const rarity = shopItem?.rarity || "common";
                 const category = shopItem?.category || (itemId.startsWith("theme-") ? "theme" : itemId.startsWith("avatar-") ? "avatar" : "decoration");
-                const emoji = TYPE_EMOJI[category] || "🎁";
                 const ItemIcon = SHOP_ICON_MAP[shopItem?.icon] || ShoppingBag;
+                const CategoryIcon = CATEGORY_ICONS[category] || ShoppingBag;
+                const categoryLabel: Record<string, string> = { theme: "UI Theme", avatar: "Avatar Skin", decoration: "Screen Effect", follower: "Mouse Trail" };
+                const categoryDesc: Record<string, string> = {
+                  theme: "Changes your app colors and accent tones",
+                  avatar: "A unique profile avatar only from this world",
+                  decoration: "Floating particles and effects on your screen",
+                  follower: "Leaves a trail of particles behind your cursor",
+                };
                 const rarityGlow: Record<string, string> = {
-                  common: "from-gray-400/30 to-gray-600/30 shadow-gray-500/10",
-                  uncommon: "from-green-400/30 to-emerald-600/30 shadow-green-500/10",
-                  rare: "from-blue-400/30 to-indigo-600/30 shadow-blue-500/10",
-                  epic: "from-purple-400/30 to-violet-600/30 shadow-purple-500/10",
-                  legendary: "from-yellow-400/30 to-amber-600/30 shadow-yellow-500/10",
+                  common: "from-gray-400/30 to-gray-600/30",
+                  uncommon: "from-green-400/30 to-emerald-600/30",
+                  rare: "from-blue-400/30 to-indigo-600/30",
+                  epic: "from-purple-400/30 to-violet-600/30",
+                  legendary: "from-yellow-400/30 to-amber-600/30",
                 };
                 const rarityText: Record<string, string> = {
                   common: "text-gray-300", uncommon: "text-green-300",
@@ -814,12 +822,15 @@ export default function WorldsPage() {
                     transition={{ duration: 0.3, delay: idx * 0.08 }}
                   >
                     <Card className={`overflow-hidden border ${rarityBorder[rarity] || rarityBorder.common} bg-black/40 backdrop-blur-sm ${isEquipped ? "ring-2 ring-green-400/50" : ""}`} data-testid={`world-shop-item-${itemId}`}>
-                      <div className={`h-24 bg-gradient-to-br ${rarityGlow[rarity] || rarityGlow.common} flex items-center justify-center relative`}>
+                      <div className={`h-28 bg-gradient-to-br ${rarityGlow[rarity] || rarityGlow.common} flex items-center justify-center relative`}>
                         <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${currentWorld.gradient} flex items-center justify-center shadow-lg`}>
                           <ItemIcon className="w-8 h-8 text-white drop-shadow-md" />
                         </div>
                         <Badge className={`absolute top-2 right-2 text-[10px] font-bold ${rarityText[rarity]} bg-black/40 border-white/10`}>
                           {rarity.toUpperCase()}
+                        </Badge>
+                        <Badge className={`absolute bottom-2 left-2 text-[10px] font-bold bg-white/10 text-white/70 border-white/10 gap-1`}>
+                          <CategoryIcon className="w-3 h-3" /> {categoryLabel[category] || category}
                         </Badge>
                         {isEquipped && (
                           <Badge className="absolute top-2 left-2 text-[10px] font-bold bg-green-500/80 text-white border-green-400/50 gap-0.5">
@@ -829,8 +840,9 @@ export default function WorldsPage() {
                       </div>
 
                       <div className="p-4">
-                        <p className="font-bold text-white text-sm">{emoji} {displayName}</p>
-                        {description && <p className="text-white/40 text-xs mt-1 leading-relaxed line-clamp-2">{description}</p>}
+                        <p className="font-bold text-white text-sm mb-1">{displayName}</p>
+                        {description && <p className="text-white/50 text-xs leading-relaxed line-clamp-2">{description}</p>}
+                        <p className="text-white/30 text-[10px] mt-1.5 italic">{categoryDesc[category] || "Exclusive cosmetic item"}</p>
 
                         <div className="mt-3 flex items-center justify-between gap-2">
                           {owned ? (

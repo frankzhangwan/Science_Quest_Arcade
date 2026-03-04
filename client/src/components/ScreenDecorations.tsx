@@ -54,6 +54,16 @@ const DECORATION_CONFIGS: Record<string, DecoConfig> = {
   "deco-clan-champion":   { type: "border-glow", colors: ["#4682b4", "#5b9bd5", "#6baed6"], intensity: 0.7 },
   "deco-team-champion":   { type: "shimmer-edge", colors: ["#a855f7", "#7c3aed", "#9333ea"], intensity: 0.7 },
   "deco-supreme-champion": { type: "plasma-border", colors: ["#facc15", "#f59e0b", "#ef4444", "#eab308"], intensity: 0.95 },
+  "deco-bubbles-deep": { type: "snow", colors: ["#0ea5e9", "#38bdf8", "#0284c7", "#7dd3fc"], count: 22, minSize: 4, maxSize: 12, speed: 0.25, maxOpacity: 0.5 },
+  "deco-lava-flow": { type: "fireflies", colors: ["#ef4444", "#f97316", "#dc2626", "#fbbf24"], count: 20, speed: 0.3, maxOpacity: 0.65 },
+  "deco-snowfall": { type: "snow", colors: ["#e0f2fe", "#bae6fd", "#f0f9ff", "#dbeafe"], count: 30, minSize: 3, maxSize: 10, speed: 0.4, maxOpacity: 0.6 },
+  "deco-vines": { type: "fireflies", colors: ["#22c55e", "#16a34a", "#4ade80", "#86efac"], count: 16, speed: 0.15, maxOpacity: 0.5 },
+  "deco-stardust": { type: "particle-field", colors: ["#a78bfa", "#818cf8", "#c084fc", "#e0e7ff"], count: 45, minSize: 1, maxSize: 3, speed: 0.1, maxOpacity: 0.65 },
+  "deco-crystal-shimmer": { type: "shimmer-edge", colors: ["#ec4899", "#d946ef", "#a855f7", "#f472b6"], intensity: 0.6 },
+  "deco-lightning-storm": { type: "border-glow", colors: ["#eab308", "#facc15", "#a3a3a3", "#fbbf24"], intensity: 0.85 },
+  "deco-digital-rain": { type: "matrix-rain", colors: ["#34d399", "#10b981", "#6ee7b7"], count: 25, speed: 1.2, maxOpacity: 0.35 },
+  "deco-fossil-dust": { type: "fireflies", colors: ["#d97706", "#b45309", "#f59e0b", "#92400e"], count: 18, speed: 0.2, maxOpacity: 0.45 },
+  "deco-particle-field": { type: "particle-field", colors: ["#8b5cf6", "#7c3aed", "#a78bfa", "#6d28d9"], count: 55, minSize: 1, maxSize: 4, speed: 0.2, maxOpacity: 0.7 },
 };
 
 interface FloatingParticle {
