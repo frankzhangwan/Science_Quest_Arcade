@@ -463,7 +463,7 @@ export default function ShopPage() {
   });
 
   const [openingBox, setOpeningBox] = useState<string | null>(null);
-  const [boxResult, setBoxResult] = useState<{ type: string; label: string; amount: number; itemName?: string } | null>(null);
+  const [boxResult, setBoxResult] = useState<{ type: string; label: string; amount: number; itemName?: string; itemCategory?: string } | null>(null);
 
   const openBoxMutation = useMutation({
     mutationFn: async (boxId: string) => {
@@ -736,9 +736,41 @@ export default function ShopPage() {
                   <span className="text-lg font-black">{boxResult.label}</span>
                 </div>
                 {boxResult.type === "random_item" && boxResult.itemName && (
-                  <p className="text-sm text-muted-foreground font-medium mb-2">
-                    Added to your inventory!
-                  </p>
+                  <div className="mb-2">
+                    {boxResult.itemCategory && (
+                      <p className="text-xs text-purple-400 font-bold uppercase tracking-wide mb-1">
+                        {({
+                          theme: "UI Theme",
+                          avatar: "Avatar Skin",
+                          decoration: "Screen Effect",
+                          follower: "Mouse Follower",
+                          frame: "Profile Frame",
+                          coin_style: "Coin Style",
+                          gem_style: "Gem Style",
+                          badge_style: "Badge Style",
+                          title: "Title",
+                          powerup: "Power-Up",
+                        } as Record<string, string>)[boxResult.itemCategory] || boxResult.itemCategory}
+                      </p>
+                    )}
+                    <p className="text-sm text-muted-foreground font-medium">
+                      Added to your inventory! Find it in the Shop under{" "}
+                      <span className="font-bold text-foreground">
+                        {({
+                          theme: "Themes",
+                          avatar: "Avatars",
+                          decoration: "Decorations",
+                          follower: "Mouse Followers",
+                          frame: "Frames",
+                          coin_style: "Coin Styles",
+                          gem_style: "Gem Styles",
+                          badge_style: "Badge Styles",
+                          title: "Titles",
+                          powerup: "Power-Ups",
+                        } as Record<string, string>)[boxResult.itemCategory] || "your items"}
+                      </span>.
+                    </p>
+                  </div>
                 )}
                 <Button
                   variant="outline"

@@ -878,6 +878,19 @@ export async function registerRoutes(
     }
   });
 
+  const WORLD_EXCLUSIVE_ITEM_IDS = new Set([
+    "theme-ocean-depths", "avatar-kraken", "deco-bubbles-deep",
+    "theme-magma-core", "avatar-magma-titan", "deco-lava-flow",
+    "theme-frozen-tundra", "avatar-frost-wyrm", "deco-snowfall",
+    "theme-jungle-canopy", "avatar-jungle-hydra", "deco-vines",
+    "theme-space-station", "avatar-cosmic-entity", "deco-stardust",
+    "theme-crystal-caverns", "avatar-crystal-golem", "deco-crystal-shimmer",
+    "theme-storm-citadel", "avatar-thunder-king", "deco-lightning-storm",
+    "theme-cyber-grid", "avatar-virus-prime", "deco-digital-rain",
+    "theme-dino-valley", "avatar-rex-overlord", "deco-fossil-dust",
+    "theme-quantum-realm", "avatar-quantum-phantom", "deco-particle-field",
+  ]);
+
   const WORLD_COSTS: Record<string, { coins: number; gems: number }> = {
     "ocean-depths": { coins: 200, gems: 0 },
     "volcanic-core": { coins: 500, gems: 0 },
@@ -2202,6 +2215,8 @@ export async function registerRoutes(
         const buyableItems = allShopItems.filter(item =>
           !inventory.includes(item.id) &&
           !(item as any).rewardSource &&
+          !WORLD_EXCLUSIVE_ITEM_IDS.has(item.id) &&
+          item.price > 0 &&
           item.price <= (box.id === "gold" ? 2000 : box.id === "silver" ? 1000 : 500) &&
           (item.requiredLevel || 0) <= userLevel &&
           (item.requiredRebirth || 0) <= userRebirth &&
@@ -2214,6 +2229,7 @@ export async function registerRoutes(
           rewardResult.itemName = randomItem.name;
           rewardResult.label = randomItem.name;
           rewardResult.amount = 1;
+          (rewardResult as any).itemCategory = randomItem.category;
         } else {
           const fallbackCoins = Math.floor(Math.random() * 200) + 100;
           updates.coins = (updates.coins ?? user.coins ?? 0) + fallbackCoins;
