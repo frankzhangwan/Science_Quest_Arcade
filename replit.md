@@ -45,7 +45,7 @@ The design features a vibrant arcade aesthetic with a primary color palette of p
 -   **Advanced Boss Mechanics**:
     -   **Boss Mutation System**: Bosses evolve with increasing difficulty and new abilities.
     -   **Boss Skills System**: Omega-level bosses possess unique skills that alter gameplay.
-    -   **Battle Powerups**: Permanent power-ups (Shield, Time Freeze, Double Damage, Heal, Mirror Shield, Quick Draw) usable in boss fights and PvP duels. Buy once, use forever.
+    -   **Battle Powerups**: Consumable power-ups (Shield, Time Freeze, Double Damage, Heal, Mirror Shield, Quick Draw) usable in boss fights and PvP duels. Consumed on use, buy more from shop with gems.
 -   **Customization**:
     -   **Mouse Followers**: Canvas-based particle effects that follow the cursor.
     -   **Screen Decorations**: Various CSS-based visual effects for the UI.

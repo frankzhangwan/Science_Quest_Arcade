@@ -216,6 +216,12 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, has
     const count = wbpCounts[powerupId] || 0;
     if (count <= 0) return;
 
+    setLocalWbpCounts(prev => {
+      const next = { ...(prev ?? wbpCounts) };
+      next[powerupId] = (next[powerupId] || 0) - 1;
+      if (next[powerupId] <= 0) delete next[powerupId];
+      return next;
+    });
     setPowerupUsedThisQ(true);
     setActivePowerup(powerupId);
 
