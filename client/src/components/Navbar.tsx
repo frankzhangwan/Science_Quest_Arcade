@@ -103,6 +103,11 @@ const COIN_STYLE_COLORS: Record<string, { icon: string; text: string }> = {
   "coin-style-fire": { icon: "text-orange-500 drop-shadow-sm", text: "text-orange-600 dark:text-orange-400" },
   "coin-style-ice": { icon: "text-sky-400 drop-shadow-sm", text: "text-sky-500 dark:text-sky-400" },
   "coin-style-rainbow": { icon: "text-pink-500 drop-shadow-sm", text: "text-pink-600 dark:text-pink-400" },
+  "coin-style-plasma": { icon: "text-violet-400 drop-shadow-sm", text: "text-violet-500 dark:text-violet-400" },
+  "coin-style-void": { icon: "text-slate-400 drop-shadow-sm", text: "text-slate-500 dark:text-slate-300" },
+  "coin-style-champion": { icon: "text-amber-500 drop-shadow-sm", text: "text-amber-600 dark:text-amber-400" },
+  "coin-style-toxic": { icon: "text-lime-500 drop-shadow-sm", text: "text-lime-600 dark:text-lime-400" },
+  "coin-style-nebula": { icon: "text-indigo-400 drop-shadow-sm", text: "text-indigo-500 dark:text-indigo-400" },
 };
 
 const GEM_STYLE_COLORS: Record<string, { icon: string; text: string }> = {
@@ -110,6 +115,11 @@ const GEM_STYLE_COLORS: Record<string, { icon: string; text: string }> = {
   "gem-style-ruby": { icon: "text-red-500 drop-shadow-sm", text: "text-red-600 dark:text-red-400" },
   "gem-style-sapphire": { icon: "text-blue-500 drop-shadow-sm", text: "text-blue-600 dark:text-blue-400" },
   "gem-style-cosmic": { icon: "text-fuchsia-500 drop-shadow-sm", text: "text-fuchsia-600 dark:text-fuchsia-400" },
+  "gem-style-lightning": { icon: "text-yellow-400 drop-shadow-sm", text: "text-yellow-500 dark:text-yellow-400" },
+  "gem-style-void": { icon: "text-slate-400 drop-shadow-sm", text: "text-slate-500 dark:text-slate-300" },
+  "gem-style-champion": { icon: "text-amber-500 drop-shadow-sm", text: "text-amber-600 dark:text-amber-400" },
+  "gem-style-frost": { icon: "text-teal-400 drop-shadow-sm", text: "text-teal-500 dark:text-teal-400" },
+  "gem-style-magma": { icon: "text-red-600 drop-shadow-sm", text: "text-red-700 dark:text-red-500" },
 };
 
 const FRAME_MINI_STYLES: Record<string, string> = {

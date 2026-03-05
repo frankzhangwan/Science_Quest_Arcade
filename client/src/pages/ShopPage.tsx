@@ -105,6 +105,11 @@ const COIN_STYLE_COLORS: Record<string, { icon: string; text: string; anim: stri
   "coin-style-fire": { icon: "text-orange-500 drop-shadow-sm", text: "text-orange-600 dark:text-orange-400", anim: "animate-coin-fire" },
   "coin-style-ice": { icon: "text-sky-400 drop-shadow-sm", text: "text-sky-500 dark:text-sky-400", anim: "animate-coin-ice" },
   "coin-style-rainbow": { icon: "text-pink-500 drop-shadow-sm", text: "text-pink-500 dark:text-pink-400", anim: "animate-coin-rainbow" },
+  "coin-style-plasma": { icon: "text-violet-400 drop-shadow-sm", text: "text-violet-500 dark:text-violet-400", anim: "animate-coin-plasma" },
+  "coin-style-void": { icon: "text-slate-400 drop-shadow-sm", text: "text-slate-500 dark:text-slate-300", anim: "animate-coin-void" },
+  "coin-style-champion": { icon: "text-amber-500 drop-shadow-sm", text: "text-amber-600 dark:text-amber-400", anim: "animate-coin-champion" },
+  "coin-style-toxic": { icon: "text-lime-500 drop-shadow-sm", text: "text-lime-600 dark:text-lime-400", anim: "animate-coin-toxic" },
+  "coin-style-nebula": { icon: "text-indigo-400 drop-shadow-sm", text: "text-indigo-500 dark:text-indigo-400", anim: "animate-coin-nebula" },
 };
 
 const GEM_STYLE_COLORS: Record<string, { icon: string; text: string; anim: string }> = {
@@ -112,6 +117,11 @@ const GEM_STYLE_COLORS: Record<string, { icon: string; text: string; anim: strin
   "gem-style-ruby": { icon: "text-red-500 drop-shadow-sm", text: "text-red-600 dark:text-red-400", anim: "animate-gem-ruby" },
   "gem-style-sapphire": { icon: "text-blue-500 drop-shadow-sm", text: "text-blue-600 dark:text-blue-400", anim: "animate-gem-sapphire" },
   "gem-style-cosmic": { icon: "text-violet-500 drop-shadow-sm", text: "text-violet-600 dark:text-violet-400", anim: "animate-gem-cosmic" },
+  "gem-style-lightning": { icon: "text-yellow-400 drop-shadow-sm", text: "text-yellow-500 dark:text-yellow-400", anim: "animate-gem-lightning" },
+  "gem-style-void": { icon: "text-slate-400 drop-shadow-sm", text: "text-slate-500 dark:text-slate-300", anim: "animate-gem-void" },
+  "gem-style-champion": { icon: "text-amber-500 drop-shadow-sm", text: "text-amber-600 dark:text-amber-400", anim: "animate-gem-champion" },
+  "gem-style-frost": { icon: "text-teal-400 drop-shadow-sm", text: "text-teal-500 dark:text-teal-400", anim: "animate-gem-frost" },
+  "gem-style-magma": { icon: "text-red-600 drop-shadow-sm", text: "text-red-700 dark:text-red-500", anim: "animate-gem-magma" },
 };
 
 const ITEM_CARD_EFFECTS: Record<string, string> = {
