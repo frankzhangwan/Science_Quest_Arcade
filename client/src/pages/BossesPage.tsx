@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   Swords, CloudLightning, Zap, Bug, Shield, Star, ArrowLeft,
   Heart, Trophy, Play, Sparkles, Target, CheckCircle, XCircle, Timer,
-  FlaskConical, Orbit, Lock, Crown, Moon, Cpu, Mountain, Settings, Gem,
+  FlaskConical, Orbit, Lock, Crown, Moon, Cpu, Mountain, Settings, Gem, Coins,
   Waves, Flame, Snowflake, TreePine, Diamond, Skull, Atom
 } from "lucide-react";
 import { BOSS_BATTLES } from "@/lib/gameData";
@@ -438,9 +438,32 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
   const [fightingBoss, setFightingBoss] = useState<BossBattle | null>(null);
   const [fightingForm, setFightingForm] = useState<ReturnType<typeof getBossForm> | null>(null);
   const [isReplay, setIsReplay] = useState(false);
+  const [challengeFee, setChallengeFee] = useState(0);
 
-  const startFight = (boss: BossBattle, replayLevel?: number) => {
+  const BOSS_FEE: Record<number, number> = { 0: 50, 1: 150, 2: 400 };
+
+  const startFight = async (boss: BossBattle, replayLevel?: number) => {
     const defeatCount = bossesDefeated[boss.id] || 0;
+    const mutLevel = replayLevel !== undefined ? replayLevel : Math.min(defeatCount, boss.mutations.length);
+    const fee = BOSS_FEE[mutLevel] || 50;
+    const isReplayFight = replayLevel !== undefined;
+
+    try {
+      if (!isReplayFight) {
+        const r = await apiRequest("POST", "/api/boss/challenge", { bossId: boss.id, mutationLevel: mutLevel });
+        if (!r.ok) {
+          const err = await r.json();
+          toast({ title: "Can't afford challenge!", description: err.message || `You need ${fee} coins.`, variant: "destructive" });
+          return;
+        }
+        queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      }
+    } catch {
+      toast({ title: "Error", description: "Failed to start challenge.", variant: "destructive" });
+      return;
+    }
+
+    setChallengeFee(isReplayFight ? 0 : fee);
     if (replayLevel !== undefined) {
       const form = getBossForm(boss, replayLevel);
       setFightingBoss(boss);
@@ -484,10 +507,14 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
                 queryClient.invalidateQueries({ queryKey: ["/api/user"] });
               })
               .catch(() => {});
+          } else if (!won && !isReplay && challengeFee > 0) {
+            toast({ title: "Defeated!", description: `You lost ${challengeFee} coins! Train harder and try again.`, variant: "destructive" });
+            queryClient.invalidateQueries({ queryKey: ["/api/user"] });
           }
           setFightingBoss(null);
           setFightingForm(null);
           setIsReplay(false);
+          setChallengeFee(0);
         }}
       />
     );
@@ -623,6 +650,11 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
                       </div>
                     </div>
                   )}
+
+                  <div className="flex items-center gap-2 mb-3 text-xs">
+                    <Coins className="w-4 h-4 text-yellow-300" />
+                    <span className="font-bold text-yellow-200">Entry Fee: {BOSS_FEE[form.mutationLevel] || 50} coins</span>
+                  </div>
 
                   {defeatCount > maxMutations ? (
                     <div className="space-y-2">
@@ -798,6 +830,11 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
                         </div>
                       )}
 
+                      <div className="flex items-center gap-2 mb-3 text-xs">
+                        <Coins className="w-4 h-4 text-yellow-300" />
+                        <span className="font-bold text-yellow-200">Entry Fee: {BOSS_FEE[form.mutationLevel] || 50} coins</span>
+                      </div>
+
                       {defeatCount > maxMutations ? (
                         <div className="space-y-2">
                           <p className="text-[10px] font-bold text-white/60 text-center uppercase tracking-wider">All stages conquered! Replay for fun:</p>
@@ -879,6 +916,10 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
           <li className="flex items-start gap-2">
             <Shield className="w-4 h-4 flex-shrink-0 mt-0.5 text-blue-500" />
             <span>Each form awards its own unique badge. Defeat all bosses to earn the Boss Slayer badge!</span>
+          </li>
+          <li className="flex items-start gap-2">
+            <Coins className="w-4 h-4 flex-shrink-0 mt-0.5 text-yellow-500" />
+            <span>Boss challenges cost coins to enter (50/150/400 by mutation level). If you lose, the coins are gone! Win to earn big rewards.</span>
           </li>
         </ul>
       </Card>

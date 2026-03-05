@@ -385,6 +385,8 @@ export default function WorldsPage() {
   const [playingGame, setPlayingGame] = useState<GameMode | null>(null);
   const [fightingBoss, setFightingBoss] = useState<BossBattle | null>(null);
   const [fightingForm, setFightingForm] = useState<ReturnType<typeof getBossForm> | null>(null);
+  const [worldChallengeFee, setWorldChallengeFee] = useState(0);
+  const BOSS_FEE: Record<number, number> = { 0: 50, 1: 150, 2: 400 };
   const [unlockedWorlds, setUnlockedWorlds] = useState<string[]>(() => {
     const saved = localStorage.getItem("unlocked-worlds");
     return saved ? JSON.parse(saved) : [];
@@ -591,9 +593,13 @@ export default function WorldsPage() {
                   queryClient.invalidateQueries({ queryKey: ["/api/user"] });
                 })
                 .catch(() => {});
+            } else if (worldChallengeFee > 0) {
+              toast({ title: "Defeated!", description: `You lost ${worldChallengeFee} coins! Train harder and try again.`, variant: "destructive" });
+              queryClient.invalidateQueries({ queryKey: ["/api/user"] });
             }
             setFightingBoss(null);
             setFightingForm(null);
+            setWorldChallengeFee(0);
           }}
         />
       </div>
@@ -754,11 +760,25 @@ export default function WorldsPage() {
                     )}
                   </div>
                 </div>
-                <div className="flex gap-3">
+                <div className="flex items-center gap-3">
                   <Button
                     className="gap-2 font-bold"
-                    onClick={() => {
+                    onClick={async () => {
                       const form = getBossForm(worldBoss, defeatCount);
+                      const fee = BOSS_FEE[form.mutationLevel] || 50;
+                      try {
+                        const r = await apiRequest("POST", "/api/boss/challenge", { bossId: worldBoss.id, mutationLevel: form.mutationLevel });
+                        if (!r.ok) {
+                          const err = await r.json();
+                          toast({ title: "Can't afford challenge!", description: err.message || `You need ${fee} coins.`, variant: "destructive" });
+                          return;
+                        }
+                        queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+                      } catch {
+                        toast({ title: "Error", description: "Failed to start challenge.", variant: "destructive" });
+                        return;
+                      }
+                      setWorldChallengeFee(fee);
                       setFightingBoss(worldBoss);
                       setFightingForm(form);
                     }}
@@ -767,6 +787,9 @@ export default function WorldsPage() {
                     <Swords className="w-4 h-4" />
                     {defeatCount === 0 ? " Challenge Boss" : mutLevel > 0 && !isMaxed ? ` Fight ${mutLabel}` : " Fight Again"}
                   </Button>
+                  <span className="text-xs text-yellow-300 font-bold flex items-center gap-1">
+                    <Coins className="w-3.5 h-3.5" /> {BOSS_FEE[mutLevel] || 50} coins
+                  </span>
                 </div>
               </Card>
             </div>

@@ -677,6 +677,28 @@ export async function registerRoutes(
     "quantum-phantom": ["phantom-collapser", "entanglement-breaker", "probability-master"],
   };
 
+  const BOSS_CHALLENGE_FEE: Record<number, number> = { 0: 50, 1: 150, 2: 400 };
+
+  app.post("/api/boss/challenge", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { bossId, mutationLevel } = req.body;
+      if (!bossId || mutationLevel === undefined) {
+        return res.status(400).json({ message: "Boss ID and mutation level required" });
+      }
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      const fee = BOSS_CHALLENGE_FEE[mutationLevel] || 50;
+      if (user.coins < fee) {
+        return res.status(400).json({ message: `Not enough coins! You need ${fee} coins to challenge this boss.`, fee });
+      }
+      await storage.updateUser(user.id, { coins: user.coins - fee });
+      res.json({ fee, remainingCoins: user.coins - fee });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to start boss challenge" });
+    }
+  });
+
   app.post("/api/boss/defeat", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
