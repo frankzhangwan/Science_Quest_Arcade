@@ -11,7 +11,7 @@ import {
   FlaskConical, Waves, Award, Medal, Skull, Moon, Frame, Square,
   Gamepad2, Mountain, Droplets, Anchor, Bug, Settings,
   Calendar, Package, Box, PartyPopper, CircleDot, HelpCircle,
-  Heart, Minus, Plus
+  Heart, Minus, Plus, CheckCircle
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -950,7 +950,7 @@ export default function ShopPage() {
             <Swords className="w-6 h-6 text-red-500" /> Battle Powerups
           </h2>
           <p className="text-sm text-muted-foreground mb-4 font-medium">
-            Consumable items for boss fights and PvP battles. Use gems to stock up!
+            Permanent items for boss fights and PvP battles. Buy once, use forever!
           </p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {(battlePowerupData?.powerups || []).map((bp: any, i: number) => {
@@ -971,8 +971,8 @@ export default function ShopPage() {
                       <Badge className={`text-[10px] font-bold border ${RARITY_COLORS[bp.rarity]}`}>
                         {bp.rarity.toUpperCase()}
                       </Badge>
-                      <Badge variant="outline" className="text-xs font-semibold text-red-400 border-red-500/30 gap-1">
-                        <Swords className="w-3 h-3" /> Consumable
+                      <Badge variant="outline" className="text-xs font-semibold text-green-400 border-green-500/30 gap-1">
+                        <Swords className="w-3 h-3" /> Permanent
                       </Badge>
                     </div>
 
@@ -985,52 +985,27 @@ export default function ShopPage() {
 
                     {bp.count > 0 && (
                       <div className="text-center mb-2">
-                        <Badge variant="secondary" className="text-xs font-bold gap-1">
-                          <Package className="w-3 h-3" /> Owned: {bp.count}
+                        <Badge variant="secondary" className="text-xs font-bold gap-1 bg-green-500/20 text-green-400 border-green-500/30">
+                          <CheckCircle className="w-3 h-3" /> Owned
                         </Badge>
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-1 font-bold text-orange-500">
-                        <Gem className="w-4 h-4" /> {bp.price}/ea
-                      </span>
-
-                      <div className="flex items-center gap-1.5">
-                        <div className="flex items-center gap-1 border rounded-md border-border">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="h-7 w-7"
-                            disabled={qty <= 1}
-                            onClick={() => setBuyQuantities(prev => ({ ...prev, [bp.id]: Math.max(1, (prev[bp.id] || 1) - 1) }))}
-                            data-testid={`button-bp-minus-${bp.id}`}
-                          >
-                            <Minus className="w-3 h-3" />
-                          </Button>
-                          <span className="text-xs font-bold w-5 text-center" data-testid={`text-bp-qty-${bp.id}`}>{qty}</span>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="h-7 w-7"
-                            disabled={qty >= 10}
-                            onClick={() => setBuyQuantities(prev => ({ ...prev, [bp.id]: Math.min(10, (prev[bp.id] || 1) + 1) }))}
-                            data-testid={`button-bp-plus-${bp.id}`}
-                          >
-                            <Plus className="w-3 h-3" />
-                          </Button>
-                        </div>
-                        <Button
-                          size="sm"
-                          className="font-bold bg-gradient-to-r from-red-500 to-orange-500 border-0 text-white hover:opacity-90"
-                          disabled={!canAfford || buyBattlePowerupMutation.isPending}
-                          onClick={() => buyBattlePowerupMutation.mutate({ powerupId: bp.id, quantity: qty })}
-                          data-testid={`button-buy-bp-${bp.id}`}
-                        >
-                          {buyBattlePowerupMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <>{totalCost} <Gem className="w-3 h-3 ml-1" /></>}
-                        </Button>
-                      </div>
+                    {bp.count > 0 ? (
+                      <div className="text-center text-xs text-muted-foreground font-medium">Unlimited uses</div>
+                    ) : (
+                    <div className="flex items-center justify-center gap-2">
+                      <Button
+                        size="sm"
+                        className="font-bold bg-gradient-to-r from-red-500 to-orange-500 border-0 text-white hover:opacity-90 gap-1"
+                        disabled={!canAfford || buyBattlePowerupMutation.isPending}
+                        onClick={() => buyBattlePowerupMutation.mutate({ powerupId: bp.id, quantity: 1 })}
+                        data-testid={`button-buy-bp-${bp.id}`}
+                      >
+                        {buyBattlePowerupMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Gem className="w-3 h-3" /> {bp.price} Gems</>}
+                      </Button>
                     </div>
+                    )}
                   </Card>
                 </motion.div>
               );

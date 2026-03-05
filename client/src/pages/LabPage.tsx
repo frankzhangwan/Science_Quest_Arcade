@@ -6,9 +6,10 @@ import { Slider } from "@/components/ui/slider";
 import {
   FlaskConical, ArrowLeft, Lightbulb, Beaker, RotateCcw, Sparkles,
   Timer, Sprout, Palette, Layers, AudioWaveform, Mountain, CheckCircle,
-  Compass, Diamond, Zap, Lock, Atom, Snowflake, Orbit, Rocket, CloudRain
+  Compass, Diamond, Zap, Lock, Atom, Snowflake, Orbit, Rocket, CloudRain,
+  Waves, Flame, TreePine, Cpu, Skull, Globe
 } from "lucide-react";
-import { LAB_EXPERIMENTS } from "@/lib/gameData";
+import { LAB_EXPERIMENTS, WORLDS } from "@/lib/gameData";
 import type { LabExperiment } from "@shared/schema";
 import { motion, AnimatePresence } from "framer-motion";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -17,7 +18,7 @@ import { useAuth } from "@/hooks/use-auth";
 
 const ICON_MAP: Record<string, any> = {
   Timer, Sprout, Palette, Layers, AudioWaveform, Mountain, Compass, Diamond, Zap,
-  Atom, Snowflake, Sparkles, Orbit, Rocket, CloudRain,
+  Atom, Snowflake, Sparkles, Orbit, Rocket, CloudRain, Waves, Flame, TreePine, Cpu, Skull,
 };
 
 interface LabPageProps {
@@ -677,6 +678,264 @@ function ExperimentSimulator({ experiment, onComplete }: { experiment: LabExperi
       );
     }
 
+    if (experiment.id === "deep-pressure-lab") {
+      const depth = values[0];
+      const temp = values[1];
+      const pressure = (depth / 10 + 1).toFixed(0);
+      const crushPct = Math.min(100, depth / 110);
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative w-40 h-48 rounded-b-lg overflow-hidden" style={{ background: `linear-gradient(to bottom, hsl(210,80%,${70 - depth / 200}%), hsl(220,90%,${15}%))` }}>
+            <motion.div
+              className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded border-2 border-white/30 bg-white/10"
+              animate={{ width: `${Math.max(20, 60 - crushPct * 0.4)}px`, height: `${Math.max(15, 40 - crushPct * 0.25)}px` }}
+            />
+            {Array.from({ length: 5 }).map((_, i) => (
+              <motion.div key={i} className="absolute w-1 h-1 rounded-full bg-white/40" animate={{ y: [0, -20, 0], opacity: [0.3, 0.7, 0.3] }} transition={{ duration: 2 + i * 0.5, repeat: Infinity }} style={{ left: `${20 + i * 20}%`, top: `${50 + i * 8}%` }} />
+            ))}
+          </div>
+          <p className="text-sm font-bold">{pressure} atm pressure | {temp}°C</p>
+        </div>
+      );
+    }
+
+    if (experiment.id === "lava-viscosity-lab") {
+      const silica = values[0];
+      const temp = values[1];
+      const flowSpeed = Math.max(1, (temp - 700) / 6 * (100 - silica) / 100);
+      const isExplosive = silica > 65;
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative w-44 h-40 rounded-lg overflow-hidden bg-gradient-to-t from-red-950 to-gray-800">
+            <motion.div
+              className="absolute bottom-0 w-full rounded-t"
+              style={{ background: `linear-gradient(to top, hsl(${Math.max(0, 30 - silica / 3)},90%,${40 + temp / 30}%), hsl(0,80%,30%))`, height: `${40 + temp / 20}%` }}
+              animate={{ height: [`${35 + temp / 20}%`, `${45 + temp / 20}%`] }}
+              transition={{ duration: Math.max(0.5, 5 - flowSpeed / 20), repeat: Infinity, repeatType: "reverse" }}
+            />
+            {isExplosive && (
+              <motion.div className="absolute top-2 left-1/2 -translate-x-1/2 text-2xl" animate={{ scale: [1, 1.3, 1], opacity: [0.5, 1, 0.5] }} transition={{ duration: 0.5, repeat: Infinity }}>
+                *
+              </motion.div>
+            )}
+          </div>
+          <p className="text-sm font-bold">{isExplosive ? "Explosive eruption!" : "Gentle flow"} | Flow: {flowSpeed.toFixed(0)}</p>
+        </div>
+      );
+    }
+
+    if (experiment.id === "ice-core-lab") {
+      const drillDepth = values[0];
+      const co2 = values[1];
+      const age = values[2];
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative w-16 h-48 rounded bg-gradient-to-b from-blue-100 to-blue-300 border-2 border-blue-400/50 overflow-hidden">
+            {Array.from({ length: Math.min(8, Math.floor(drillDepth / 400)) }).map((_, i) => (
+              <div key={i} className="w-full border-b border-blue-500/30" style={{ height: `${100 / Math.max(1, Math.floor(drillDepth / 400))}%`, opacity: 0.3 + i * 0.08 }}>
+                <motion.div className="w-1 h-1 rounded-full bg-white/60 mx-auto mt-1" animate={{ scale: [0.8, 1.2, 0.8] }} transition={{ duration: 2, delay: i * 0.2, repeat: Infinity }} />
+              </div>
+            ))}
+            <motion.div className="absolute left-1/2 -translate-x-1/2 w-1 bg-gray-600" animate={{ height: `${drillDepth / 30}%` }} style={{ top: 0 }} />
+          </div>
+          <p className="text-sm font-bold">{co2} ppm CO2 | {age.toLocaleString()} years old</p>
+        </div>
+      );
+    }
+
+    if (experiment.id === "canopy-ecosystem-lab") {
+      const height = values[0];
+      const light = values[1];
+      const humidity = values[2];
+      const layer = height > 45 ? "Emergent" : height > 25 ? "Canopy" : height > 10 ? "Understory" : "Forest Floor";
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative w-48 h-48 rounded-lg overflow-hidden" style={{ background: `linear-gradient(to bottom, hsl(200,70%,${50 + light / 3}%), hsl(120,${30 + humidity / 3}%,${15 + light / 5}%))` }}>
+            {[60, 45, 25, 10].map((h, i) => (
+              <div key={i} className="absolute w-full border-t border-dashed border-green-400/30" style={{ bottom: `${h * 100 / 60}%` }}>
+                <span className="text-[8px] text-green-300/60 ml-1">{["Floor", "Under", "Canopy", "Emergent"][i]}</span>
+              </div>
+            ))}
+            <motion.div className="absolute w-3 h-3 rounded-full bg-yellow-300/60" animate={{ x: [0, 10, 0] }} transition={{ duration: 3, repeat: Infinity }} style={{ bottom: `${height * 100 / 60}%`, left: "40%" }} />
+          </div>
+          <p className="text-sm font-bold">{layer} Layer | {light}% light</p>
+        </div>
+      );
+    }
+
+    if (experiment.id === "zero-gravity-lab") {
+      const gravity = values[0];
+      const mass = values[1];
+      const force = values[2];
+      const accel = gravity === 0 ? (force / mass) : (force / mass + 9.81 * gravity / 100);
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative w-44 h-44 rounded-lg bg-gray-900 border border-gray-700 overflow-hidden">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="absolute w-0.5 h-0.5 rounded-full bg-white/30" style={{ left: `${Math.random() * 100}%`, top: `${Math.random() * 100}%` }} />
+            ))}
+            <motion.div
+              className="absolute w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-cyan-500"
+              animate={gravity < 10 ? { y: [60, 50, 70, 55, 65], x: [60, 70, 55, 65, 60] } : { y: [20, 120] }}
+              transition={gravity < 10 ? { duration: 4, repeat: Infinity, ease: "easeInOut" } : { duration: Math.max(0.5, 3 - accel / 5), repeat: Infinity }}
+              style={{ left: "35%" }}
+            />
+          </div>
+          <p className="text-sm font-bold">{gravity < 10 ? "Floating!" : `Falling at ${accel.toFixed(1)} m/s²`}</p>
+        </div>
+      );
+    }
+
+    if (experiment.id === "crystal-growth-lab") {
+      const temp = values[0];
+      const saturation = values[1];
+      const coolingRate = values[2];
+      const crystalSize = Math.max(5, (saturation - 100) * (100 - coolingRate) / 100 * 0.5);
+      const crystalCount = Math.max(1, Math.floor(coolingRate / 5));
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative w-44 h-40 rounded-lg bg-gradient-to-b from-purple-950 to-violet-900 overflow-hidden flex items-center justify-center">
+            {Array.from({ length: Math.min(12, crystalCount) }).map((_, i) => (
+              <motion.div
+                key={i}
+                className="absolute"
+                style={{
+                  width: `${Math.max(4, crystalSize / crystalCount * 3)}px`,
+                  height: `${Math.max(8, crystalSize / crystalCount * 6)}px`,
+                  left: `${15 + (i % 4) * 20}%`,
+                  top: `${20 + Math.floor(i / 4) * 30}%`,
+                  background: `linear-gradient(135deg, hsl(${270 + i * 15},80%,70%), hsl(${280 + i * 15},60%,40%))`,
+                  clipPath: "polygon(50% 0%, 100% 40%, 80% 100%, 20% 100%, 0% 40%)",
+                }}
+                animate={{ scale: [0.9, 1.1, 0.9], rotate: [0, 5, -5, 0] }}
+                transition={{ duration: 3, delay: i * 0.3, repeat: Infinity }}
+              />
+            ))}
+          </div>
+          <p className="text-sm font-bold">{crystalCount > 5 ? "Many tiny crystals" : "Few large crystals"} | {temp}°C</p>
+        </div>
+      );
+    }
+
+    if (experiment.id === "lightning-generator-lab") {
+      const voltage = values[0];
+      const humidity = values[1];
+      const distance = values[2];
+      const willStrike = voltage / distance > 60;
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative w-48 h-44 rounded-lg bg-gradient-to-b from-gray-700 to-gray-900 overflow-hidden">
+            <div className="absolute top-0 w-full h-8 bg-gradient-to-b from-gray-600/80 to-transparent rounded-b" />
+            <div className="absolute bottom-0 w-full h-4 bg-gradient-to-t from-green-900/50 to-transparent" />
+            {willStrike && (
+              <motion.svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100">
+                <motion.path
+                  d="M50 10 L45 40 L55 38 L42 90"
+                  stroke="hsl(50,100%,70%)"
+                  strokeWidth="2"
+                  fill="none"
+                  animate={{ opacity: [0, 1, 0.3, 1, 0], strokeWidth: [1, 3, 1, 3, 1] }}
+                  transition={{ duration: 0.3, repeat: Infinity, repeatDelay: 1.5 }}
+                />
+              </motion.svg>
+            )}
+          </div>
+          <p className="text-sm font-bold">{willStrike ? "STRIKE!" : "Charging..."} | {(voltage / 1000).toFixed(0)} kV</p>
+        </div>
+      );
+    }
+
+    if (experiment.id === "logic-gate-lab") {
+      const a = values[0] >= 0.5 ? 1 : 0;
+      const b = values[1] >= 0.5 ? 1 : 0;
+      const gateIdx = Math.min(3, Math.floor(values[2]));
+      const gates = ["AND", "OR", "NOT", "XOR"];
+      const gateName = gates[gateIdx];
+      const output = gateName === "AND" ? a & b : gateName === "OR" ? a | b : gateName === "NOT" ? (a ? 0 : 1) : a ^ b;
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative w-52 h-36 rounded-lg bg-gray-900 border border-cyan-500/30 flex items-center justify-center gap-4 p-4">
+            <div className="flex flex-col gap-3 text-xs font-mono">
+              <div className={`px-2 py-1 rounded ${a ? "bg-green-500/30 text-green-400" : "bg-gray-700 text-gray-400"}`}>A={a}</div>
+              {gateName !== "NOT" && <div className={`px-2 py-1 rounded ${b ? "bg-green-500/30 text-green-400" : "bg-gray-700 text-gray-400"}`}>B={b}</div>}
+            </div>
+            <div className="px-3 py-2 rounded border-2 border-cyan-500/50 text-cyan-400 font-bold text-sm">{gateName}</div>
+            <motion.div
+              className={`px-3 py-2 rounded font-bold text-sm ${output ? "bg-green-500/30 text-green-400 border-2 border-green-500/50" : "bg-red-500/20 text-red-400 border-2 border-red-500/30"}`}
+              animate={{ scale: [1, 1.05, 1] }}
+              transition={{ duration: 1, repeat: Infinity }}
+            >
+              {output}
+            </motion.div>
+          </div>
+          <p className="text-sm font-bold">{gateName} gate: {a}{gateName !== "NOT" ? ` ${gateName} ${b}` : ""} = {output}</p>
+        </div>
+      );
+    }
+
+    if (experiment.id === "fossil-dating-lab") {
+      const age = values[0];
+      const c14 = values[1];
+      const halfLives = age / 5730;
+      const expectedC14 = (100 * Math.pow(0.5, halfLives)).toFixed(1);
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative w-44 h-40 rounded-lg bg-gradient-to-b from-amber-900/60 to-amber-950 overflow-hidden flex items-center justify-center">
+            <motion.svg className="w-24 h-24" viewBox="0 0 50 50">
+              <motion.path
+                d="M25 5 C20 15, 10 20, 15 30 C18 35, 22 40, 25 45 C28 40, 32 35, 35 30 C40 20, 30 15, 25 5Z"
+                fill={`hsl(35, ${60 + c14 / 2}%, ${30 + c14 / 5}%)`}
+                stroke="hsl(35,60%,40%)"
+                strokeWidth="1"
+                animate={{ opacity: [0.7, 1, 0.7] }}
+                transition={{ duration: 3, repeat: Infinity }}
+              />
+            </motion.svg>
+          </div>
+          <p className="text-sm font-bold">{halfLives.toFixed(1)} half-lives | Expected C-14: {expectedC14}%</p>
+        </div>
+      );
+    }
+
+    if (experiment.id === "wave-particle-lab") {
+      const slitWidth = values[0];
+      const energy = values[1];
+      const rate = values[2];
+      const waveLength = Math.max(1, 100 / energy);
+      const fringes = Math.max(2, Math.floor(slitWidth / waveLength));
+      return (
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative w-52 h-40 rounded-lg bg-gray-950 overflow-hidden">
+            <div className="absolute left-[30%] top-0 h-full w-0.5 bg-gray-500">
+              <div className="absolute bg-gray-950" style={{ top: `${50 - slitWidth / 2}%`, height: `${slitWidth}%`, width: "100%" }} />
+            </div>
+            {Array.from({ length: Math.min(15, fringes * 2 + 1) }).map((_, i) => {
+              const pos = 50 + (i - fringes) * (80 / (fringes * 2 + 1));
+              const intensity = Math.pow(Math.cos((i - fringes) * Math.PI / (fringes + 1)), 2);
+              return (
+                <motion.div
+                  key={i}
+                  className="absolute right-[10%] w-2 rounded-full"
+                  style={{
+                    top: `${pos}%`,
+                    height: "3px",
+                    backgroundColor: `rgba(147, 51, 234, ${intensity})`,
+                    boxShadow: intensity > 0.5 ? `0 0 ${intensity * 6}px rgba(147, 51, 234, ${intensity})` : "none",
+                  }}
+                  animate={{ opacity: [0.3, intensity, 0.3] }}
+                  transition={{ duration: 0.5, delay: Math.random() * 0.5, repeat: Infinity }}
+                />
+              );
+            })}
+            {Array.from({ length: Math.min(8, Math.floor(rate / 100)) }).map((_, i) => (
+              <motion.div key={`p${i}`} className="absolute w-1 h-1 rounded-full bg-purple-400" animate={{ x: ["0%", "100%"] }} transition={{ duration: 0.8, delay: i * 0.15, repeat: Infinity }} style={{ left: "5%", top: `${40 + Math.random() * 20}%` }} />
+            ))}
+          </div>
+          <p className="text-sm font-bold">Interference pattern: {fringes} fringes</p>
+        </div>
+      );
+    }
+
     return null;
   };
 
@@ -779,6 +1038,7 @@ function ExperimentSimulator({ experiment, onComplete }: { experiment: LabExperi
 
 export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
   const [selectedExperiment, setSelectedExperiment] = useState<LabExperiment | null>(null);
+  const [worldFilter, setWorldFilter] = useState<string | null>(null);
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -853,10 +1113,45 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
             </Badge>
           )}
         </div>
+
+        <div className="mt-4 flex items-center gap-2 flex-wrap">
+          <Button
+            size="sm"
+            variant={worldFilter === null ? "default" : "outline"}
+            className="text-xs font-bold gap-1"
+            onClick={() => setWorldFilter(null)}
+            data-testid="button-filter-all"
+          >
+            <FlaskConical className="w-3.5 h-3.5" /> All Labs
+          </Button>
+          {WORLDS.map(w => {
+            const worldExps = LAB_EXPERIMENTS.filter(e => e.worldId === w.id);
+            if (worldExps.length === 0) return null;
+            const completedCount = worldExps.filter(e => completedExperiments.includes(e.id)).length;
+            return (
+              <Button
+                key={w.id}
+                size="sm"
+                variant={worldFilter === w.id ? "default" : "outline"}
+                className="text-xs font-bold gap-1"
+                onClick={() => setWorldFilter(worldFilter === w.id ? null : w.id)}
+                data-testid={`button-filter-world-${w.id}`}
+              >
+                <Globe className="w-3.5 h-3.5" /> {w.name}
+                <Badge variant="secondary" className="text-[10px] px-1 py-0 ml-0.5">{completedCount}/{worldExps.length}</Badge>
+              </Button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {[...LAB_EXPERIMENTS].sort((a, b) => {
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
+        {[...LAB_EXPERIMENTS].filter(exp => {
+          if (worldFilter) return exp.worldId === worldFilter;
+          return true;
+        }).sort((a, b) => {
+          if (a.worldId && !b.worldId) return 1;
+          if (!a.worldId && b.worldId) return -1;
           if (a.isSecret !== b.isSecret) return a.isSecret ? 1 : -1;
           return 0;
         }).map((exp, i) => {
@@ -917,6 +1212,11 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
                       {exp.isSecret && (
                         <Badge variant="secondary" className="text-[10px] font-semibold">
                           <Sparkles className="w-3 h-3 mr-0.5" /> Secret
+                        </Badge>
+                      )}
+                      {exp.worldId && (
+                        <Badge className="text-[10px] font-semibold bg-purple-500/20 text-purple-400 border-purple-500/30">
+                          <Globe className="w-3 h-3 mr-0.5" /> {WORLDS.find(w => w.id === exp.worldId)?.name || exp.worldId}
                         </Badge>
                       )}
                     </div>

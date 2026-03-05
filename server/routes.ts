@@ -2679,23 +2679,25 @@ export async function registerRoutes(
   app.post("/api/shop/buy-battle-powerup", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
-      const { powerupId, quantity } = req.body;
+      const { powerupId } = req.body;
       if (!powerupId || typeof powerupId !== "string") return res.status(400).json({ message: "Powerup ID required" });
       const info = BATTLE_POWERUP_CATALOG[powerupId];
       if (!info) return res.status(400).json({ message: "Unknown battle powerup" });
-      const qty = Math.max(1, Math.min(10, Number(quantity) || 1));
-      const totalCost = info.price * qty;
 
       const user = await storage.getUser(req.user!.id);
       if (!user) return res.status(404).json({ message: "User not found" });
-      const userGems = user.gems || 0;
-      if (userGems < totalCost) return res.status(400).json({ message: "Not enough gems!" });
 
       const powerups = (user.battlePowerups as Record<string, number>) || {};
-      powerups[powerupId] = (powerups[powerupId] || 0) + qty;
+      if (powerups[powerupId] && powerups[powerupId] > 0) {
+        return res.status(400).json({ message: "You already own this powerup!" });
+      }
 
-      await storage.updateUser(user.id, { gems: userGems - totalCost, battlePowerups: powerups } as any);
-      res.json({ success: true, powerups, gemsRemaining: userGems - totalCost });
+      const userGems = user.gems || 0;
+      if (userGems < info.price) return res.status(400).json({ message: "Not enough gems!" });
+
+      powerups[powerupId] = 1;
+      await storage.updateUser(user.id, { gems: userGems - info.price, battlePowerups: powerups } as any);
+      res.json({ success: true, powerups, gemsRemaining: userGems - info.price });
     } catch (error) {
       res.status(500).json({ message: "Failed to buy battle powerup" });
     }
@@ -2717,10 +2719,6 @@ export async function registerRoutes(
         return res.status(400).json({ message: "You don't have this powerup!" });
       }
 
-      powerups[powerupId] -= 1;
-      if (powerups[powerupId] <= 0) delete powerups[powerupId];
-
-      await storage.updateUser(user.id, { battlePowerups: powerups } as any);
       res.json({ success: true, powerups });
     } catch (error) {
       res.status(500).json({ message: "Failed to use battle powerup" });

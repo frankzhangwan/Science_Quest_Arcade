@@ -226,6 +226,7 @@ export interface LabExperiment {
   requiredBosses?: number;
   requiredGames?: number;
   unlockRequirement?: string;
+  worldId?: string;
 }
 
 export type BadgeRarity = "common" | "uncommon" | "rare" | "epic" | "legendary";

@@ -109,7 +109,6 @@ export default function LobbyPage() {
     if (count <= 0) return;
     try {
       await apiRequest("POST", "/api/battle-powerup/use", { powerupId });
-      setPvpBpCounts(prev => ({ ...(prev ?? bpData?.owned ?? {}), [powerupId]: count - 1 }));
       setPvpPowerupUsedThisQ(true);
       setPvpActivePowerup(powerupId);
       if (powerupId === "bp-shield-potion") setPvpShieldActive(true);

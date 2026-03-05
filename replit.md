@@ -45,12 +45,13 @@ The design features a vibrant arcade aesthetic with a primary color palette of p
 -   **Advanced Boss Mechanics**:
     -   **Boss Mutation System**: Bosses evolve with increasing difficulty and new abilities.
     -   **Boss Skills System**: Omega-level bosses possess unique skills that alter gameplay.
-    -   **Battle Powerups**: Consumable power-ups for boss fights.
+    -   **Battle Powerups**: Permanent power-ups (Shield, Time Freeze, Double Damage, Heal, Mirror Shield, Quick Draw) usable in boss fights and PvP duels. Buy once, use forever.
 -   **Customization**:
     -   **Mouse Followers**: Canvas-based particle effects that follow the cursor.
     -   **Screen Decorations**: Various CSS-based visual effects for the UI.
     -   **Item Card Animations**: Subtle animations on shop item cards.
     -   **Theme System**: Extensive theming capabilities, including world-specific and leaderboard-exclusive themes that override UI variables.
+-   **World-Specific Labs**: 10 exclusive lab experiments tied to themed worlds (Ocean Depths, Volcanic Core, Frozen Tundra, Jungle Canopy, Space Station, Crystal Caverns, Storm Citadel, Cyber Grid, Dino Valley, Quantum Realm) with custom animated visualizations and world filter UI.
 -   **Administrative Tools**: Features for user management, content approval, and reward granting.
 
 ## External Dependencies

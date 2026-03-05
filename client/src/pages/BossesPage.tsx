@@ -193,12 +193,6 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
     const count = bpCounts[powerupId] || 0;
     if (count <= 0) return;
 
-    setLocalBpCounts(prev => {
-      const next = { ...(prev ?? bpCounts) };
-      next[powerupId] = (next[powerupId] || 0) - 1;
-      if (next[powerupId] <= 0) delete next[powerupId];
-      return next;
-    });
     setPowerupUsedThisQ(true);
     setActivePowerup(powerupId);
 
