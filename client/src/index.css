@@ -1113,3 +1113,113 @@ body {
   0%, 100% { box-shadow: 0 0 12px 4px rgba(124, 58, 237, 0.4), 0 0 24px 8px rgba(91, 33, 182, 0.2), inset 0 0 8px 2px rgba(124, 58, 237, 0.1); }
   50% { box-shadow: 0 0 20px 8px rgba(124, 58, 237, 0.6), 0 0 36px 14px rgba(91, 33, 182, 0.35), inset 0 0 12px 4px rgba(124, 58, 237, 0.2); }
 }
+
+.animate-coin-sparkle { animation: coin-sparkle 2s ease-in-out infinite; }
+@keyframes coin-sparkle {
+  0%, 100% { filter: drop-shadow(0 0 2px currentColor); transform: scale(1); }
+  50% { filter: drop-shadow(0 0 6px currentColor) brightness(1.3); transform: scale(1.15); }
+}
+
+.animate-coin-flame { animation: coin-flame 1.5s ease-in-out infinite; }
+@keyframes coin-flame {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(249,115,22,0.5)); }
+  25% { filter: drop-shadow(0 0 6px rgba(239,68,68,0.7)); transform: scale(1.1); }
+  50% { filter: drop-shadow(0 0 8px rgba(249,115,22,0.8)); transform: scale(1.05); }
+  75% { filter: drop-shadow(0 0 5px rgba(239,68,68,0.6)); transform: scale(1.12); }
+}
+
+.animate-coin-frost { animation: coin-frost 3s ease-in-out infinite; }
+@keyframes coin-frost {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(56,189,248,0.4)); }
+  50% { filter: drop-shadow(0 0 8px rgba(34,211,238,0.7)) brightness(1.2); transform: scale(1.08); }
+}
+
+.animate-coin-rainbow { animation: coin-rainbow 3s linear infinite; }
+@keyframes coin-rainbow {
+  0% { filter: drop-shadow(0 0 4px rgba(239,68,68,0.6)); }
+  25% { filter: drop-shadow(0 0 4px rgba(250,204,21,0.6)); }
+  50% { filter: drop-shadow(0 0 4px rgba(34,197,94,0.6)); }
+  75% { filter: drop-shadow(0 0 4px rgba(59,130,246,0.6)); }
+  100% { filter: drop-shadow(0 0 4px rgba(239,68,68,0.6)); }
+}
+
+.animate-coin-pulse { animation: coin-pulse 2s ease-in-out infinite; }
+@keyframes coin-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.2); opacity: 1; filter: drop-shadow(0 0 6px currentColor); }
+}
+
+.animate-coin-void { animation: coin-void 2.5s ease-in-out infinite; }
+@keyframes coin-void {
+  0%, 100% { filter: drop-shadow(0 0 2px rgba(113,113,122,0.3)); opacity: 0.8; }
+  50% { filter: drop-shadow(0 0 6px rgba(113,113,122,0.6)); opacity: 1; transform: scale(1.1) rotate(10deg); }
+}
+
+.animate-coin-toxic { animation: coin-toxic 2s ease-in-out infinite; }
+@keyframes coin-toxic {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(132,204,22,0.4)); }
+  33% { filter: drop-shadow(0 0 6px rgba(132,204,22,0.7)); transform: scale(1.1); }
+  66% { filter: drop-shadow(0 0 4px rgba(163,230,53,0.5)); transform: scale(0.95); }
+}
+
+.animate-gem-glow { animation: gem-glow 2.5s ease-in-out infinite; }
+@keyframes gem-glow {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(16,185,129,0.4)); }
+  50% { filter: drop-shadow(0 0 10px rgba(16,185,129,0.8)) brightness(1.3); transform: scale(1.15); }
+}
+
+.animate-gem-pulse { animation: gem-pulse 1.8s ease-in-out infinite; }
+@keyframes gem-pulse {
+  0%, 100% { filter: drop-shadow(0 0 2px rgba(244,63,94,0.3)); transform: scale(1); }
+  50% { filter: drop-shadow(0 0 8px rgba(244,63,94,0.7)); transform: scale(1.2); }
+}
+
+.animate-gem-shimmer { animation: gem-shimmer 2s ease-in-out infinite; }
+@keyframes gem-shimmer {
+  0%, 100% { filter: drop-shadow(0 0 2px rgba(59,130,246,0.3)); transform: rotate(0deg); }
+  25% { filter: drop-shadow(0 0 6px rgba(59,130,246,0.7)); }
+  50% { filter: drop-shadow(0 0 3px rgba(96,165,250,0.5)); transform: rotate(5deg) scale(1.1); }
+  75% { filter: drop-shadow(0 0 7px rgba(59,130,246,0.6)); }
+}
+
+.animate-gem-cosmic { animation: gem-cosmic 3s linear infinite; }
+@keyframes gem-cosmic {
+  0% { filter: drop-shadow(0 0 4px rgba(217,70,239,0.5)); }
+  33% { filter: drop-shadow(0 0 8px rgba(168,85,247,0.7)); transform: scale(1.15) rotate(-5deg); }
+  66% { filter: drop-shadow(0 0 6px rgba(236,72,153,0.6)); transform: scale(1.05) rotate(5deg); }
+  100% { filter: drop-shadow(0 0 4px rgba(217,70,239,0.5)); }
+}
+
+.animate-gem-flash { animation: gem-flash 1.5s ease-in-out infinite; }
+@keyframes gem-flash {
+  0%, 85%, 100% { filter: drop-shadow(0 0 2px rgba(250,204,21,0.3)); transform: scale(1); }
+  40% { filter: drop-shadow(0 0 12px rgba(250,204,21,0.9)) brightness(1.5); transform: scale(1.25); }
+  45% { filter: drop-shadow(0 0 3px rgba(250,204,21,0.2)); transform: scale(0.95); }
+  50% { filter: drop-shadow(0 0 10px rgba(250,204,21,0.7)) brightness(1.3); transform: scale(1.15); }
+}
+
+.animate-gem-void { animation: gem-void 2s ease-in-out infinite; }
+@keyframes gem-void {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(124,58,237,0.4)); opacity: 0.85; }
+  50% { filter: drop-shadow(0 0 10px rgba(91,33,182,0.8)); opacity: 1; transform: scale(1.15) rotate(-3deg); }
+}
+
+.animate-gem-sparkle { animation: gem-sparkle 2s ease-in-out infinite; }
+@keyframes gem-sparkle {
+  0%, 100% { filter: drop-shadow(0 0 2px currentColor); transform: scale(1); }
+  50% { filter: drop-shadow(0 0 8px currentColor) brightness(1.4); transform: scale(1.2); }
+}
+
+.animate-gem-frost { animation: gem-frost 3s ease-in-out infinite; }
+@keyframes gem-frost {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(45,212,191,0.4)); }
+  50% { filter: drop-shadow(0 0 8px rgba(45,212,191,0.8)) brightness(1.2); transform: scale(1.1); }
+}
+
+.animate-gem-magma { animation: gem-magma 2s ease-in-out infinite; }
+@keyframes gem-magma {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(185,28,28,0.4)); }
+  30% { filter: drop-shadow(0 0 8px rgba(239,68,68,0.7)); transform: scale(1.1); }
+  60% { filter: drop-shadow(0 0 5px rgba(185,28,28,0.5)); transform: scale(1.05); }
+  80% { filter: drop-shadow(0 0 10px rgba(249,115,22,0.8)); transform: scale(1.15); }
+}
