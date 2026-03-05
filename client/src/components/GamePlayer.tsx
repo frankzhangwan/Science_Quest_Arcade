@@ -420,7 +420,7 @@ function RunnerGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: Mi
       for (const o of g.obstacles) {
         if (60 + 20 > o.x && 60 < o.x + o.w && g.playerY + 20 > o.y && g.playerY < o.y + o.h) {
           g.alive = false;
-          onEnd(score + g.localScore);
+          onEnd(g.localScore);
           return;
         }
       }
