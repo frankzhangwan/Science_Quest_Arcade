@@ -254,9 +254,22 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
           if (!currentQuestion) return;
           const correctAnswer = currentQuestion.options[currentQuestion.correct];
           const shuffled = [...currentQuestion.options].sort(() => Math.random() - 0.5);
+          const newCorrectIdx = shuffled.indexOf(correctAnswer);
           setDisplayOptions(shuffled);
-          setDisplayCorrect(shuffled.indexOf(correctAnswer));
+          setDisplayCorrect(newCorrectIdx);
           setMindWarpShuffled(true);
+          setEliminatedOptions(prev => {
+            if (prev.length === 0) return prev;
+            const oldElimTexts = prev.map(i => currentQuestion.options[i]);
+            const newElim = oldElimTexts
+              .map(t => shuffled.indexOf(t))
+              .filter(i => i !== -1 && i !== newCorrectIdx);
+            if (newElim.length === 0) {
+              const wrongIndices = shuffled.map((_, i) => i).filter(i => i !== newCorrectIdx);
+              return wrongIndices.length > 0 ? [wrongIndices[Math.floor(Math.random() * wrongIndices.length)]] : [];
+            }
+            return newElim;
+          });
         }, 3000);
       }
     }
@@ -705,11 +718,10 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
   const { user } = useAuth();
   const rebirthLevel = user?.rebirthLevel || 0;
   const gemUpgradesEnabled = localStorage.getItem("cosmetic-gem-upgrades") !== "false";
-  const upgradeExpirations = (user as any)?.upgradeExpirations as Record<string, number> | undefined;
+  const upgradeUses = (user as any)?.upgradeExpirations as Record<string, number> | undefined;
   const isUpActive = (id: string) => {
     if (!user?.inventory?.includes(id)) return false;
-    const exp = upgradeExpirations?.[id];
-    return exp ? Date.now() < exp : false;
+    return (upgradeUses?.[id] || 0) > 0;
   };
   const hasBossInsight = gemUpgradesEnabled && isUpActive("upgrade-boss-insight");
   const hasBossRush = gemUpgradesEnabled && isUpActive("upgrade-boss-rush");
@@ -720,12 +732,9 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
   const [isReplay, setIsReplay] = useState(false);
   const [challengeFee, setChallengeFee] = useState(0);
 
-  const BOSS_FEE: Record<number, number> = { 0: 50, 1: 150, 2: 400 };
-
   const startFight = async (boss: BossBattle, replayLevel?: number) => {
     const defeatCount = bossesDefeated[boss.id] || 0;
     const mutLevel = replayLevel !== undefined ? replayLevel : Math.min(defeatCount, boss.mutations.length);
-    const fee = BOSS_FEE[mutLevel] || 50;
     const isReplayFight = replayLevel !== undefined;
 
     try {
@@ -733,17 +742,16 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
         const r = await apiRequest("POST", "/api/boss/challenge", { bossId: boss.id, mutationLevel: mutLevel });
         if (!r.ok) {
           const err = await r.json();
-          toast({ title: "Can't afford challenge!", description: err.message || `You need ${fee} coins.`, variant: "destructive" });
+          toast({ title: "Error", description: err.message || "Failed to start challenge.", variant: "destructive" });
           return;
         }
-        queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       }
     } catch {
       toast({ title: "Error", description: "Failed to start challenge.", variant: "destructive" });
       return;
     }
 
-    setChallengeFee(isReplayFight ? 0 : fee);
+    setChallengeFee(0);
     if (replayLevel !== undefined) {
       const form = getBossForm(boss, replayLevel);
       setFightingBoss(boss);
@@ -787,9 +795,8 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
                 queryClient.invalidateQueries({ queryKey: ["/api/user"] });
               })
               .catch(() => {});
-          } else if (!won && !isReplay && challengeFee > 0) {
-            toast({ title: "Defeated!", description: `You lost ${challengeFee} coins! Train harder and try again.`, variant: "destructive" });
-            queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+          } else if (!won) {
+            toast({ title: "Defeated!", description: "Train harder and try again!", variant: "destructive" });
           }
           setFightingBoss(null);
           setFightingForm(null);
@@ -930,11 +937,6 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
                       </div>
                     </div>
                   )}
-
-                  <div className="flex items-center gap-2 mb-3 text-xs">
-                    <Coins className="w-4 h-4 text-yellow-300" />
-                    <span className="font-bold text-yellow-200">Entry Fee: {BOSS_FEE[form.mutationLevel] || 50} coins</span>
-                  </div>
 
                   {defeatCount > maxMutations ? (
                     <div className="space-y-2">
@@ -1109,11 +1111,6 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
                           </div>
                         </div>
                       )}
-
-                      <div className="flex items-center gap-2 mb-3 text-xs">
-                        <Coins className="w-4 h-4 text-yellow-300" />
-                        <span className="font-bold text-yellow-200">Entry Fee: {BOSS_FEE[form.mutationLevel] || 50} coins</span>
-                      </div>
 
                       {defeatCount > maxMutations ? (
                         <div className="space-y-2">

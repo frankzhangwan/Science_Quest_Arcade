@@ -181,11 +181,10 @@ export default function ProfilePage({
 }: ProfilePageProps) {
   const { user } = useAuth();
   const { toast } = useToast();
-  const upgradeExpirations = (user as any)?.upgradeExpirations as Record<string, number> | undefined;
+  const upgradeUses = (user as any)?.upgradeExpirations as Record<string, number> | undefined;
   const isUpActive = (id: string) => {
     if (!inventory.includes(id)) return false;
-    const exp = upgradeExpirations?.[id];
-    return exp ? Date.now() < exp : false;
+    return (upgradeUses?.[id] || 0) > 0;
   };
   const equippedBadgeStyle = (user as any)?.equippedCosmetics?.badge_style || "";
   const equippedFrame = (user as any)?.equippedCosmetics?.frame || "";

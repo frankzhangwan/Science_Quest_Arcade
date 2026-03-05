@@ -5,10 +5,11 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
   Users, Gamepad2, Swords, Search, Zap, Bot, Crown, X, ArrowLeft,
-  Wifi, WifiOff, Loader2, Timer, Shield, Heart, CheckCircle, XCircle, Trophy, Coins
+  Wifi, WifiOff, Loader2, Timer, Shield, Heart, CheckCircle, XCircle, Trophy, Coins, Sparkles
 } from "lucide-react";
 import { GAME_MODES } from "@/lib/gameData";
 import { useAuth } from "@/hooks/use-auth";
+import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import GamePlayer from "@/components/GamePlayer";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -85,10 +86,49 @@ export default function LobbyPage() {
   const pvpTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [pvpSelectedAnswer, setPvpSelectedAnswer] = useState<number | null>(null);
 
+  const { data: bpData } = useQuery<{ powerups: any[]; owned: Record<string, number> }>({
+    queryKey: ["/api/battle-powerups"],
+  });
+  const [pvpBpCounts, setPvpBpCounts] = useState<Record<string, number> | null>(null);
+  const pvpBpOwned = pvpBpCounts ?? bpData?.owned ?? {};
+  const [pvpActivePowerup, setPvpActivePowerup] = useState<string | null>(null);
+  const [pvpShieldActive, setPvpShieldActive] = useState(false);
+  const [pvpTimerFrozen, setPvpTimerFrozen] = useState(false);
+  const [pvpDoubleDamage, setPvpDoubleDamage] = useState(false);
+  const [pvpPowerupUsedThisQ, setPvpPowerupUsedThisQ] = useState(false);
+
+  const PVP_POWERUP_LIST = [
+    { id: "bp-shield-potion", name: "Shield", icon: Shield, color: "text-blue-400" },
+    { id: "bp-time-freeze", name: "Freeze", icon: Timer, color: "text-cyan-400" },
+    { id: "bp-double-damage", name: "2x Pts", icon: Swords, color: "text-red-400" },
+  ];
+
+  const usePvpPowerup = async (powerupId: string) => {
+    if (pvpPowerupUsedThisQ || !pvpMatch || pvpAnswered) return;
+    const count = pvpBpOwned[powerupId] || 0;
+    if (count <= 0) return;
+    try {
+      await apiRequest("POST", "/api/battle-powerup/use", { powerupId });
+      setPvpBpCounts(prev => ({ ...(prev ?? bpData?.owned ?? {}), [powerupId]: count - 1 }));
+      setPvpPowerupUsedThisQ(true);
+      setPvpActivePowerup(powerupId);
+      if (powerupId === "bp-shield-potion") setPvpShieldActive(true);
+      if (powerupId === "bp-time-freeze") setPvpTimerFrozen(true);
+      if (powerupId === "bp-double-damage") setPvpDoubleDamage(true);
+      toast({ title: "Powerup activated!", description: PVP_POWERUP_LIST.find(p => p.id === powerupId)?.name || "Powerup" });
+    } catch {
+      toast({ title: "Error", description: "Failed to use powerup", variant: "destructive" });
+    }
+  };
+
+  const pvpTimerFrozenRef = useRef(pvpTimerFrozen);
+  pvpTimerFrozenRef.current = pvpTimerFrozen;
+
   const startPvpTimer = useCallback(() => {
     if (pvpTimerRef.current) clearInterval(pvpTimerRef.current);
     setPvpTimer(15);
     pvpTimerRef.current = setInterval(() => {
+      if (pvpTimerFrozenRef.current) return;
       setPvpTimer(prev => {
         if (prev <= 1) {
           if (pvpTimerRef.current) clearInterval(pvpTimerRef.current);
@@ -180,12 +220,27 @@ export default function LobbyPage() {
         setPvpAnswerResult(null);
         setPvpResult(null);
         setPvpSelectedAnswer(null);
+        setPvpActivePowerup(null);
+        setPvpShieldActive(false);
+        setPvpTimerFrozen(false);
+        setPvpDoubleDamage(false);
+        setPvpPowerupUsedThisQ(false);
         startPvpTimer();
       }
 
       if (msg.type === "pvp_answer_result") {
-        setPvpAnswerResult(msg);
-        setPvpMyScore(msg.totalScore);
+        const result = { ...msg };
+        if (pvpShieldActive && !result.correct) {
+          result.shielded = true;
+          result.points = 0;
+        }
+        if (pvpDoubleDamage && result.correct) {
+          const basePoints = result.points || 0;
+          result.points = basePoints * 2;
+          result.totalScore = (result.totalScore || 0) + basePoints;
+        }
+        setPvpAnswerResult(result);
+        setPvpMyScore(result.totalScore);
         setPvpAnswered(true);
         if (pvpTimerRef.current) clearInterval(pvpTimerRef.current);
       }
@@ -199,6 +254,11 @@ export default function LobbyPage() {
         setPvpAnswered(false);
         setPvpAnswerResult(null);
         setPvpSelectedAnswer(null);
+        setPvpActivePowerup(null);
+        setPvpShieldActive(false);
+        setPvpTimerFrozen(false);
+        setPvpDoubleDamage(false);
+        setPvpPowerupUsedThisQ(false);
         startPvpTimer();
       }
 
@@ -392,6 +452,36 @@ export default function LobbyPage() {
           </div>
         </div>
 
+        {Object.values(pvpBpOwned).some(c => c > 0) && (
+          <div className="flex items-center gap-2 mb-3 flex-wrap">
+            {PVP_POWERUP_LIST.map(bp => {
+              const count = pvpBpOwned[bp.id] || 0;
+              const isActive = pvpActivePowerup === bp.id;
+              const BpIcon = bp.icon;
+              return (
+                <Button
+                  key={bp.id}
+                  size="sm"
+                  variant={isActive ? "default" : "outline"}
+                  className={`gap-1 text-xs font-bold ${isActive ? "bg-purple-500/30 border-purple-500" : ""}`}
+                  disabled={count <= 0 || pvpPowerupUsedThisQ || pvpAnswered || pvpTimer === 0}
+                  onClick={() => usePvpPowerup(bp.id)}
+                  data-testid={`button-pvp-powerup-${bp.id}`}
+                >
+                  <BpIcon className={`w-3.5 h-3.5 ${bp.color}`} />
+                  {bp.name}
+                  <Badge variant="secondary" className="ml-1 text-[10px] px-1 py-0">{count}</Badge>
+                </Button>
+              );
+            })}
+            {pvpActivePowerup && (
+              <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 gap-1 text-[10px] animate-pulse">
+                <Sparkles className="w-3 h-3" /> {PVP_POWERUP_LIST.find(p => p.id === pvpActivePowerup)?.name} Active
+              </Badge>
+            )}
+          </div>
+        )}
+
         <Card className="p-5 mb-4 border-border">
           <h3 className="font-bold text-lg mb-4" data-testid="text-pvp-question">{pvpQuestion.text}</h3>
 
@@ -404,7 +494,11 @@ export default function LobbyPage() {
                 if (idx === pvpAnswerResult.correctIndex) {
                   extraClass = "border-green-500 bg-green-500/10 text-green-700 dark:text-green-400";
                 } else if (idx === pvpSelectedAnswer && !pvpAnswerResult.correct) {
-                  extraClass = "border-red-500 bg-red-500/10 text-red-700 dark:text-red-400";
+                  if ((pvpAnswerResult as any).shielded) {
+                    extraClass = "border-blue-500 bg-blue-500/10 text-blue-700 dark:text-blue-400";
+                  } else {
+                    extraClass = "border-red-500 bg-red-500/10 text-red-700 dark:text-red-400";
+                  }
                 }
               } else if (idx === pvpSelectedAnswer) {
                 extraClass = "border-purple-500 bg-purple-500/10";
@@ -434,6 +528,11 @@ export default function LobbyPage() {
               {pvpAnswerResult.correct ? (
                 <Badge className="bg-green-500/20 text-green-700 dark:text-green-400 gap-1">
                   <CheckCircle className="w-3 h-3" /> Correct! +{pvpAnswerResult.points} pts
+                  {pvpDoubleDamage && " (2x!)"}
+                </Badge>
+              ) : (pvpAnswerResult as any).shielded ? (
+                <Badge className="bg-blue-500/20 text-blue-700 dark:text-blue-400 gap-1">
+                  <Shield className="w-3 h-3" /> Shielded! No penalty
                 </Badge>
               ) : (
                 <Badge variant="destructive" className="gap-1">

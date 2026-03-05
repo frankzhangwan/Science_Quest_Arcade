@@ -656,7 +656,13 @@ export async function registerRoutes(
         ...(streakShielded ? { lastStreakShieldDate: today } : {}),
       });
 
-      const { password: _, ...safeUser } = updated as any;
+      const consumableUpgrades = activeUpgrades.filter(u => u.startsWith("upgrade-") && !COSMETIC_UPGRADES.has(u));
+      for (const uid of consumableUpgrades) {
+        await consumeUpgradeUse(user.id, await storage.getUser(user.id) || user, uid);
+      }
+
+      const freshUser = await storage.getUser(user.id);
+      const { password: _, ...safeUser } = (freshUser || updated) as any;
       const newlyEarned = newBadges.filter(b => !(user.badges || []).includes(b));
       res.json({
         user: safeUser,
@@ -702,8 +708,6 @@ export async function registerRoutes(
     "quantum-phantom": ["phantom-collapser", "entanglement-breaker", "probability-master"],
   };
 
-  const BOSS_CHALLENGE_FEE: Record<number, number> = { 0: 50, 1: 150, 2: 400 };
-
   app.post("/api/boss/challenge", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
@@ -713,12 +717,7 @@ export async function registerRoutes(
       }
       const user = await storage.getUser(req.user!.id);
       if (!user) return res.status(404).json({ message: "User not found" });
-      const fee = BOSS_CHALLENGE_FEE[mutationLevel] || 50;
-      if (user.coins < fee) {
-        return res.status(400).json({ message: `Not enough coins! You need ${fee} coins to challenge this boss.`, fee });
-      }
-      await storage.updateUser(user.id, { coins: user.coins - fee });
-      res.json({ fee, remainingCoins: user.coins - fee });
+      res.json({ fee: 0, remainingCoins: user.coins });
     } catch (error) {
       res.status(500).json({ message: "Failed to start boss challenge" });
     }
@@ -837,6 +836,10 @@ export async function registerRoutes(
         updates.badges = [...(user.badges || []), ...badgesAwarded];
       }
       await storage.updateUser(user.id, updates);
+
+      if (!bossUpgradesOff && isUpgradeActive(user, "upgrade-boss-rush")) {
+        await consumeUpgradeUse(user.id, await storage.getUser(user.id) || user, "upgrade-boss-rush");
+      }
       
       res.json({ gemsEarned, xpEarned: finalXP, coinsEarned: finalCoins, itemsAwarded, badgesAwarded, bossXpMultiplier, bossCoinsMultiplier });
     } catch (error) {
@@ -912,8 +915,16 @@ export async function registerRoutes(
         gameScores: newScores,
       });
 
+      const labConsumeUpgrades = ["upgrade-lab-mastery", "upgrade-xp-boost", "upgrade-double-coins", "upgrade-coin-magnet"];
+      for (const uid of labConsumeUpgrades) {
+        if (!labUpgradesOff && isUpgradeActive(user, uid)) {
+          await consumeUpgradeUse(user.id, await storage.getUser(user.id) || user, uid);
+        }
+      }
+
+      const freshLabUser = await storage.getUser(user.id);
       const newlyEarned = newBadges.filter(b => !(user.badges || []).includes(b));
-      const { password: _, ...safeUser } = updated as any;
+      const { password: _, ...safeUser } = (freshLabUser || updated) as any;
       res.json({
         user: safeUser,
         rewards: { xp: xpEarned, coins: coinsEarned, badgesEarned: newlyEarned },
@@ -2716,40 +2727,52 @@ export async function registerRoutes(
     }
   });
 
-  const GEM_UPGRADE_CATALOG: Record<string, { price: number; durationHours: number }> = {
-    "upgrade-xp-boost": { price: 10, durationHours: 24 },
-    "upgrade-coin-magnet": { price: 8, durationHours: 24 },
-    "upgrade-extra-time": { price: 5, durationHours: 24 },
-    "upgrade-golden-profile": { price: 15, durationHours: 72 },
-    "upgrade-streak-shield": { price: 6, durationHours: 168 },
-    "upgrade-boss-insight": { price: 12, durationHours: 24 },
-    "upgrade-double-coins": { price: 20, durationHours: 24 },
-    "upgrade-boss-rush": { price: 25, durationHours: 24 },
-    "upgrade-lab-mastery": { price: 30, durationHours: 24 },
+  const GEM_UPGRADE_CATALOG: Record<string, number> = {
+    "upgrade-xp-boost": 10,
+    "upgrade-coin-magnet": 8,
+    "upgrade-extra-time": 5,
+    "upgrade-golden-profile": 15,
+    "upgrade-streak-shield": 6,
+    "upgrade-boss-insight": 12,
+    "upgrade-double-coins": 20,
+    "upgrade-boss-rush": 25,
+    "upgrade-lab-mastery": 30,
   };
+
+  const COSMETIC_UPGRADES = new Set(["upgrade-golden-profile"]);
 
   function isUpgradeActive(user: any, upgradeId: string): boolean {
     if (!user.inventory?.includes(upgradeId)) return false;
-    const expirations = (user.upgradeExpirations as Record<string, number>) || {};
-    const expiresAt = expirations[upgradeId];
-    if (!expiresAt) return false;
-    return Date.now() < expiresAt;
+    if (COSMETIC_UPGRADES.has(upgradeId)) {
+      const uses = ((user.upgradeExpirations as Record<string, number>) || {})[upgradeId] || 0;
+      return uses > 0;
+    }
+    const uses = ((user.upgradeExpirations as Record<string, number>) || {})[upgradeId] || 0;
+    return uses > 0;
   }
 
-  app.get("/api/upgrade-expirations", async (req, res) => {
+  function getUpgradeUses(user: any, upgradeId: string): number {
+    return ((user.upgradeExpirations as Record<string, number>) || {})[upgradeId] || 0;
+  }
+
+  async function consumeUpgradeUse(userId: number, user: any, upgradeId: string): Promise<void> {
+    if (COSMETIC_UPGRADES.has(upgradeId)) return;
+    const uses = { ...((user.upgradeExpirations as Record<string, number>) || {}) };
+    if (uses[upgradeId] && uses[upgradeId] > 0) {
+      uses[upgradeId] = uses[upgradeId] - 1;
+      await storage.updateUser(userId, { upgradeExpirations: uses } as any);
+    }
+  }
+
+  app.get("/api/upgrade-uses", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
       const user = await storage.getUser(req.user!.id);
       if (!user) return res.status(404).json({ message: "User not found" });
-      const expirations = ((user as any).upgradeExpirations as Record<string, number>) || {};
-      const now = Date.now();
-      const result: Record<string, { expiresAt: number; remainingMs: number; active: boolean }> = {};
-      for (const [id, expiresAt] of Object.entries(expirations)) {
-        result[id] = { expiresAt, remainingMs: Math.max(0, expiresAt - now), active: now < expiresAt };
-      }
-      res.json({ expirations: result });
+      const uses = ((user as any).upgradeExpirations as Record<string, number>) || {};
+      res.json({ uses });
     } catch {
-      res.status(500).json({ message: "Failed to get expirations" });
+      res.status(500).json({ message: "Failed to get upgrade uses" });
     }
   });
 
@@ -2758,25 +2781,19 @@ export async function registerRoutes(
     try {
       const { upgradeId } = req.body;
       if (!upgradeId) return res.status(400).json({ message: "Missing upgrade ID" });
-      const info = GEM_UPGRADE_CATALOG[upgradeId];
-      if (!info) return res.status(400).json({ message: "Unknown upgrade" });
+      const price = GEM_UPGRADE_CATALOG[upgradeId];
+      if (price === undefined) return res.status(400).json({ message: "Unknown upgrade" });
       const user = await storage.getUser(req.user!.id);
       if (!user) return res.status(404).json({ message: "User not found" });
       const userGems = (user as any).gems || 0;
-      if (userGems < info.price) return res.status(400).json({ message: "Not enough gems!" });
-      const expirations = ((user as any).upgradeExpirations as Record<string, number>) || {};
-      const existingExpiry = expirations[upgradeId] || 0;
-      const now = Date.now();
-      if (existingExpiry > now) {
-        return res.status(400).json({ message: "This upgrade is still active! Wait for it to expire." });
-      }
+      if (userGems < price) return res.status(400).json({ message: "Not enough gems!" });
       const inventory = user.inventory || [];
       const newInventory = inventory.includes(upgradeId) ? inventory : [...inventory, upgradeId];
-      const durationMs = info.durationHours * 60 * 60 * 1000;
-      expirations[upgradeId] = now + durationMs;
-      const newGems = userGems - info.price;
-      await storage.updateUser(user.id, { inventory: newInventory, gems: newGems, upgradeExpirations: expirations } as any);
-      res.json({ success: true, expiresAt: expirations[upgradeId], durationHours: info.durationHours });
+      const uses = { ...((user as any).upgradeExpirations as Record<string, number>) || {} };
+      uses[upgradeId] = (uses[upgradeId] || 0) + 1;
+      const newGems = userGems - price;
+      await storage.updateUser(user.id, { inventory: newInventory, gems: newGems, upgradeExpirations: uses } as any);
+      res.json({ success: true, uses: uses[upgradeId] });
     } catch (error) {
       res.status(500).json({ message: "Failed to buy upgrade" });
     }
