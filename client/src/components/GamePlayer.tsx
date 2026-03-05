@@ -398,6 +398,10 @@ function RunnerGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: Mi
       if (g.frame % g.obstacleInterval === 0) {
         const h = 30 + Math.random() * 60;
         g.obstacles.push({ x: 600, y: 370 - h, w: 25, h });
+        if (Math.random() < 0.4) {
+          const ceilH = 25 + Math.random() * 50;
+          g.obstacles.push({ x: 600, y: 0, w: 25, h: ceilH });
+        }
       }
       if (g.frame % 60 === 0) {
         g.stars.push({ x: 600, y: 50 + Math.random() * 250, collected: false });
