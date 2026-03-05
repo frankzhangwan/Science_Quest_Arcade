@@ -1194,25 +1194,29 @@ export async function registerRoutes(
           }
         }
         await storage.updateUser(top.id, { inventory: top.inventory } as any);
-        for (let i = 1; i < leaders.length; i++) {
-          const hasAny = itemsToGrant.some(item => leaders[i].inventory.includes(item));
+
+        const allUsers = await storage.getLeaderboard(9999);
+        for (const u of allUsers) {
+          if (u.id === top.id) continue;
+          const hasAny = itemsToGrant.some(item => u.inventory.includes(item));
           if (hasAny) {
-            let filtered = leaders[i].inventory.filter((x: string) => !itemsToGrant.includes(x));
-            await storage.updateUser(leaders[i].id, { inventory: filtered } as any);
-            leaders[i].inventory = filtered;
-            const cosmetics = leaders[i].equippedCosmetics as any || {};
+            let filtered = u.inventory.filter((x: string) => !itemsToGrant.includes(x));
+            await storage.updateUser(u.id, { inventory: filtered } as any);
+            u.inventory = filtered;
+            const cosmetics = u.equippedCosmetics as any || {};
             let cosmeticUpdates: any = {};
             if (cosmetics.title === TITLE_ID) cosmeticUpdates.title = null;
             if (cosmetics.theme === THEME_ID) cosmeticUpdates.theme = null;
             if (cosmetics.decoration === DECO_ID) cosmeticUpdates.decoration = null;
             if (Object.keys(cosmeticUpdates).length > 0) {
-              await storage.updateUser(leaders[i].id, { equippedCosmetics: { ...cosmetics, ...cosmeticUpdates } } as any);
-              if (cosmeticUpdates.theme) {
-                await storage.updateUser(leaders[i].id, { equippedTheme: null } as any);
+              const newCosmetics = { ...cosmetics, ...cosmeticUpdates };
+              await storage.updateUser(u.id, { equippedCosmetics: newCosmetics } as any);
+              if (cosmetics.theme === THEME_ID) {
+                await storage.updateUser(u.id, { equippedTheme: null } as any);
               }
             }
-            if ((leaders[i] as any).avatarId === AVATAR_ID) {
-              await storage.updateUser(leaders[i].id, { avatarId: "astronaut" } as any);
+            if ((u as any).avatarId === AVATAR_ID) {
+              await storage.updateUser(u.id, { avatarId: "astronaut" } as any);
             }
           }
         }
