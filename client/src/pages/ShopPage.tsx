@@ -86,6 +86,25 @@ const REWARD_SOURCE_LABELS: Record<string, string> = {
   "leaderboard:individual": "Reach #1 on the Leaderboard",
   "leaderboard:clan": "Lead the #1 Ranked Clan",
   "leaderboard:team": "Lead the #1 Ranked Team",
+  "boss:all-world": "Defeat all 10 World Bosses",
+  "boss:the-kraken": "Defeat The Kraken",
+  "boss:magma-titan": "Defeat The Magma Titan",
+  "boss:frost-wyrm": "Defeat The Frost Wyrm",
+  "boss:jungle-hydra": "Defeat The Jungle Hydra",
+  "boss:cosmic-entity": "Defeat The Cosmic Entity",
+  "boss:crystal-golem": "Defeat The Crystal Golem",
+  "boss:thunder-king": "Defeat The Thunder King",
+  "boss:virus-prime": "Defeat Virus Prime",
+  "boss:rex-overlord": "Defeat The Rex Overlord",
+  "boss:quantum-phantom": "Defeat The Quantum Phantom",
+  "xp:5000": "Reach 5,000 XP",
+  "xp:25000": "Reach 25,000 XP",
+  "xp:50000": "Reach 50,000 XP",
+  "xp:100000": "Reach 100,000 XP",
+  "rebirth:1": "Complete your First Rebirth",
+  "rebirth:5": "Reach Rebirth Level 5",
+  "streak:30": "Reach a 30-Day Streak",
+  "games:100": "Play 100 Total Games",
 };
 
 const GEM_UPGRADES: { id: string; name: string; description: string; icon: string; price: number; rarity: string; requiredLevel?: number }[] = [
@@ -105,23 +124,23 @@ const COIN_STYLE_COLORS: Record<string, { icon: string; text: string; anim: stri
   "coin-style-fire": { icon: "text-orange-500 drop-shadow-sm", text: "text-orange-600 dark:text-orange-400", anim: "animate-coin-fire" },
   "coin-style-ice": { icon: "text-sky-400 drop-shadow-sm", text: "text-sky-500 dark:text-sky-400", anim: "animate-coin-ice" },
   "coin-style-rainbow": { icon: "text-pink-500 drop-shadow-sm", text: "text-pink-500 dark:text-pink-400", anim: "animate-coin-rainbow" },
-  "coin-style-plasma": { icon: "text-violet-400 drop-shadow-sm", text: "text-violet-500 dark:text-violet-400", anim: "animate-coin-plasma" },
-  "coin-style-void": { icon: "text-slate-400 drop-shadow-sm", text: "text-slate-500 dark:text-slate-300", anim: "animate-coin-void" },
+  "coin-style-plasma": { icon: "text-fuchsia-500 drop-shadow-sm", text: "text-fuchsia-600 dark:text-fuchsia-400", anim: "animate-coin-plasma" },
+  "coin-style-void": { icon: "text-zinc-500 drop-shadow-sm", text: "text-zinc-600 dark:text-zinc-400", anim: "animate-coin-void" },
   "coin-style-champion": { icon: "text-amber-500 drop-shadow-sm", text: "text-amber-600 dark:text-amber-400", anim: "animate-coin-champion" },
   "coin-style-toxic": { icon: "text-lime-500 drop-shadow-sm", text: "text-lime-600 dark:text-lime-400", anim: "animate-coin-toxic" },
-  "coin-style-nebula": { icon: "text-indigo-400 drop-shadow-sm", text: "text-indigo-500 dark:text-indigo-400", anim: "animate-coin-nebula" },
+  "coin-style-nebula": { icon: "text-indigo-600 drop-shadow-sm", text: "text-indigo-700 dark:text-indigo-400", anim: "animate-coin-nebula" },
 };
 
 const GEM_STYLE_COLORS: Record<string, { icon: string; text: string; anim: string }> = {
   "gem-style-emerald": { icon: "text-emerald-500 drop-shadow-sm", text: "text-emerald-600 dark:text-emerald-400", anim: "animate-gem-emerald" },
-  "gem-style-ruby": { icon: "text-red-500 drop-shadow-sm", text: "text-red-600 dark:text-red-400", anim: "animate-gem-ruby" },
+  "gem-style-ruby": { icon: "text-rose-500 drop-shadow-sm", text: "text-rose-600 dark:text-rose-400", anim: "animate-gem-ruby" },
   "gem-style-sapphire": { icon: "text-blue-500 drop-shadow-sm", text: "text-blue-600 dark:text-blue-400", anim: "animate-gem-sapphire" },
   "gem-style-cosmic": { icon: "text-violet-500 drop-shadow-sm", text: "text-violet-600 dark:text-violet-400", anim: "animate-gem-cosmic" },
-  "gem-style-lightning": { icon: "text-yellow-400 drop-shadow-sm", text: "text-yellow-500 dark:text-yellow-400", anim: "animate-gem-lightning" },
-  "gem-style-void": { icon: "text-slate-400 drop-shadow-sm", text: "text-slate-500 dark:text-slate-300", anim: "animate-gem-void" },
-  "gem-style-champion": { icon: "text-amber-500 drop-shadow-sm", text: "text-amber-600 dark:text-amber-400", anim: "animate-gem-champion" },
+  "gem-style-lightning": { icon: "text-yellow-300 drop-shadow-sm", text: "text-yellow-400 dark:text-yellow-300", anim: "animate-gem-lightning" },
+  "gem-style-void": { icon: "text-purple-900 drop-shadow-sm", text: "text-purple-950 dark:text-purple-400", anim: "animate-gem-void" },
+  "gem-style-champion": { icon: "text-orange-400 drop-shadow-sm", text: "text-orange-500 dark:text-orange-300", anim: "animate-gem-champion" },
   "gem-style-frost": { icon: "text-teal-400 drop-shadow-sm", text: "text-teal-500 dark:text-teal-400", anim: "animate-gem-frost" },
-  "gem-style-magma": { icon: "text-red-600 drop-shadow-sm", text: "text-red-700 dark:text-red-500", anim: "animate-gem-magma" },
+  "gem-style-magma": { icon: "text-red-700 drop-shadow-sm", text: "text-red-800 dark:text-red-500", anim: "animate-gem-magma" },
 };
 
 const ITEM_CARD_EFFECTS: Record<string, string> = {

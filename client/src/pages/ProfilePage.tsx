@@ -61,23 +61,23 @@ const COIN_STYLE_COLORS: Record<string, { icon: string; text: string }> = {
   "coin-style-fire": { icon: "text-orange-500", text: "text-orange-600 dark:text-orange-400" },
   "coin-style-ice": { icon: "text-sky-400", text: "text-sky-500 dark:text-sky-400" },
   "coin-style-rainbow": { icon: "text-pink-500", text: "text-pink-600 dark:text-pink-400" },
-  "coin-style-plasma": { icon: "text-violet-400", text: "text-violet-500 dark:text-violet-400" },
-  "coin-style-void": { icon: "text-slate-400", text: "text-slate-500 dark:text-slate-300" },
+  "coin-style-plasma": { icon: "text-fuchsia-500", text: "text-fuchsia-600 dark:text-fuchsia-400" },
+  "coin-style-void": { icon: "text-zinc-500", text: "text-zinc-600 dark:text-zinc-400" },
   "coin-style-champion": { icon: "text-amber-500", text: "text-amber-600 dark:text-amber-400" },
   "coin-style-toxic": { icon: "text-lime-500", text: "text-lime-600 dark:text-lime-400" },
-  "coin-style-nebula": { icon: "text-indigo-400", text: "text-indigo-500 dark:text-indigo-400" },
+  "coin-style-nebula": { icon: "text-indigo-600", text: "text-indigo-700 dark:text-indigo-400" },
 };
 
 const GEM_STYLE_COLORS: Record<string, { icon: string; text: string }> = {
   "gem-style-emerald": { icon: "text-emerald-500", text: "text-emerald-600 dark:text-emerald-400" },
-  "gem-style-ruby": { icon: "text-red-500", text: "text-red-600 dark:text-red-400" },
+  "gem-style-ruby": { icon: "text-rose-500", text: "text-rose-600 dark:text-rose-400" },
   "gem-style-sapphire": { icon: "text-blue-500", text: "text-blue-600 dark:text-blue-400" },
   "gem-style-cosmic": { icon: "text-fuchsia-500", text: "text-fuchsia-600 dark:text-fuchsia-400" },
-  "gem-style-lightning": { icon: "text-yellow-400", text: "text-yellow-500 dark:text-yellow-400" },
-  "gem-style-void": { icon: "text-slate-400", text: "text-slate-500 dark:text-slate-300" },
-  "gem-style-champion": { icon: "text-amber-500", text: "text-amber-600 dark:text-amber-400" },
+  "gem-style-lightning": { icon: "text-yellow-300", text: "text-yellow-400 dark:text-yellow-300" },
+  "gem-style-void": { icon: "text-purple-900", text: "text-purple-950 dark:text-purple-400" },
+  "gem-style-champion": { icon: "text-orange-400", text: "text-orange-500 dark:text-orange-300" },
   "gem-style-frost": { icon: "text-teal-400", text: "text-teal-500 dark:text-teal-400" },
-  "gem-style-magma": { icon: "text-red-600", text: "text-red-700 dark:text-red-500" },
+  "gem-style-magma": { icon: "text-red-700", text: "text-red-800 dark:text-red-500" },
 };
 
 const AVATAR_ICONS: Record<string, any> = {
