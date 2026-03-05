@@ -989,16 +989,29 @@ export default function ShopPage() {
                     <p className="text-xs text-muted-foreground text-center mt-1 mb-3">{bp.description}</p>
 
                     <div className="flex items-center justify-center gap-2 mb-2">
-                      <select
-                        className="bg-background border border-border rounded px-2 py-1 text-xs font-bold"
-                        value={qty}
-                        onChange={(e) => setBuyQuantities(prev => ({ ...prev, [bp.id]: Number(e.target.value) }))}
-                        data-testid={`select-bp-qty-${bp.id}`}
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        className="h-7 w-7"
+                        disabled={qty <= 1}
+                        onClick={() => setBuyQuantities(prev => ({ ...prev, [bp.id]: Math.max(1, qty - 1) }))}
+                        data-testid={`button-bp-qty-minus-${bp.id}`}
                       >
-                        {[1,2,3,5,10].map(n => (
-                          <option key={n} value={n}>{n}x</option>
-                        ))}
-                      </select>
+                        <Minus className="w-3 h-3" />
+                      </Button>
+                      <span className="text-sm font-bold min-w-[24px] text-center" data-testid={`text-bp-qty-${bp.id}`}>{qty}</span>
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        className="h-7 w-7"
+                        disabled={qty >= 10}
+                        onClick={() => setBuyQuantities(prev => ({ ...prev, [bp.id]: Math.min(10, qty + 1) }))}
+                        data-testid={`button-bp-qty-plus-${bp.id}`}
+                      >
+                        <Plus className="w-3 h-3" />
+                      </Button>
+                    </div>
+                    <div className="flex items-center justify-center">
                       <Button
                         size="sm"
                         className="font-bold bg-gradient-to-r from-red-500 to-orange-500 border-0 text-white hover:opacity-90 gap-1"
