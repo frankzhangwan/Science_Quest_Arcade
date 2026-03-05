@@ -690,13 +690,6 @@ export async function registerRoutes(
       if (!user) return res.status(404).json({ message: "User not found" });
       
       let gemsEarned = 0;
-      const prevDefeats = (user.bossesDefeated as Record<string, number> || {})[bossId] || 0;
-      if (prevDefeats === 0) {
-        gemsEarned = 2;
-      }
-      if (mutationLevel >= 1 && prevDefeats < 2) {
-        gemsEarned = Math.max(gemsEarned, 3);
-      }
       if (mutationLevel >= 2) {
         gemsEarned = 5;
       }
