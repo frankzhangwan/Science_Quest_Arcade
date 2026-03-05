@@ -90,8 +90,58 @@ export function setupAuth(app: Express) {
 
   app.get("/api/user", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    const freshUser = await storage.getUser((req.user as any).id);
+    let freshUser = await storage.getUser((req.user as any).id);
     if (!freshUser) return res.sendStatus(401);
+
+    const bossesDefeated = freshUser.bossesDefeated as Record<string, number> || {};
+    const defeatedBossIds = Object.keys(bossesDefeated).filter(b => (bossesDefeated[b] || 0) > 0);
+    if (defeatedBossIds.length > 0) {
+      try {
+        const inventory = freshUser.inventory || [];
+        const allShopItems = await storage.getShopItems();
+        const rewardsBySource = new Map<string, typeof allShopItems>();
+        for (const item of allShopItems) {
+          if (item.rewardSource) {
+            const list = rewardsBySource.get(item.rewardSource) || [];
+            list.push(item);
+            rewardsBySource.set(item.rewardSource, list);
+          }
+        }
+        const missingItems: string[] = [];
+        for (const bossId of defeatedBossIds) {
+          const bossRewards = rewardsBySource.get(`boss:${bossId}`) || [];
+          for (const ri of bossRewards) {
+            if (!inventory.includes(ri.id) && !missingItems.includes(ri.id)) {
+              missingItems.push(ri.id);
+            }
+          }
+        }
+        const REGULAR_BOSSES = ["chaos-storm", "dr-blackout", "mutation-master", "professor-meltdown", "gravity-king", "plague-lord", "tecton-the-shaker", "nebula-queen"];
+        const WORLD_BOSSES = ["the-kraken", "magma-titan", "frost-wyrm", "jungle-hydra", "cosmic-entity", "crystal-golem", "thunder-king", "virus-prime", "rex-overlord", "quantum-phantom"];
+        if (REGULAR_BOSSES.every(b => (bossesDefeated[b] || 0) > 0)) {
+          for (const ri of rewardsBySource.get("boss:all-regular") || []) {
+            if (!inventory.includes(ri.id) && !missingItems.includes(ri.id)) missingItems.push(ri.id);
+          }
+        }
+        if (WORLD_BOSSES.every(b => (bossesDefeated[b] || 0) > 0)) {
+          for (const ri of rewardsBySource.get("boss:all-world") || []) {
+            if (!inventory.includes(ri.id) && !missingItems.includes(ri.id)) missingItems.push(ri.id);
+          }
+        }
+        if (defeatedBossIds.some(b => (bossesDefeated[b] || 0) >= 3)) {
+          for (const ri of rewardsBySource.get("boss:any-omega") || []) {
+            if (!inventory.includes(ri.id) && !missingItems.includes(ri.id)) missingItems.push(ri.id);
+          }
+        }
+        if (missingItems.length > 0) {
+          await storage.updateUser(freshUser.id, { inventory: [...inventory, ...missingItems] });
+          freshUser = await storage.getUser(freshUser.id) as typeof freshUser;
+        }
+      } catch (err) {
+        console.error("Retroactive reward check failed:", err);
+      }
+    }
+
     const { password, ...safeUser } = freshUser as any;
     res.json(safeUser);
   });
