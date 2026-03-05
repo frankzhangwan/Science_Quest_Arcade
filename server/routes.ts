@@ -406,15 +406,15 @@ export async function registerRoutes(
       let coinsEarned = Math.floor(score / 10) + (won ? 15 : 5);
 
       const activeUpgrades: string[] = [];
-      if (!upgradesOff && user.inventory.includes("upgrade-xp-boost")) {
+      if (!upgradesOff && isUpgradeActive(user, "upgrade-xp-boost")) {
         xpEarned = Math.floor(xpEarned * 2);
         activeUpgrades.push("upgrade-xp-boost");
       }
-      if (!upgradesOff && user.inventory.includes("upgrade-double-coins")) {
+      if (!upgradesOff && isUpgradeActive(user, "upgrade-double-coins")) {
         coinsEarned = Math.floor(coinsEarned * 2);
         activeUpgrades.push("upgrade-double-coins");
       }
-      if (!upgradesOff && user.inventory.includes("upgrade-coin-magnet")) {
+      if (!upgradesOff && isUpgradeActive(user, "upgrade-coin-magnet")) {
         coinsEarned = Math.floor(coinsEarned * 1.25);
         activeUpgrades.push("upgrade-coin-magnet");
       }
@@ -476,7 +476,7 @@ export async function registerRoutes(
           streak = streak + 1;
         } else if (streak > 1) {
           let shielded = false;
-          if (!upgradesOff && user.inventory.includes("upgrade-streak-shield")) {
+          if (!upgradesOff && isUpgradeActive(user, "upgrade-streak-shield")) {
             const lastShieldUsed = user.lastStreakShieldDate || "";
             const daysSinceShield = lastShieldUsed ? Math.floor((Date.now() - new Date(lastShieldUsed).getTime()) / 86400000) : 999;
             if (daysSinceShield >= 7) {
@@ -743,7 +743,7 @@ export async function registerRoutes(
 
       let bossXpMultiplier = 1;
       let bossCoinsMultiplier = 1;
-      if (!bossUpgradesOff && user.inventory.includes("upgrade-boss-rush")) {
+      if (!bossUpgradesOff && isUpgradeActive(user, "upgrade-boss-rush")) {
         bossXpMultiplier = 1.5;
         bossCoinsMultiplier = 1.5;
       }
@@ -863,17 +863,17 @@ export async function registerRoutes(
       let xpEarned = 25;
       let coinsEarned = 10;
 
-      if (!labUpgradesOff && user.inventory.includes("upgrade-lab-mastery")) {
+      if (!labUpgradesOff && isUpgradeActive(user, "upgrade-lab-mastery")) {
         xpEarned = Math.floor(xpEarned * 3);
         coinsEarned = Math.floor(coinsEarned * 3);
       }
-      if (!labUpgradesOff && user.inventory.includes("upgrade-xp-boost")) {
+      if (!labUpgradesOff && isUpgradeActive(user, "upgrade-xp-boost")) {
         xpEarned = Math.floor(xpEarned * 2);
       }
-      if (!labUpgradesOff && user.inventory.includes("upgrade-double-coins")) {
+      if (!labUpgradesOff && isUpgradeActive(user, "upgrade-double-coins")) {
         coinsEarned = Math.floor(coinsEarned * 2);
       }
-      if (!labUpgradesOff && user.inventory.includes("upgrade-coin-magnet")) {
+      if (!labUpgradesOff && isUpgradeActive(user, "upgrade-coin-magnet")) {
         coinsEarned = Math.floor(coinsEarned * 1.25);
       }
       const labNow = Date.now();
@@ -2716,34 +2716,67 @@ export async function registerRoutes(
     }
   });
 
-  const GEM_UPGRADE_CATALOG: Record<string, number> = {
-    "upgrade-xp-boost": 10,
-    "upgrade-coin-magnet": 8,
-    "upgrade-extra-time": 5,
-    "upgrade-golden-profile": 15,
-    "upgrade-streak-shield": 6,
-    "upgrade-boss-insight": 12,
-    "upgrade-double-coins": 20,
-    "upgrade-boss-rush": 25,
-    "upgrade-lab-mastery": 30,
+  const GEM_UPGRADE_CATALOG: Record<string, { price: number; durationHours: number }> = {
+    "upgrade-xp-boost": { price: 10, durationHours: 24 },
+    "upgrade-coin-magnet": { price: 8, durationHours: 24 },
+    "upgrade-extra-time": { price: 5, durationHours: 24 },
+    "upgrade-golden-profile": { price: 15, durationHours: 72 },
+    "upgrade-streak-shield": { price: 6, durationHours: 168 },
+    "upgrade-boss-insight": { price: 12, durationHours: 24 },
+    "upgrade-double-coins": { price: 20, durationHours: 24 },
+    "upgrade-boss-rush": { price: 25, durationHours: 24 },
+    "upgrade-lab-mastery": { price: 30, durationHours: 24 },
   };
+
+  function isUpgradeActive(user: any, upgradeId: string): boolean {
+    if (!user.inventory?.includes(upgradeId)) return false;
+    const expirations = (user.upgradeExpirations as Record<string, number>) || {};
+    const expiresAt = expirations[upgradeId];
+    if (!expiresAt) return false;
+    return Date.now() < expiresAt;
+  }
+
+  app.get("/api/upgrade-expirations", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      const expirations = ((user as any).upgradeExpirations as Record<string, number>) || {};
+      const now = Date.now();
+      const result: Record<string, { expiresAt: number; remainingMs: number; active: boolean }> = {};
+      for (const [id, expiresAt] of Object.entries(expirations)) {
+        result[id] = { expiresAt, remainingMs: Math.max(0, expiresAt - now), active: now < expiresAt };
+      }
+      res.json({ expirations: result });
+    } catch {
+      res.status(500).json({ message: "Failed to get expirations" });
+    }
+  });
 
   app.post("/api/shop/buy-upgrade", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
       const { upgradeId } = req.body;
       if (!upgradeId) return res.status(400).json({ message: "Missing upgrade ID" });
-      const price = GEM_UPGRADE_CATALOG[upgradeId];
-      if (price === undefined) return res.status(400).json({ message: "Unknown upgrade" });
-      const user = req.user!;
+      const info = GEM_UPGRADE_CATALOG[upgradeId];
+      if (!info) return res.status(400).json({ message: "Unknown upgrade" });
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
       const userGems = (user as any).gems || 0;
-      if (userGems < price) return res.status(400).json({ message: "Not enough gems!" });
+      if (userGems < info.price) return res.status(400).json({ message: "Not enough gems!" });
+      const expirations = ((user as any).upgradeExpirations as Record<string, number>) || {};
+      const existingExpiry = expirations[upgradeId] || 0;
+      const now = Date.now();
+      if (existingExpiry > now) {
+        return res.status(400).json({ message: "This upgrade is still active! Wait for it to expire." });
+      }
       const inventory = user.inventory || [];
-      if (inventory.includes(upgradeId)) return res.status(400).json({ message: "Already owned!" });
-      const newInventory = [...inventory, upgradeId];
-      const newGems = userGems - price;
-      await storage.updateUser(user.id, { inventory: newInventory, gems: newGems } as any);
-      res.json({ success: true });
+      const newInventory = inventory.includes(upgradeId) ? inventory : [...inventory, upgradeId];
+      const durationMs = info.durationHours * 60 * 60 * 1000;
+      expirations[upgradeId] = now + durationMs;
+      const newGems = userGems - info.price;
+      await storage.updateUser(user.id, { inventory: newInventory, gems: newGems, upgradeExpirations: expirations } as any);
+      res.json({ success: true, expiresAt: expirations[upgradeId], durationHours: info.durationHours });
     } catch (error) {
       res.status(500).json({ message: "Failed to buy upgrade" });
     }

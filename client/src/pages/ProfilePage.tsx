@@ -181,6 +181,12 @@ export default function ProfilePage({
 }: ProfilePageProps) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const upgradeExpirations = (user as any)?.upgradeExpirations as Record<string, number> | undefined;
+  const isUpActive = (id: string) => {
+    if (!inventory.includes(id)) return false;
+    const exp = upgradeExpirations?.[id];
+    return exp ? Date.now() < exp : false;
+  };
   const equippedBadgeStyle = (user as any)?.equippedCosmetics?.badge_style || "";
   const equippedFrame = (user as any)?.equippedCosmetics?.frame || "";
   const equippedCoinStyle = (user as any)?.equippedCosmetics?.coin_style || "";
@@ -251,10 +257,10 @@ export default function ProfilePage({
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
-        <Card className={`p-6 lg:col-span-1 ${localStorage.getItem("cosmetic-gem-upgrades") !== "false" && inventory.includes("upgrade-golden-profile") ? "border-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.15)]" : "border-border"}`} data-testid="card-profile">
+        <Card className={`p-6 lg:col-span-1 ${localStorage.getItem("cosmetic-gem-upgrades") !== "false" && isUpActive("upgrade-golden-profile") ? "border-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.15)]" : "border-border"}`} data-testid="card-profile">
           <div className="text-center">
             {(() => {
-              const isGolden = localStorage.getItem("cosmetic-gem-upgrades") !== "false" && inventory.includes("upgrade-golden-profile");
+              const isGolden = localStorage.getItem("cosmetic-gem-upgrades") !== "false" && isUpActive("upgrade-golden-profile");
               const frameStyle = FRAME_STYLES[equippedFrame];
               const frameClasses = frameStyle
                 ? `${frameStyle.border} ${frameStyle.shadow} ${frameStyle.animation || ""}`

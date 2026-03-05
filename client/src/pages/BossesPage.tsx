@@ -705,8 +705,14 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
   const { user } = useAuth();
   const rebirthLevel = user?.rebirthLevel || 0;
   const gemUpgradesEnabled = localStorage.getItem("cosmetic-gem-upgrades") !== "false";
-  const hasBossInsight = gemUpgradesEnabled && (user?.inventory?.includes("upgrade-boss-insight") ?? false);
-  const hasBossRush = gemUpgradesEnabled && (user?.inventory?.includes("upgrade-boss-rush") ?? false);
+  const upgradeExpirations = (user as any)?.upgradeExpirations as Record<string, number> | undefined;
+  const isUpActive = (id: string) => {
+    if (!user?.inventory?.includes(id)) return false;
+    const exp = upgradeExpirations?.[id];
+    return exp ? Date.now() < exp : false;
+  };
+  const hasBossInsight = gemUpgradesEnabled && isUpActive("upgrade-boss-insight");
+  const hasBossRush = gemUpgradesEnabled && isUpActive("upgrade-boss-rush");
   const hasLuckyAnswer = user?.inventory?.includes("powerup-lucky-answer") ?? false;
   const hasScienceScanner = user?.inventory?.includes("powerup-science-scanner") ?? false;
   const [fightingBoss, setFightingBoss] = useState<BossBattle | null>(null);

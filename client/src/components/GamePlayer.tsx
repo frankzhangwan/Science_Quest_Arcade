@@ -28,7 +28,13 @@ interface GamePlayerProps {
 export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7, autoStart = false }: GamePlayerProps) {
   const { user } = useAuth();
   const gemUpgradesEnabled = localStorage.getItem("cosmetic-gem-upgrades") !== "false";
-  const hasExtraTime = gemUpgradesEnabled && (user?.inventory?.includes("upgrade-extra-time") ?? false);
+  const upgradeExpirations = (user as any)?.upgradeExpirations as Record<string, number> | undefined;
+  const isUpActive = (id: string) => {
+    if (!user?.inventory?.includes(id)) return false;
+    const exp = upgradeExpirations?.[id];
+    return exp ? Date.now() < exp : false;
+  };
+  const hasExtraTime = gemUpgradesEnabled && isUpActive("upgrade-extra-time");
   const hasLuckyAnswer = user?.inventory?.includes("powerup-lucky-answer") ?? false;
   const hasScienceScanner = user?.inventory?.includes("powerup-science-scanner") ?? false;
   const [phase, setPhase] = useState<"intro" | "playing" | "result">(autoStart ? "playing" : "intro");

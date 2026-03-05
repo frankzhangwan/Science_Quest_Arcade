@@ -42,6 +42,7 @@ export const users = pgTable("users", {
   dailyRewardStreak: integer("daily_reward_streak").notNull().default(0),
   mysteryBoxesOpened: integer("mystery_boxes_opened").notNull().default(0),
   battlePowerups: jsonb("battle_powerups").notNull().default(sql`'{}'::jsonb`),
+  upgradeExpirations: jsonb("upgrade_expirations").notNull().default(sql`'{}'::jsonb`),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });

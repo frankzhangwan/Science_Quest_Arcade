@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -107,16 +107,16 @@ const REWARD_SOURCE_LABELS: Record<string, string> = {
   "games:100": "Play 100 Total Games",
 };
 
-const GEM_UPGRADES: { id: string; name: string; description: string; icon: string; price: number; rarity: string; requiredLevel?: number }[] = [
-  { id: "upgrade-xp-boost", name: "XP Boost", description: "Earn 2x XP from all games permanently!", icon: "Zap", price: 10, rarity: "epic" },
-  { id: "upgrade-coin-magnet", name: "Coin Magnet", description: "Earn +25% coins from boss battles!", icon: "Coins", price: 8, rarity: "rare" },
-  { id: "upgrade-extra-time", name: "Time Extender", description: "+10 seconds on all timed games!", icon: "Shield", price: 5, rarity: "uncommon" },
-  { id: "upgrade-golden-profile", name: "Golden Profile", description: "Your profile shines with a golden border!", icon: "Crown", price: 15, rarity: "legendary" },
-  { id: "upgrade-streak-shield", name: "Streak Shield", description: "Protects your daily streak once per week if you miss a day!", icon: "Shield", price: 6, rarity: "rare" },
-  { id: "upgrade-boss-insight", name: "Boss Insight", description: "See a hint during boss battles!", icon: "Atom", price: 12, rarity: "epic" },
-  { id: "upgrade-double-coins", name: "Double Coins", description: "Earn 2x coins from all games!", icon: "Coins", price: 20, rarity: "legendary", requiredLevel: 15 },
-  { id: "upgrade-boss-rush", name: "Boss Rush Mode", description: "Earn 1.5x XP and coins from all boss battles!", icon: "Swords", price: 25, rarity: "legendary", requiredLevel: 20 },
-  { id: "upgrade-lab-mastery", name: "Lab Mastery", description: "Earn 3x XP and coins from all lab experiments!", icon: "FlaskConical", price: 30, rarity: "legendary", requiredLevel: 25 },
+const GEM_UPGRADES: { id: string; name: string; description: string; icon: string; price: number; rarity: string; durationHours: number; requiredLevel?: number }[] = [
+  { id: "upgrade-xp-boost", name: "XP Boost", description: "Earn 2x XP from all games!", icon: "Zap", price: 10, rarity: "epic", durationHours: 24 },
+  { id: "upgrade-coin-magnet", name: "Coin Magnet", description: "Earn +25% coins from boss battles!", icon: "Coins", price: 8, rarity: "rare", durationHours: 24 },
+  { id: "upgrade-extra-time", name: "Time Extender", description: "+10 seconds on all timed games!", icon: "Shield", price: 5, rarity: "uncommon", durationHours: 24 },
+  { id: "upgrade-golden-profile", name: "Golden Profile", description: "Your profile shines with a golden border!", icon: "Crown", price: 15, rarity: "legendary", durationHours: 72 },
+  { id: "upgrade-streak-shield", name: "Streak Shield", description: "Protects your daily streak once per week if you miss a day!", icon: "Shield", price: 6, rarity: "rare", durationHours: 168 },
+  { id: "upgrade-boss-insight", name: "Boss Insight", description: "See a hint during boss battles!", icon: "Atom", price: 12, rarity: "epic", durationHours: 24 },
+  { id: "upgrade-double-coins", name: "Double Coins", description: "Earn 2x coins from all games!", icon: "Coins", price: 20, rarity: "legendary", durationHours: 24, requiredLevel: 15 },
+  { id: "upgrade-boss-rush", name: "Boss Rush Mode", description: "Earn 1.5x XP and coins from all boss battles!", icon: "Swords", price: 25, rarity: "legendary", durationHours: 24, requiredLevel: 20 },
+  { id: "upgrade-lab-mastery", name: "Lab Mastery", description: "Earn 3x XP and coins from all lab experiments!", icon: "FlaskConical", price: 30, rarity: "legendary", durationHours: 24, requiredLevel: 25 },
 ];
 
 const COIN_STYLE_COLORS: Record<string, { icon: string; text: string; anim: string }> = {
@@ -535,9 +535,11 @@ export default function ShopPage() {
       const res = await apiRequest("POST", "/api/shop/buy-upgrade", { upgradeId });
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-      toast({ title: "Upgrade unlocked!", description: "Your new upgrade is now active!" });
+      queryClient.invalidateQueries({ queryKey: ["/api/upgrade-expirations"] });
+      const durationText = data?.durationHours ? formatDuration(data.durationHours) : "a limited time";
+      toast({ title: "Upgrade activated!", description: `Your upgrade is now active for ${durationText}!` });
     },
     onError: (err: any) => {
       toast({ title: "Can't buy", description: err.message || "Something went wrong", variant: "destructive" });
@@ -561,6 +563,52 @@ export default function ShopPage() {
   const { data: battlePowerupData } = useQuery<any>({
     queryKey: ["/api/battle-powerups"],
   });
+
+  const { data: expirationData } = useQuery<{ expirations: Record<string, { expiresAt: number; remainingMs: number; active: boolean }> }>({
+    queryKey: ["/api/upgrade-expirations"],
+  });
+
+  const [countdowns, setCountdowns] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    if (!expirationData?.expirations) return;
+    const updateCountdowns = () => {
+      const now = Date.now();
+      const updated: Record<string, number> = {};
+      for (const [id, info] of Object.entries(expirationData.expirations)) {
+        const remaining = Math.max(0, info.expiresAt - now);
+        updated[id] = remaining;
+      }
+      setCountdowns(updated);
+    };
+    updateCountdowns();
+    const interval = setInterval(updateCountdowns, 1000);
+    return () => clearInterval(interval);
+  }, [expirationData]);
+
+  function formatDuration(hours: number): string {
+    if (hours >= 168) return "7 days";
+    if (hours >= 72) return "3 days";
+    if (hours >= 48) return "2 days";
+    if (hours >= 24) return "24 hours";
+    return `${hours}h`;
+  }
+
+  function formatCountdown(ms: number): string {
+    if (ms <= 0) return "Expired";
+    const totalSec = Math.floor(ms / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    if (h > 0) return `${h}h ${m}m`;
+    if (m > 0) return `${m}m ${s}s`;
+    return `${s}s`;
+  }
+
+  function isUpgradeActiveClient(upgradeId: string): boolean {
+    const remaining = countdowns[upgradeId];
+    return remaining !== undefined && remaining > 0;
+  }
 
   const [buyQuantities, setBuyQuantities] = useState<Record<string, number>>({});
 
@@ -1077,10 +1125,12 @@ export default function ShopPage() {
               if (a.price !== b.price) return a.price - b.price;
               return (RARITY_ORDER[a.rarity] || 0) - (RARITY_ORDER[b.rarity] || 0);
             }).map((upgrade, i) => {
-              const owned = userInventory.includes(upgrade.id);
+              const active = isUpgradeActiveClient(upgrade.id);
+              const expired = userInventory.includes(upgrade.id) && !active;
               const canAfford = userGems >= upgrade.price;
               const levelLocked = upgrade.requiredLevel ? userLevel < upgrade.requiredLevel : false;
               const IconComp = ICON_MAP[upgrade.icon] || Star;
+              const remaining = countdowns[upgrade.id] || 0;
 
               return (
                 <motion.div
@@ -1089,19 +1139,19 @@ export default function ShopPage() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.3, delay: i * 0.05 }}
                 >
-                  <Card className={`p-5 border-purple-500/20 bg-gradient-to-br from-purple-500/5 to-pink-500/5 ${owned ? "opacity-75" : ""} ${levelLocked && !owned ? "opacity-50" : ""}`} data-testid={`card-upgrade-${upgrade.id}`}>
+                  <Card className={`p-5 border-purple-500/20 bg-gradient-to-br from-purple-500/5 to-pink-500/5 ${active ? "ring-1 ring-green-500/40" : ""} ${expired ? "opacity-60" : ""} ${levelLocked && !active ? "opacity-50" : ""}`} data-testid={`card-upgrade-${upgrade.id}`}>
                     <div className="flex items-center justify-between mb-3">
                       <Badge className={`text-[10px] font-bold border ${RARITY_COLORS[upgrade.rarity]}`}>
                         {upgrade.rarity.toUpperCase()}
                       </Badge>
                       <Badge variant="outline" className="text-xs font-semibold text-purple-400 border-purple-500/30">
-                        Upgrade
+                        <Timer className="w-3 h-3 mr-1" /> {formatDuration(upgrade.durationHours)}
                       </Badge>
                     </div>
 
                     <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-orange-500/20 to-amber-500/20 flex items-center justify-center mx-auto mb-3 relative">
                       <IconComp className="w-8 h-8 text-orange-400" />
-                      {levelLocked && !owned && (
+                      {levelLocked && !active && (
                         <div className="absolute inset-0 rounded-xl bg-background/60 flex items-center justify-center">
                           <Lock className="w-5 h-5 text-muted-foreground" />
                         </div>
@@ -1111,7 +1161,23 @@ export default function ShopPage() {
                     <h3 className="font-bold text-center">{upgrade.name}</h3>
                     <p className="text-xs text-muted-foreground text-center mt-1 mb-3">{upgrade.description}</p>
 
-                    {levelLocked && !owned && (
+                    {active && (
+                      <div className="text-center mb-2">
+                        <Badge className="text-[10px] font-bold gap-1 bg-green-500/20 text-green-400 border-green-500/30">
+                          <Timer className="w-3 h-3" /> {formatCountdown(remaining)} left
+                        </Badge>
+                      </div>
+                    )}
+
+                    {expired && (
+                      <div className="text-center mb-2">
+                        <Badge variant="secondary" className="text-[10px] font-bold gap-1 text-amber-400">
+                          Expired - Buy Again
+                        </Badge>
+                      </div>
+                    )}
+
+                    {levelLocked && !active && (
                       <div className="text-center mb-2">
                         <Badge variant="secondary" className="text-[10px] font-bold gap-1">
                           <Lock className="w-3 h-3" /> Requires Level {upgrade.requiredLevel}
@@ -1124,12 +1190,10 @@ export default function ShopPage() {
                         <Gem className="w-4 h-4" /> {upgrade.price}
                       </span>
 
-                      {owned ? (
-                        <div className="flex items-center gap-1.5">
-                          <Badge variant="secondary" className="font-bold gap-1 text-xs">
-                            <Check className="w-3 h-3" /> Owned
-                          </Badge>
-                        </div>
+                      {active ? (
+                        <Badge variant="secondary" className="font-bold gap-1 text-xs text-green-400">
+                          <Check className="w-3 h-3" /> Active
+                        </Badge>
                       ) : (
                         <Button
                           size="sm"
@@ -1138,7 +1202,7 @@ export default function ShopPage() {
                           onClick={() => buyUpgradeMutation.mutate({ upgradeId: upgrade.id })}
                           data-testid={`button-buy-upgrade-${upgrade.id}`}
                         >
-                          {buyUpgradeMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : levelLocked ? <Lock className="w-3 h-3" /> : "Buy"}
+                          {buyUpgradeMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : levelLocked ? <Lock className="w-3 h-3" /> : expired ? "Renew" : "Buy"}
                         </Button>
                       )}
                     </div>

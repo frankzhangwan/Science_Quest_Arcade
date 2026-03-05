@@ -827,8 +827,14 @@ export default function WorldsPage() {
   }
 
   const gemUpgradesEnabled = localStorage.getItem("cosmetic-gem-upgrades") !== "false";
+  const upgradeExpirations = (user as any)?.upgradeExpirations as Record<string, number> | undefined;
+  const isUpActive = (id: string) => {
+    if (!inventory.includes(id)) return false;
+    const exp = upgradeExpirations?.[id];
+    return exp ? Date.now() < exp : false;
+  };
   const hasLuckyAnswer = inventory.includes("powerup-lucky-answer");
-  const hasBossInsight = gemUpgradesEnabled && inventory.includes("upgrade-boss-insight");
+  const hasBossInsight = gemUpgradesEnabled && isUpActive("upgrade-boss-insight");
   const hasScienceScanner = inventory.includes("powerup-science-scanner");
 
   if (fightingBoss && fightingForm && currentWorld) {
