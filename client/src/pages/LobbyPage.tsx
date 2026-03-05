@@ -2,15 +2,17 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import {
   Users, Gamepad2, Swords, Search, Zap, Bot, Crown, X, ArrowLeft,
-  Wifi, WifiOff, Loader2
+  Wifi, WifiOff, Loader2, Timer, Shield, Heart, CheckCircle, XCircle, Trophy, Coins
 } from "lucide-react";
 import { GAME_MODES } from "@/lib/gameData";
 import { useAuth } from "@/hooks/use-auth";
 import { motion, AnimatePresence } from "framer-motion";
 import GamePlayer from "@/components/GamePlayer";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface LobbyPlayer {
   id: number;
@@ -23,8 +25,41 @@ interface ChallengeInfo {
   gameId: string;
 }
 
+interface PvpChallengeInfo {
+  from: { id: number; username: string };
+  wager: number;
+}
+
+interface PvpQuestion {
+  text: string;
+  options: string[];
+  index: number;
+}
+
+interface PvpMatch {
+  roomId: string;
+  opponent: { id: number; username: string };
+  wager: number;
+  totalQuestions: number;
+  isBot?: boolean;
+}
+
+interface PvpResult {
+  players: { id: number; username: string; score: number; answered: number }[];
+  winnerId: number | null;
+  wager: number;
+  rewards: {
+    winner: { xp: number; coins: number };
+    loser: { xp: number; coins: number };
+    draw: { xp: number; coins: number };
+  };
+}
+
+type LobbyMode = "arcade" | "quiz-duel";
+
 export default function LobbyPage() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const wsRef = useRef<WebSocket | null>(null);
   const [connected, setConnected] = useState(false);
   const [players, setPlayers] = useState<LobbyPlayer[]>([]);
@@ -35,6 +70,34 @@ export default function LobbyPage() {
   const [gameResults, setGameResults] = useState<{ players: { id: number; username: string; score: number }[] } | null>(null);
   const [playingGame, setPlayingGame] = useState<string | null>(null);
   const [botScore, setBotScore] = useState(0);
+
+  const [lobbyMode, setLobbyMode] = useState<LobbyMode>("arcade");
+  const [wagerAmount, setWagerAmount] = useState(0);
+  const [pvpChallenge, setPvpChallenge] = useState<PvpChallengeInfo | null>(null);
+  const [pvpMatch, setPvpMatch] = useState<PvpMatch | null>(null);
+  const [pvpQuestion, setPvpQuestion] = useState<PvpQuestion | null>(null);
+  const [pvpAnswered, setPvpAnswered] = useState(false);
+  const [pvpAnswerResult, setPvpAnswerResult] = useState<{ correct: boolean; correctIndex: number; explanation: string | null; points: number; totalScore: number } | null>(null);
+  const [pvpMyScore, setPvpMyScore] = useState(0);
+  const [pvpOpponentAnswered, setPvpOpponentAnswered] = useState(0);
+  const [pvpResult, setPvpResult] = useState<PvpResult | null>(null);
+  const [pvpTimer, setPvpTimer] = useState(15);
+  const pvpTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [pvpSelectedAnswer, setPvpSelectedAnswer] = useState<number | null>(null);
+
+  const startPvpTimer = useCallback(() => {
+    if (pvpTimerRef.current) clearInterval(pvpTimerRef.current);
+    setPvpTimer(15);
+    pvpTimerRef.current = setInterval(() => {
+      setPvpTimer(prev => {
+        if (prev <= 1) {
+          if (pvpTimerRef.current) clearInterval(pvpTimerRef.current);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  }, []);
 
   const connect = useCallback(() => {
     if (!user) return;
@@ -88,17 +151,91 @@ export default function LobbyPage() {
         setMatch(null);
         setPlayingGame(null);
       }
+
+      if (msg.type === "pvp_challenge_received") {
+        setPvpChallenge({ from: msg.from, wager: msg.wager || 0 });
+      }
+
+      if (msg.type === "pvp_challenge_declined") {
+        toast({ title: "Challenge Declined", description: "Your quiz duel challenge was declined." });
+      }
+
+      if (msg.type === "pvp_queued") {
+        setMyStatus("queued");
+      }
+
+      if (msg.type === "pvp_start") {
+        setMyStatus("in_game");
+        setPvpMatch({
+          roomId: msg.roomId,
+          opponent: msg.opponent,
+          wager: msg.wager,
+          totalQuestions: msg.totalQuestions,
+          isBot: msg.isBot,
+        });
+        setPvpQuestion(msg.question);
+        setPvpMyScore(0);
+        setPvpOpponentAnswered(0);
+        setPvpAnswered(false);
+        setPvpAnswerResult(null);
+        setPvpResult(null);
+        setPvpSelectedAnswer(null);
+        startPvpTimer();
+      }
+
+      if (msg.type === "pvp_answer_result") {
+        setPvpAnswerResult(msg);
+        setPvpMyScore(msg.totalScore);
+        setPvpAnswered(true);
+        if (pvpTimerRef.current) clearInterval(pvpTimerRef.current);
+      }
+
+      if (msg.type === "pvp_opponent_progress") {
+        setPvpOpponentAnswered(msg.answered);
+      }
+
+      if (msg.type === "pvp_next_question") {
+        setPvpQuestion(msg.question);
+        setPvpAnswered(false);
+        setPvpAnswerResult(null);
+        setPvpSelectedAnswer(null);
+        startPvpTimer();
+      }
+
+      if (msg.type === "pvp_result") {
+        setPvpResult(msg);
+        setMyStatus("idle");
+        if (pvpTimerRef.current) clearInterval(pvpTimerRef.current);
+        queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      }
+
+      if (msg.type === "pvp_opponent_left") {
+        toast({ title: "Opponent Left", description: "Your opponent left the quiz duel." });
+        setPvpMatch(null);
+        setPvpQuestion(null);
+        setPvpResult(null);
+        setMyStatus("idle");
+        if (pvpTimerRef.current) clearInterval(pvpTimerRef.current);
+      }
+
+      if (msg.type === "pvp_error") {
+        toast({ title: "Quiz Duel Error", description: msg.message, variant: "destructive" });
+        setMyStatus("idle");
+      }
     };
 
     ws.onclose = () => {
       setConnected(false);
       setTimeout(connect, 3000);
     };
-  }, [user]);
+  }, [user, startPvpTimer, toast]);
 
   useEffect(() => {
     connect();
-    return () => { wsRef.current?.close(); };
+    return () => {
+      wsRef.current?.close();
+      if (pvpTimerRef.current) clearInterval(pvpTimerRef.current);
+    };
   }, [connect]);
 
   const joinQueue = () => {
@@ -134,6 +271,74 @@ export default function LobbyPage() {
     setChallenge(null);
   };
 
+  const pvpChallengePlayer = (targetId: number) => {
+    wsRef.current?.send(JSON.stringify({ type: "pvp_challenge", targetId, wager: wagerAmount }));
+  };
+
+  const acceptPvpChallenge = () => {
+    if (!pvpChallenge) return;
+    wsRef.current?.send(JSON.stringify({
+      type: "pvp_accept",
+      challengerId: pvpChallenge.from.id,
+      wager: pvpChallenge.wager,
+    }));
+    setPvpChallenge(null);
+  };
+
+  const declinePvpChallenge = () => {
+    if (!pvpChallenge) return;
+    wsRef.current?.send(JSON.stringify({
+      type: "pvp_decline",
+      challengerId: pvpChallenge.from.id,
+    }));
+    setPvpChallenge(null);
+  };
+
+  const joinPvpQueue = () => {
+    wsRef.current?.send(JSON.stringify({ type: "pvp_queue", wager: wagerAmount }));
+  };
+
+  const cancelPvpQueue = () => {
+    wsRef.current?.send(JSON.stringify({ type: "pvp_cancel_queue" }));
+    setMyStatus("idle");
+  };
+
+  const pvpAnsweredRef = useRef(pvpAnswered);
+  pvpAnsweredRef.current = pvpAnswered;
+  const pvpMatchRef = useRef(pvpMatch);
+  pvpMatchRef.current = pvpMatch;
+
+  useEffect(() => {
+    if (pvpTimer === 0 && !pvpAnsweredRef.current && pvpMatchRef.current) {
+      wsRef.current?.send(JSON.stringify({
+        type: "pvp_answer",
+        roomId: pvpMatchRef.current.roomId,
+        answerIndex: -1,
+      }));
+    }
+  }, [pvpTimer]);
+
+  const submitPvpAnswer = (answerIndex: number) => {
+    if (!pvpMatch || pvpAnswered) return;
+    setPvpSelectedAnswer(answerIndex);
+    wsRef.current?.send(JSON.stringify({
+      type: "pvp_answer",
+      roomId: pvpMatch.roomId,
+      answerIndex,
+    }));
+  };
+
+  const leavePvpMatch = () => {
+    if (pvpMatch) {
+      wsRef.current?.send(JSON.stringify({ type: "pvp_leave", roomId: pvpMatch.roomId }));
+    }
+    setPvpMatch(null);
+    setPvpQuestion(null);
+    setPvpResult(null);
+    setMyStatus("idle");
+    if (pvpTimerRef.current) clearInterval(pvpTimerRef.current);
+  };
+
   const submitScore = async (score: number, won: boolean) => {
     if (match) {
       wsRef.current?.send(JSON.stringify({
@@ -155,14 +360,177 @@ export default function LobbyPage() {
     } catch {}
   };
 
+  if (pvpMatch && pvpQuestion && !pvpResult) {
+    return (
+      <div className="min-h-screen max-w-2xl mx-auto px-4 py-4">
+        <Card className="p-3 mb-4 flex items-center justify-between gap-2 bg-gradient-to-r from-orange-500/10 to-red-500/10 border-orange-500/20">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Swords className="w-5 h-5 text-orange-500" />
+            <span className="font-bold text-sm" data-testid="text-pvp-opponent">VS {pvpMatch.opponent.username}</span>
+            {pvpMatch.isBot && <Badge variant="secondary" className="text-xs"><Bot className="w-3 h-3 mr-1" /> Bot</Badge>}
+            {pvpMatch.wager > 0 && (
+              <Badge variant="outline" className="text-xs gap-1">
+                <Coins className="w-3 h-3" /> {pvpMatch.wager} wager
+              </Badge>
+            )}
+          </div>
+          <Button size="sm" variant="outline" onClick={leavePvpMatch} data-testid="button-leave-pvp">
+            <X className="w-4 h-4" />
+          </Button>
+        </Card>
+
+        <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
+          <Badge variant="outline" className="font-bold gap-1">
+            Q {pvpQuestion.index + 1}/10
+          </Badge>
+          <Badge variant={pvpTimer <= 5 ? "destructive" : "outline"} className="font-bold gap-1" data-testid="badge-pvp-timer">
+            <Timer className="w-3 h-3" /> {pvpTimer}s
+          </Badge>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-muted-foreground">You: <strong data-testid="text-pvp-my-score">{pvpMyScore}</strong></span>
+            <span className="text-xs text-muted-foreground">Opp: <strong data-testid="text-pvp-opponent-answered">{pvpOpponentAnswered}/10</strong></span>
+          </div>
+        </div>
+
+        <Card className="p-5 mb-4 border-border">
+          <h3 className="font-bold text-lg mb-4" data-testid="text-pvp-question">{pvpQuestion.text}</h3>
+
+          <div className="space-y-2">
+            {pvpQuestion.options.map((option, idx) => {
+              let variant: "outline" | "default" | "destructive" = "outline";
+              let extraClass = "";
+
+              if (pvpAnswerResult) {
+                if (idx === pvpAnswerResult.correctIndex) {
+                  extraClass = "border-green-500 bg-green-500/10 text-green-700 dark:text-green-400";
+                } else if (idx === pvpSelectedAnswer && !pvpAnswerResult.correct) {
+                  extraClass = "border-red-500 bg-red-500/10 text-red-700 dark:text-red-400";
+                }
+              } else if (idx === pvpSelectedAnswer) {
+                extraClass = "border-purple-500 bg-purple-500/10";
+              }
+
+              return (
+                <button
+                  key={idx}
+                  className={`w-full text-left p-3 rounded-md border font-medium text-sm transition-colors ${extraClass || "hover-elevate"}`}
+                  onClick={() => submitPvpAnswer(idx)}
+                  disabled={pvpAnswered || pvpTimer === 0}
+                  data-testid={`button-pvp-answer-${idx}`}
+                >
+                  <span className="font-bold mr-2">{String.fromCharCode(65 + idx)}.</span>
+                  {option}
+                </button>
+              );
+            })}
+          </div>
+
+          {pvpAnswerResult && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-4 flex items-center gap-2"
+            >
+              {pvpAnswerResult.correct ? (
+                <Badge className="bg-green-500/20 text-green-700 dark:text-green-400 gap-1">
+                  <CheckCircle className="w-3 h-3" /> Correct! +{pvpAnswerResult.points} pts
+                </Badge>
+              ) : (
+                <Badge variant="destructive" className="gap-1">
+                  <XCircle className="w-3 h-3" /> Wrong
+                </Badge>
+              )}
+              {pvpAnswerResult.explanation && (
+                <span className="text-xs text-muted-foreground">{pvpAnswerResult.explanation}</span>
+              )}
+            </motion.div>
+          )}
+
+          {pvpTimer === 0 && !pvpAnswered && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-4">
+              <Badge variant="destructive" className="gap-1">
+                <Timer className="w-3 h-3" /> Time's up!
+              </Badge>
+            </motion.div>
+          )}
+        </Card>
+
+        <div className="flex justify-center gap-6">
+          <div className="text-center">
+            <p className="text-xs text-muted-foreground mb-1">Your Score</p>
+            <p className="text-2xl font-black" data-testid="text-pvp-score-display">{pvpMyScore}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (pvpResult) {
+    const myResult = pvpResult.players.find(p => p.id === user?.id);
+    const opponentResult = pvpResult.players.find(p => p.id !== user?.id);
+    const won = pvpResult.winnerId === user?.id;
+    const isDraw = pvpResult.winnerId === null;
+
+    return (
+      <div className="min-h-screen max-w-4xl mx-auto px-4 py-8 flex items-center justify-center">
+        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+          <Card className="p-8 max-w-md mx-auto text-center border-border">
+            {won ? <Crown className="w-16 h-16 text-yellow-500 mx-auto mb-4" /> :
+             isDraw ? <Swords className="w-16 h-16 text-orange-500 mx-auto mb-4" /> :
+             <Swords className="w-16 h-16 text-blue-500 mx-auto mb-4" />}
+            <h2 className="text-2xl font-black mb-2" data-testid="text-pvp-result-title">
+              {won ? "You Won!" : isDraw ? "It's a Draw!" : "Good Fight!"}
+            </h2>
+            <p className="text-sm text-muted-foreground mb-6">Quiz Duel Complete</p>
+
+            <div className="grid grid-cols-2 gap-4 mb-6">
+              {pvpResult.players.map((p) => (
+                <div key={p.id} className={`p-4 rounded-md ${p.id === user?.id ? "bg-purple-500/10 border border-purple-500/30" : "bg-muted"}`}>
+                  <p className="font-bold text-sm" data-testid={`text-pvp-result-name-${p.id}`}>{p.username}</p>
+                  <p className="text-3xl font-black" data-testid={`text-pvp-result-score-${p.id}`}>{p.score}</p>
+                  <p className="text-xs text-muted-foreground">{p.answered}/10 answered</p>
+                </div>
+              ))}
+            </div>
+
+            <Card className="p-3 mb-6 bg-muted/50 border-border">
+              <p className="text-xs font-bold mb-1">Rewards</p>
+              {won && (
+                <div className="flex items-center justify-center gap-3 text-sm">
+                  <span className="text-green-600 dark:text-green-400 font-bold">+{pvpResult.rewards.winner.xp} XP</span>
+                  <span className="text-yellow-600 dark:text-yellow-400 font-bold">+{pvpResult.rewards.winner.coins} coins</span>
+                </div>
+              )}
+              {!won && !isDraw && (
+                <div className="flex items-center justify-center gap-3 text-sm">
+                  <span className="text-green-600 dark:text-green-400 font-bold">+{pvpResult.rewards.loser.xp} XP</span>
+                  {pvpResult.wager > 0 && <span className="text-red-600 dark:text-red-400 font-bold">{pvpResult.rewards.loser.coins} coins</span>}
+                </div>
+              )}
+              {isDraw && (
+                <div className="flex items-center justify-center gap-3 text-sm">
+                  <span className="text-green-600 dark:text-green-400 font-bold">+{pvpResult.rewards.draw.xp} XP</span>
+                </div>
+              )}
+            </Card>
+
+            <Button onClick={() => { setPvpResult(null); setPvpMatch(null); }} className="font-bold gap-2" data-testid="button-pvp-back-lobby">
+              <ArrowLeft className="w-4 h-4" /> Back to Lobby
+            </Button>
+          </Card>
+        </motion.div>
+      </div>
+    );
+  }
+
   if (playingGame && match && !gameResults) {
     const game = GAME_MODES.find((g) => g.id === playingGame);
     if (game) {
       return (
         <div className="min-h-screen">
           <div className="max-w-4xl mx-auto px-4 py-2">
-            <Card className="p-3 mb-4 flex items-center justify-between bg-gradient-to-r from-purple-500/10 to-blue-500/10 border-purple-500/20">
-              <div className="flex items-center gap-2">
+            <Card className="p-3 mb-4 flex items-center justify-between gap-2 bg-gradient-to-r from-purple-500/10 to-blue-500/10 border-purple-500/20">
+              <div className="flex items-center gap-2 flex-wrap">
                 <Swords className="w-5 h-5 text-purple-500" />
                 <span className="font-bold text-sm">VS {match.opponent.username}</span>
                 {match.isBot && <Badge variant="secondary" className="text-xs"><Bot className="w-3 h-3 mr-1" /> Bot</Badge>}
@@ -203,7 +571,7 @@ export default function LobbyPage() {
 
             <div className="grid grid-cols-2 gap-4 mb-6">
               {gameResults.players.map((p) => (
-                <div key={p.id} className={`p-4 rounded-lg ${p.id === user?.id ? "bg-purple-500/10 border border-purple-500/30" : "bg-muted"}`}>
+                <div key={p.id} className={`p-4 rounded-md ${p.id === user?.id ? "bg-purple-500/10 border border-purple-500/30" : "bg-muted"}`}>
                   <p className="font-bold text-sm">{p.username}</p>
                   <p className="text-3xl font-black">{p.score}</p>
                 </div>
@@ -221,7 +589,7 @@ export default function LobbyPage() {
 
   return (
     <div className="min-h-screen max-w-6xl mx-auto px-4 py-8">
-      <div className="flex items-center gap-3 mb-6">
+      <div className="flex items-center gap-3 mb-6 flex-wrap">
         <h1 className="text-3xl font-black flex items-center gap-3">
           <Users className="w-8 h-8 text-purple-500" /> Multiplayer Lobby
         </h1>
@@ -230,10 +598,29 @@ export default function LobbyPage() {
         </Badge>
       </div>
 
-      {challenge && (
+      <div className="flex gap-2 mb-6">
+        <Button
+          variant={lobbyMode === "arcade" ? "default" : "outline"}
+          onClick={() => setLobbyMode("arcade")}
+          className="font-bold gap-2"
+          data-testid="button-mode-arcade"
+        >
+          <Gamepad2 className="w-4 h-4" /> Arcade
+        </Button>
+        <Button
+          variant={lobbyMode === "quiz-duel" ? "default" : "outline"}
+          onClick={() => setLobbyMode("quiz-duel")}
+          className="font-bold gap-2"
+          data-testid="button-mode-quiz-duel"
+        >
+          <Swords className="w-4 h-4" /> Quiz Duel
+        </Button>
+      </div>
+
+      {challenge && lobbyMode === "arcade" && (
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
           <Card className="p-4 mb-6 bg-gradient-to-r from-yellow-500/10 to-orange-500/10 border-yellow-500/30">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2">
                 <Swords className="w-5 h-5 text-yellow-500" />
                 <span className="font-bold">{challenge.from.username} challenges you!</span>
@@ -251,47 +638,129 @@ export default function LobbyPage() {
         </motion.div>
       )}
 
-      <div className="grid md:grid-cols-3 gap-6">
-        <div className="md:col-span-1">
-          <Card className="p-5 border-border">
-            <h3 className="font-bold mb-3 flex items-center gap-2">
-              <Gamepad2 className="w-4 h-4" /> Select Game
-            </h3>
-            <div className="space-y-1 max-h-64 overflow-y-auto">
-              {GAME_MODES.filter((g) => !g.isSecret).map((game) => (
-                <button
-                  key={game.id}
-                  className={`w-full text-left p-2 rounded-lg text-sm font-medium transition-colors ${
-                    selectedGameId === game.id ? "bg-purple-500/20 text-purple-500" : "hover:bg-muted"
-                  }`}
-                  onClick={() => setSelectedGameId(game.id)}
-                  data-testid={`select-game-${game.id}`}
-                >
-                  {game.name}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-4 space-y-2">
-              {myStatus === "idle" && (
-                <Button onClick={joinQueue} className="w-full font-bold gap-2" data-testid="button-find-match">
-                  <Search className="w-4 h-4" /> Find Match
+      {pvpChallenge && (
+        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
+          <Card className="p-4 mb-6 bg-gradient-to-r from-orange-500/10 to-red-500/10 border-orange-500/30">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Swords className="w-5 h-5 text-orange-500" />
+                <span className="font-bold">{pvpChallenge.from.username} challenges you to a Quiz Duel!</span>
+                {pvpChallenge.wager > 0 && (
+                  <Badge variant="outline" className="gap-1">
+                    <Coins className="w-3 h-3" /> {pvpChallenge.wager} coin wager
+                  </Badge>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" onClick={acceptPvpChallenge} className="font-bold gap-1" data-testid="button-accept-pvp-challenge">
+                  Accept
                 </Button>
-              )}
-              {myStatus === "queued" && (
-                <div className="text-center">
-                  <div className="flex items-center justify-center gap-2 mb-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span className="text-sm font-bold">Searching...</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground mb-2">Bot fills in after 5 seconds</p>
-                  <Button variant="outline" onClick={cancelQueue} className="font-bold text-sm" data-testid="button-cancel-queue">
-                    Cancel
-                  </Button>
-                </div>
-              )}
+                <Button size="sm" variant="outline" onClick={declinePvpChallenge} data-testid="button-decline-pvp-challenge">
+                  Decline
+                </Button>
+              </div>
             </div>
           </Card>
+        </motion.div>
+      )}
+
+      <div className="grid md:grid-cols-3 gap-6">
+        <div className="md:col-span-1">
+          {lobbyMode === "arcade" ? (
+            <Card className="p-5 border-border">
+              <h3 className="font-bold mb-3 flex items-center gap-2">
+                <Gamepad2 className="w-4 h-4" /> Select Game
+              </h3>
+              <div className="space-y-1 max-h-64 overflow-y-auto">
+                {GAME_MODES.filter((g) => !g.isSecret).map((game) => (
+                  <button
+                    key={game.id}
+                    className={`w-full text-left p-2 rounded-md text-sm font-medium transition-colors ${
+                      selectedGameId === game.id ? "bg-purple-500/20 text-purple-500" : "hover-elevate"
+                    }`}
+                    onClick={() => setSelectedGameId(game.id)}
+                    data-testid={`select-game-${game.id}`}
+                  >
+                    {game.name}
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-4 space-y-2">
+                {myStatus === "idle" && (
+                  <Button onClick={joinQueue} className="w-full font-bold gap-2" data-testid="button-find-match">
+                    <Search className="w-4 h-4" /> Find Match
+                  </Button>
+                )}
+                {myStatus === "queued" && (
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-2 mb-2">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span className="text-sm font-bold">Searching...</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mb-2">Bot fills in after 5 seconds</p>
+                    <Button variant="outline" onClick={cancelQueue} className="font-bold text-sm" data-testid="button-cancel-queue">
+                      Cancel
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </Card>
+          ) : (
+            <Card className="p-5 border-border">
+              <h3 className="font-bold mb-3 flex items-center gap-2">
+                <Swords className="w-4 h-4" /> Quiz Duel
+              </h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Answer 10 community questions head-to-head. Earn points for correct answers, bonus for speed!
+              </p>
+
+              <div className="mb-4">
+                <label className="text-xs font-bold text-muted-foreground mb-1 block">Coin Wager (optional)</label>
+                <Input
+                  type="number"
+                  min={0}
+                  max={user?.coins || 0}
+                  value={wagerAmount}
+                  onChange={(e) => setWagerAmount(Math.max(0, parseInt(e.target.value) || 0))}
+                  data-testid="input-wager"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Your coins: {user?.coins || 0}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                {myStatus === "idle" && (
+                  <Button onClick={joinPvpQueue} className="w-full font-bold gap-2" data-testid="button-find-duel">
+                    <Search className="w-4 h-4" /> Find Duel
+                  </Button>
+                )}
+                {myStatus === "queued" && (
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-2 mb-2">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span className="text-sm font-bold">Searching for opponent...</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mb-2">SciBot joins after 10 seconds</p>
+                    <Button variant="outline" onClick={cancelPvpQueue} className="font-bold text-sm" data-testid="button-cancel-pvp-queue">
+                      Cancel
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-4 p-3 bg-muted rounded-md">
+                <p className="text-xs font-bold mb-2">How it works</p>
+                <ul className="text-xs text-muted-foreground space-y-1">
+                  <li>10 questions from community packs</li>
+                  <li>15s per question</li>
+                  <li>+1 pt correct, +0.5 bonus if under 5s</li>
+                  <li>Winner: 100 XP + 50 coins (+ wager)</li>
+                </ul>
+              </div>
+            </Card>
+          )}
         </div>
 
         <div className="md:col-span-2">
@@ -304,12 +773,16 @@ export default function LobbyPage() {
               <div className="text-center py-8">
                 <Users className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
                 <p className="text-muted-foreground font-medium">No other players online right now</p>
-                <p className="text-sm text-muted-foreground mt-1">Use "Find Match" to play against a bot!</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {lobbyMode === "arcade"
+                    ? 'Use "Find Match" to play against a bot!'
+                    : 'Use "Find Duel" to play against SciBot!'}
+                </p>
               </div>
             ) : (
               <div className="space-y-2">
                 {players.map((player) => (
-                  <div key={player.id} className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                  <div key={player.id} className="flex items-center justify-between gap-2 p-3 bg-muted rounded-md flex-wrap">
                     <div className="flex items-center gap-2">
                       <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center text-white text-xs font-bold">
                         {player.username[0].toUpperCase()}
@@ -322,15 +795,29 @@ export default function LobbyPage() {
                       </div>
                     </div>
                     {player.status === "idle" && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="font-bold gap-1"
-                        onClick={() => challengePlayer(player.id)}
-                        data-testid={`button-challenge-${player.id}`}
-                      >
-                        <Swords className="w-3 h-3" /> Challenge
-                      </Button>
+                      <div className="flex gap-2">
+                        {lobbyMode === "arcade" ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="font-bold gap-1"
+                            onClick={() => challengePlayer(player.id)}
+                            data-testid={`button-challenge-${player.id}`}
+                          >
+                            <Gamepad2 className="w-3 h-3" /> Challenge
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="font-bold gap-1"
+                            onClick={() => pvpChallengePlayer(player.id)}
+                            data-testid={`button-pvp-challenge-${player.id}`}
+                          >
+                            <Swords className="w-3 h-3" /> Quiz Duel
+                          </Button>
+                        )}
+                      </div>
                     )}
                   </div>
                 ))}

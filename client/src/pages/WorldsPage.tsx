@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -90,6 +90,42 @@ function getBossQuestions(bossId: string, yearLevel: number, mutationLevel: numb
   });
 }
 
+type BossSkill = {
+  id: string;
+  name: string;
+  description: string;
+  icon: typeof Shield;
+  color: string;
+  bgColor: string;
+};
+
+const WORLD_BOSS_SKILLS: Record<string, BossSkill> = {
+  shieldBurst: { id: "shieldBurst", name: "Shield Burst", description: "Boss blocks 80% of your next attack!", icon: Shield, color: "text-cyan-400", bgColor: "bg-cyan-500/20 border-cyan-500/40" },
+  mindWarp: { id: "mindWarp", name: "Mind Warp", description: "Answers will shuffle in 3 seconds!", icon: Orbit, color: "text-purple-400", bgColor: "bg-purple-500/20 border-purple-500/40" },
+  powerDrain: { id: "powerDrain", name: "Power Drain", description: "Boss steals 10 HP from you!", icon: Zap, color: "text-red-400", bgColor: "bg-red-500/20 border-red-500/40" },
+  doubleStrike: { id: "doubleStrike", name: "Double Strike", description: "Wrong answers deal 2x damage!", icon: Swords, color: "text-orange-400", bgColor: "bg-orange-500/20 border-orange-500/40" },
+};
+
+function getWorldBossAvailableSkills(mutationLevel: number): string[] {
+  if (mutationLevel >= 2) return ["shieldBurst", "mindWarp", "powerDrain", "doubleStrike"];
+  if (mutationLevel === 1) return ["shieldBurst", "powerDrain"];
+  return [];
+}
+
+function shouldWorldBossActivateSkill(questionIndex: number, mutationLevel: number): boolean {
+  if (mutationLevel === 0 || questionIndex === 0) return false;
+  if (mutationLevel >= 2) {
+    return questionIndex % 2 === 0 || (questionIndex % 3 === 0 && Math.random() > 0.3);
+  }
+  return questionIndex % 3 === 0 && Math.random() > 0.4;
+}
+
+function pickWorldBossRandomSkill(mutationLevel: number): BossSkill | null {
+  const skills = getWorldBossAvailableSkills(mutationLevel);
+  if (skills.length === 0) return null;
+  return WORLD_BOSS_SKILLS[skills[Math.floor(Math.random() * skills.length)]];
+}
+
 function getBossForm(boss: BossBattle, defeatCount: number) {
   if (defeatCount === 0 || boss.mutations.length === 0) {
     return { name: boss.name, title: boss.title, description: boss.description, icon: boss.icon, gradient: boss.gradient, phases: boss.phases, difficulty: boss.difficulty, reward: boss.reward, badgeId: boss.badgeId, mutationLevel: 0 };
@@ -102,6 +138,24 @@ function getBossForm(boss: BossBattle, defeatCount: number) {
   return { name: mut.name, title: mut.title, description: mut.description, icon: mut.icon, gradient: mut.gradient, phases: mut.phases, difficulty: mut.difficulty, reward: mut.reward, badgeId: mut.badgeId, mutationLevel: defeatCount };
 }
 
+const WBP_ICON_MAP: Record<string, typeof Shield> = {
+  "bp-shield-potion": Shield,
+  "bp-time-freeze": Timer,
+  "bp-double-damage": Swords,
+  "bp-heal-potion": Heart,
+  "bp-mirror-shield": Sparkles,
+  "bp-quick-draw": Zap,
+};
+
+const WBP_COLORS: Record<string, { text: string; bg: string }> = {
+  "bp-shield-potion": { text: "text-cyan-400", bg: "bg-cyan-500/20 border-cyan-500/40" },
+  "bp-time-freeze": { text: "text-amber-400", bg: "bg-amber-500/20 border-amber-500/40" },
+  "bp-double-damage": { text: "text-red-400", bg: "bg-red-500/20 border-red-500/40" },
+  "bp-heal-potion": { text: "text-pink-400", bg: "bg-pink-500/20 border-pink-500/40" },
+  "bp-mirror-shield": { text: "text-purple-400", bg: "bg-purple-500/20 border-purple-500/40" },
+  "bp-quick-draw": { text: "text-yellow-400", bg: "bg-yellow-500/20 border-yellow-500/40" },
+};
+
 function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, hasLuckyAnswer = false, hasBossInsight = false, hasScienceScanner = false }: {
   boss: BossBattle;
   bossForm: ReturnType<typeof getBossForm>;
@@ -112,6 +166,7 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, has
   hasBossInsight?: boolean;
   hasScienceScanner?: boolean;
 }) {
+  const { toast } = useToast();
   const questionsRef = useRef<BossQ[] | null>(null);
   if (!questionsRef.current) {
     const allQuestions = getBossQuestions(boss.id, yearLevel, bossForm.mutationLevel);
@@ -136,6 +191,76 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, has
   const [won, setWon] = useState(false);
   const [insightUsed, setInsightUsed] = useState(false);
   const [eliminatedOptions, setEliminatedOptions] = useState<number[]>([]);
+  const [activeSkill, setActiveSkill] = useState<BossSkill | null>(null);
+  const [skillAnimating, setSkillAnimating] = useState(false);
+  const [mindWarpShuffled, setMindWarpShuffled] = useState(false);
+  const [displayOptions, setDisplayOptions] = useState<string[] | null>(null);
+  const [displayCorrect, setDisplayCorrect] = useState<number | null>(null);
+
+  const { data: wbpData } = useQuery<{ powerups: any[]; owned: Record<string, number> }>({
+    queryKey: ["/api/battle-powerups"],
+  });
+  const [localWbpCounts, setLocalWbpCounts] = useState<Record<string, number> | null>(null);
+  const wbpCounts = localWbpCounts ?? wbpData?.owned ?? {};
+  const hasWbpPowerups = Object.values(wbpCounts).some(c => c > 0);
+  const [activePowerup, setActivePowerup] = useState<string | null>(null);
+  const [powerupUsedThisQ, setPowerupUsedThisQ] = useState(false);
+  const [shieldActive, setShieldActive] = useState(false);
+  const [timerFrozen, setTimerFrozen] = useState(false);
+  const [doubleDamageActive, setDoubleDamageActive] = useState(false);
+  const [quickDrawActive, setQuickDrawActive] = useState(false);
+  const [quickDrawTime, setQuickDrawTime] = useState<number | null>(null);
+
+  const useWbpPowerup = useCallback(async (powerupId: string) => {
+    if (powerupUsedThisQ || selected !== null || gameOver) return;
+    const count = wbpCounts[powerupId] || 0;
+    if (count <= 0) return;
+
+    setLocalWbpCounts(prev => {
+      const next = { ...(prev ?? wbpCounts) };
+      next[powerupId] = (next[powerupId] || 0) - 1;
+      if (next[powerupId] <= 0) delete next[powerupId];
+      return next;
+    });
+    setPowerupUsedThisQ(true);
+    setActivePowerup(powerupId);
+
+    apiRequest("POST", "/api/battle-powerup/use", { powerupId }).catch(() => {});
+
+    if (powerupId === "bp-shield-potion") {
+      setShieldActive(true);
+      toast({ title: "Shield Potion Active!", description: "Your next wrong answer won't deal damage." });
+    } else if (powerupId === "bp-time-freeze") {
+      setTimerFrozen(true);
+      toast({ title: "Time Freeze!", description: "Timer is paused for this question." });
+    } else if (powerupId === "bp-double-damage") {
+      setDoubleDamageActive(true);
+      toast({ title: "Double Damage!", description: "Your next correct answer deals 2x damage!" });
+    } else if (powerupId === "bp-heal-potion") {
+      setPlayerHP(prev => Math.min(100, prev + 25));
+      toast({ title: "Heal Potion!", description: "Restored 25 HP!" });
+    } else if (powerupId === "bp-mirror-shield") {
+      if (activeSkill) {
+        setActiveSkill(null);
+        setBossHP(prev => Math.max(0, prev - 10));
+        toast({ title: "Mirror Shield!", description: "Boss skill cancelled and boss took 10 damage!" });
+      } else {
+        setBossHP(prev => Math.max(0, prev - 10));
+        toast({ title: "Mirror Shield!", description: "No boss skill active, but boss took 10 damage!" });
+      }
+    } else if (powerupId === "bp-quick-draw") {
+      setQuickDrawActive(true);
+      setQuickDrawTime(Date.now());
+      toast({ title: "Quick Draw!", description: "Answer within 3 seconds for +50% damage!" });
+    }
+  }, [powerupUsedThisQ, selected, gameOver, wbpCounts, activeSkill, wbpData, toast]);
+
+  const timerMax = bossForm.mutationLevel === 0 ? 0 : bossForm.mutationLevel === 1 ? 20 : 12;
+  const [timer, setTimer] = useState(timerMax);
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  const gameOverRef = useRef(gameOver);
+  gameOverRef.current = gameOver;
 
   useEffect(() => {
     if (hasLuckyAnswer && selected === null && currentQ < questions.length) {
@@ -146,18 +271,43 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, has
     }
   }, [currentQ, hasLuckyAnswer]);
 
-  const timerMax = bossForm.mutationLevel === 0 ? 0 : bossForm.mutationLevel === 1 ? 20 : 12;
-  const [timer, setTimer] = useState(timerMax);
-  const selectedRef = useRef(selected);
-  selectedRef.current = selected;
-  const gameOverRef = useRef(gameOver);
-  gameOverRef.current = gameOver;
+  useEffect(() => {
+    if (gameOver || selected !== null) return;
+    const skill = shouldWorldBossActivateSkill(currentQ, bossForm.mutationLevel) ? pickWorldBossRandomSkill(bossForm.mutationLevel) : null;
+    setActiveSkill(skill);
+    setMindWarpShuffled(false);
+    setDisplayOptions(null);
+    setDisplayCorrect(null);
+    if (skill) {
+      setSkillAnimating(true);
+      setTimeout(() => setSkillAnimating(false), 1500);
+      if (skill.id === "powerDrain") {
+        setPlayerHP(prev => Math.max(0, prev - 10));
+      }
+      if (skill.id === "mindWarp") {
+        setTimeout(() => {
+          if (selectedRef.current !== null || gameOverRef.current) return;
+          const currentQuestion = questions[currentQ];
+          if (!currentQuestion) return;
+          const correctAnswer = currentQuestion.options[currentQuestion.correct];
+          const shuffled = [...currentQuestion.options].sort(() => Math.random() - 0.5);
+          setDisplayOptions(shuffled);
+          setDisplayCorrect(shuffled.indexOf(correctAnswer));
+          setMindWarpShuffled(true);
+        }, 3000);
+      }
+    }
+  }, [currentQ]);
+
+  const timerFrozenRef = useRef(timerFrozen);
+  timerFrozenRef.current = timerFrozen;
 
   useEffect(() => {
     if (timerMax <= 0 || selected !== null || gameOver) return;
     setTimer(timerMax);
     const interval = setInterval(() => {
       if (selectedRef.current !== null || gameOverRef.current) { clearInterval(interval); return; }
+      if (timerFrozenRef.current) return;
       setTimer(prev => {
         if (prev <= 1) { clearInterval(interval); return 0; }
         return prev - 1;
@@ -183,13 +333,33 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, has
   const handleAnswer = (idx: number) => {
     if (selected !== null) return;
     const q = questions[currentQ];
+    const effectiveCorrect = (displayCorrect !== null && mindWarpShuffled) ? displayCorrect : q.correct;
     setSelected(idx);
     setShowExplanation(true);
 
-    const isCorrect = idx === q.correct;
-    const damage = 100 / questions.length + 5;
+    const isCorrect = idx === effectiveCorrect;
+    let damage = 100 / questions.length + 5;
+    if (isCorrect && activeSkill?.id === "shieldBurst") {
+      damage = damage * 0.2;
+    }
+    if (isCorrect && doubleDamageActive) {
+      damage = damage * 2;
+    }
+    if (isCorrect && quickDrawActive && quickDrawTime) {
+      const elapsed = (Date.now() - quickDrawTime) / 1000;
+      if (elapsed <= 3) {
+        damage = damage * 1.5;
+      }
+    }
+    let actualWrongDamage = wrongDamage;
+    if (!isCorrect && activeSkill?.id === "doubleStrike") {
+      actualWrongDamage = wrongDamage * 2;
+    }
+    if (!isCorrect && shieldActive) {
+      actualWrongDamage = 0;
+    }
     const nextBossHP = isCorrect ? Math.max(0, bossHP - damage) : Math.min(100, bossHP + bossHealOnWrong);
-    const nextPlayerHP = isCorrect ? playerHP : Math.max(0, playerHP - wrongDamage);
+    const nextPlayerHP = isCorrect ? playerHP : Math.max(0, playerHP - actualWrongDamage);
     setBossHP(nextBossHP);
     setPlayerHP(nextPlayerHP);
 
@@ -198,6 +368,17 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, has
       setShowExplanation(false);
       setInsightUsed(false);
       setEliminatedOptions([]);
+      setActiveSkill(null);
+      setDisplayOptions(null);
+      setDisplayCorrect(null);
+      setMindWarpShuffled(false);
+      setActivePowerup(null);
+      setPowerupUsedThisQ(false);
+      setShieldActive(false);
+      setTimerFrozen(false);
+      setDoubleDamageActive(false);
+      setQuickDrawActive(false);
+      setQuickDrawTime(null);
       if (nextBossHP <= 0) { setWon(true); setGameOver(true); }
       else if (nextPlayerHP <= 0) { setWon(false); setGameOver(true); }
       else if (currentQ + 1 >= questions.length) { setWon(nextBossHP < 30); setGameOver(true); }
@@ -266,7 +447,13 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, has
     );
   }
 
-  const q = questions[currentQ];
+  const effectiveQ = (() => {
+    const base = questions[currentQ];
+    if (displayOptions && mindWarpShuffled && displayCorrect !== null) {
+      return { ...base, options: displayOptions, correct: displayCorrect };
+    }
+    return base;
+  })();
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-6">
@@ -302,6 +489,42 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, has
           )}
         </div>
       </div>
+
+      <AnimatePresence>
+        {activeSkill && skillAnimating && (
+          <motion.div
+            key={`skill-${currentQ}`}
+            initial={{ opacity: 0, scale: 0.8, y: -20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.8, y: -20 }}
+            transition={{ type: "spring", duration: 0.5 }}
+            className="mb-4"
+          >
+            <Card className={`p-4 border-2 ${activeSkill.bgColor}`} data-testid="card-world-boss-skill-alert">
+              <div className="flex items-center gap-3">
+                <motion.div
+                  animate={{ rotate: [0, 15, -15, 0], scale: [1, 1.2, 1] }}
+                  transition={{ duration: 0.6, repeat: 1 }}
+                >
+                  <activeSkill.icon className={`w-6 h-6 ${activeSkill.color}`} />
+                </motion.div>
+                <div>
+                  <p className={`text-sm font-black ${activeSkill.color}`}>{activeSkill.name}!</p>
+                  <p className="text-xs text-gray-400 font-semibold">{activeSkill.description}</p>
+                </div>
+              </div>
+            </Card>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {activeSkill && !skillAnimating && selected === null && (
+        <div className="mb-3 flex items-center gap-2" data-testid="indicator-active-world-boss-skill">
+          <Badge className={`text-xs font-bold gap-1.5 ${activeSkill.bgColor} ${activeSkill.color} border`}>
+            <activeSkill.icon className="w-3 h-3" /> {activeSkill.name} Active
+          </Badge>
+        </div>
+      )}
 
       {timerMax > 0 && (
         <div className="flex items-center justify-center gap-2 mb-3">
@@ -342,12 +565,56 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, has
         </Card>
       </div>
 
+      {hasWbpPowerups && (
+        <div className="mb-4" data-testid="powerup-toolbar-world">
+          <div className="flex items-center gap-2 flex-wrap">
+            {Object.entries(wbpCounts).filter(([_, c]) => c > 0).map(([id, count]) => {
+              const BpIcon = WBP_ICON_MAP[id] || Shield;
+              const colors = WBP_COLORS[id] || { text: "text-gray-400", bg: "bg-gray-500/20 border-gray-500/40" };
+              const isActive = activePowerup === id;
+              const bpInfo = wbpData?.powerups?.find((p: any) => p.id === id);
+              return (
+                <Button
+                  key={id}
+                  size="sm"
+                  variant="outline"
+                  disabled={powerupUsedThisQ || selected !== null || gameOver}
+                  className={`gap-1.5 font-bold text-xs border ${colors.bg} ${colors.text} ${isActive ? "ring-2 ring-white/50" : ""}`}
+                  onClick={() => useWbpPowerup(id)}
+                  data-testid={`button-powerup-${id}`}
+                >
+                  <BpIcon className="w-3.5 h-3.5" />
+                  <span>{bpInfo?.name || id.replace("bp-", "").replace(/-/g, " ")}</span>
+                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0 min-w-0">{count}</Badge>
+                </Button>
+              );
+            })}
+          </div>
+          <AnimatePresence>
+            {activePowerup && (
+              <motion.div
+                initial={{ opacity: 0, y: -5 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="mt-2"
+              >
+                <Badge className={`text-xs font-bold gap-1.5 ${WBP_COLORS[activePowerup]?.bg || ""} ${WBP_COLORS[activePowerup]?.text || ""} border`}>
+                  {(() => { const I = WBP_ICON_MAP[activePowerup]; return I ? <I className="w-3 h-3" /> : null; })()}
+                  {wbpData?.powerups?.find((p: any) => p.id === activePowerup)?.name || activePowerup} Active
+                </Badge>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
+
       <Card className={`p-6 mb-4 ${bossForm.mutationLevel === 0 ? "bg-gray-900/80 border-gray-700" : bossForm.mutationLevel === 1 ? "bg-gray-900/80 border-orange-700/30" : "bg-gray-900/80 border-purple-700/30"}`}>
         <p className="text-xs text-gray-400 mb-2 font-semibold">Question {currentQ + 1} of {questions.length}</p>
-        <h3 className="text-lg font-bold text-white mb-4">{q.question}</h3>
+        <h3 className="text-lg font-bold text-white mb-4">{effectiveQ.question}</h3>
         <div className="grid grid-cols-1 gap-2">
-          {q.options.map((opt, idx) => {
+          {effectiveQ.options.map((opt, idx) => {
             const isEliminated = eliminatedOptions.includes(idx);
+            const eCorrect = (displayCorrect !== null && mindWarpShuffled) ? displayCorrect : effectiveQ.correct;
             if (isEliminated && selected === null) return (
               <button key={idx} className="w-full text-left p-3 rounded-lg border font-medium bg-gray-800/30 border-gray-800 text-gray-600 line-through opacity-50 cursor-not-allowed" disabled data-testid={`world-boss-option-${idx}`}>
                 {opt}
@@ -355,7 +622,7 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, has
             );
             let btnClass = "w-full text-left p-3 rounded-lg border font-medium transition-all ";
             if (selected !== null) {
-              if (idx === q.correct) btnClass += "bg-green-500/20 border-green-500 text-green-300";
+              if (idx === eCorrect) btnClass += "bg-green-500/20 border-green-500 text-green-300";
               else if (idx === selected) btnClass += "bg-red-500/20 border-red-500 text-red-300";
               else btnClass += "bg-gray-800/50 border-gray-700 text-gray-500";
             } else {
@@ -370,7 +637,7 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, has
         </div>
         {showExplanation && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-4 p-3 bg-blue-900/30 border border-blue-700/50 rounded-lg">
-            <p className="text-sm text-blue-300">{q.explanation}</p>
+            <p className="text-sm text-blue-300">{effectiveQ.explanation}</p>
           </motion.div>
         )}
       </Card>

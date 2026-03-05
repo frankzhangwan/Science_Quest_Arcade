@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,10 +15,65 @@ import { useAuth } from "@/hooks/use-auth";
 import type { BossBattle, BossMutation } from "@shared/schema";
 import { BOSS_QUESTIONS_BY_YEAR, type BossQ } from "@/lib/bossQuestions";
 import { motion, AnimatePresence } from "framer-motion";
+import { useQuery } from "@tanstack/react-query";
+
+const BP_ICON_MAP: Record<string, typeof Shield> = {
+  "bp-shield-potion": Shield,
+  "bp-time-freeze": Timer,
+  "bp-double-damage": Swords,
+  "bp-heal-potion": Heart,
+  "bp-mirror-shield": Sparkles,
+  "bp-quick-draw": Zap,
+};
+
+const BP_COLORS: Record<string, { text: string; bg: string }> = {
+  "bp-shield-potion": { text: "text-cyan-400", bg: "bg-cyan-500/20 border-cyan-500/40" },
+  "bp-time-freeze": { text: "text-amber-400", bg: "bg-amber-500/20 border-amber-500/40" },
+  "bp-double-damage": { text: "text-red-400", bg: "bg-red-500/20 border-red-500/40" },
+  "bp-heal-potion": { text: "text-pink-400", bg: "bg-pink-500/20 border-pink-500/40" },
+  "bp-mirror-shield": { text: "text-purple-400", bg: "bg-purple-500/20 border-purple-500/40" },
+  "bp-quick-draw": { text: "text-yellow-400", bg: "bg-yellow-500/20 border-yellow-500/40" },
+};
 
 const ICON_MAP: Record<string, any> = {
   CloudLightning, Zap, Bug, FlaskConical, Orbit, Shield, Crown, Timer, Star, Moon, Cpu, Mountain, Settings, Waves, Flame, Snowflake, TreePine, Diamond, Skull, Atom,
 };
+
+type BossSkill = {
+  id: string;
+  name: string;
+  description: string;
+  icon: typeof Shield;
+  color: string;
+  bgColor: string;
+};
+
+const BOSS_SKILLS: Record<string, BossSkill> = {
+  shieldBurst: { id: "shieldBurst", name: "Shield Burst", description: "Boss blocks 80% of your next attack!", icon: Shield, color: "text-cyan-400", bgColor: "bg-cyan-500/20 border-cyan-500/40" },
+  mindWarp: { id: "mindWarp", name: "Mind Warp", description: "Answers will shuffle in 3 seconds!", icon: Orbit, color: "text-purple-400", bgColor: "bg-purple-500/20 border-purple-500/40" },
+  powerDrain: { id: "powerDrain", name: "Power Drain", description: "Boss steals 10 HP from you!", icon: Zap, color: "text-red-400", bgColor: "bg-red-500/20 border-red-500/40" },
+  doubleStrike: { id: "doubleStrike", name: "Double Strike", description: "Wrong answers deal 2x damage!", icon: Swords, color: "text-orange-400", bgColor: "bg-orange-500/20 border-orange-500/40" },
+};
+
+function getAvailableSkills(mutationLevel: number): string[] {
+  if (mutationLevel >= 2) return ["shieldBurst", "mindWarp", "powerDrain", "doubleStrike"];
+  if (mutationLevel === 1) return ["shieldBurst", "powerDrain"];
+  return [];
+}
+
+function shouldActivateSkill(questionIndex: number, mutationLevel: number): boolean {
+  if (mutationLevel === 0 || questionIndex === 0) return false;
+  if (mutationLevel >= 2) {
+    return questionIndex % 2 === 0 || (questionIndex % 3 === 0 && Math.random() > 0.3);
+  }
+  return questionIndex % 3 === 0 && Math.random() > 0.4;
+}
+
+function pickRandomSkill(mutationLevel: number): BossSkill | null {
+  const skills = getAvailableSkills(mutationLevel);
+  if (skills.length === 0) return null;
+  return BOSS_SKILLS[skills[Math.floor(Math.random() * skills.length)]];
+}
 
 interface BossPageProps {
   onAddXP: (amount: number) => void;
@@ -93,6 +148,7 @@ function getBossForm(boss: BossBattle, defeatCount: number): { name: string; tit
 }
 
 function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay = false, hasBossInsight = false, hasLuckyAnswer = false, hasScienceScanner = false }: { boss: BossBattle; bossForm: ReturnType<typeof getBossForm>; onComplete: (won: boolean) => void; onBack: () => void; yearLevel?: number; isReplay?: boolean; hasBossInsight?: boolean; hasLuckyAnswer?: boolean; hasScienceScanner?: boolean }) {
+  const { toast } = useToast();
   const questionsRef = useRef<BossQ[] | null>(null);
   if (!questionsRef.current) {
     const allQuestions = getBossQuestions(boss.id, yearLevel, bossForm.mutationLevel);
@@ -112,6 +168,99 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
   const [lockedQuestion, setLockedQuestion] = useState<BossQ | null>(null);
   const [insightUsed, setInsightUsed] = useState(false);
   const [eliminatedOptions, setEliminatedOptions] = useState<number[]>([]);
+  const [activeSkill, setActiveSkill] = useState<BossSkill | null>(null);
+  const [skillAnimating, setSkillAnimating] = useState(false);
+  const [mindWarpShuffled, setMindWarpShuffled] = useState(false);
+  const [displayOptions, setDisplayOptions] = useState<string[] | null>(null);
+  const [displayCorrect, setDisplayCorrect] = useState<number | null>(null);
+
+  const { data: bpData } = useQuery<{ powerups: any[]; owned: Record<string, number> }>({
+    queryKey: ["/api/battle-powerups"],
+  });
+  const [localBpCounts, setLocalBpCounts] = useState<Record<string, number> | null>(null);
+  const bpCounts = localBpCounts ?? bpData?.owned ?? {};
+  const hasPowerups = Object.values(bpCounts).some(c => c > 0);
+  const [activePowerup, setActivePowerup] = useState<string | null>(null);
+  const [powerupUsedThisQ, setPowerupUsedThisQ] = useState(false);
+  const [shieldActive, setShieldActive] = useState(false);
+  const [timerFrozen, setTimerFrozen] = useState(false);
+  const [doubleDamageActive, setDoubleDamageActive] = useState(false);
+  const [quickDrawActive, setQuickDrawActive] = useState(false);
+  const [quickDrawTime, setQuickDrawTime] = useState<number | null>(null);
+
+  const usePowerup = useCallback(async (powerupId: string) => {
+    if (powerupUsedThisQ || selected !== null || gameOver) return;
+    const count = bpCounts[powerupId] || 0;
+    if (count <= 0) return;
+
+    setLocalBpCounts(prev => {
+      const next = { ...(prev ?? bpCounts) };
+      next[powerupId] = (next[powerupId] || 0) - 1;
+      if (next[powerupId] <= 0) delete next[powerupId];
+      return next;
+    });
+    setPowerupUsedThisQ(true);
+    setActivePowerup(powerupId);
+
+    apiRequest("POST", "/api/battle-powerup/use", { powerupId }).catch(() => {});
+
+    const bpName = bpData?.powerups?.find(p => p.id === powerupId)?.name || powerupId;
+
+    if (powerupId === "bp-shield-potion") {
+      setShieldActive(true);
+      toast({ title: "Shield Potion Active!", description: "Your next wrong answer won't deal damage." });
+    } else if (powerupId === "bp-time-freeze") {
+      setTimerFrozen(true);
+      toast({ title: "Time Freeze!", description: "Timer is paused for this question." });
+    } else if (powerupId === "bp-double-damage") {
+      setDoubleDamageActive(true);
+      toast({ title: "Double Damage!", description: "Your next correct answer deals 2x damage!" });
+    } else if (powerupId === "bp-heal-potion") {
+      setPlayerHP(prev => Math.min(100, prev + 25));
+      toast({ title: "Heal Potion!", description: "Restored 25 HP!" });
+    } else if (powerupId === "bp-mirror-shield") {
+      if (activeSkill) {
+        setActiveSkill(null);
+        setBossHP(prev => Math.max(0, prev - 10));
+        toast({ title: "Mirror Shield!", description: "Boss skill cancelled and boss took 10 damage!" });
+      } else {
+        setBossHP(prev => Math.max(0, prev - 10));
+        toast({ title: "Mirror Shield!", description: "No boss skill active, but boss took 10 damage!" });
+      }
+    } else if (powerupId === "bp-quick-draw") {
+      setQuickDrawActive(true);
+      setQuickDrawTime(Date.now());
+      toast({ title: "Quick Draw!", description: "Answer within 3 seconds for +50% damage!" });
+    }
+  }, [powerupUsedThisQ, selected, gameOver, bpCounts, activeSkill, bpData, toast]);
+
+  useEffect(() => {
+    if (gameOver || selected !== null) return;
+    const skill = shouldActivateSkill(currentQ, bossForm.mutationLevel) ? pickRandomSkill(bossForm.mutationLevel) : null;
+    setActiveSkill(skill);
+    setMindWarpShuffled(false);
+    setDisplayOptions(null);
+    setDisplayCorrect(null);
+    if (skill) {
+      setSkillAnimating(true);
+      setTimeout(() => setSkillAnimating(false), 1500);
+      if (skill.id === "powerDrain") {
+        setPlayerHP(prev => Math.max(0, prev - 10));
+      }
+      if (skill.id === "mindWarp") {
+        setTimeout(() => {
+          if (selectedRef.current !== null || gameOverRef.current) return;
+          const currentQuestion = questions[currentQ];
+          if (!currentQuestion) return;
+          const correctAnswer = currentQuestion.options[currentQuestion.correct];
+          const shuffled = [...currentQuestion.options].sort(() => Math.random() - 0.5);
+          setDisplayOptions(shuffled);
+          setDisplayCorrect(shuffled.indexOf(correctAnswer));
+          setMindWarpShuffled(true);
+        }, 3000);
+      }
+    }
+  }, [currentQ]);
 
   const timerMax = bossForm.mutationLevel === 0 ? 0 : bossForm.mutationLevel === 1 ? 20 : 12;
   const [timer, setTimer] = useState(timerMax);
@@ -119,6 +268,9 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
   selectedRef.current = selected;
   const gameOverRef = useRef(gameOver);
   gameOverRef.current = gameOver;
+
+  const timerFrozenRef = useRef(timerFrozen);
+  timerFrozenRef.current = timerFrozen;
 
   useEffect(() => {
     if (timerMax <= 0 || selected !== null || gameOver) return;
@@ -128,6 +280,7 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
         clearInterval(interval);
         return;
       }
+      if (timerFrozenRef.current) return;
       setTimer(prev => {
         if (prev <= 1) {
           clearInterval(interval);
@@ -169,14 +322,37 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
   const handleAnswer = (idx: number) => {
     if (selected !== null) return;
     const currentQuestion = questions[currentQ];
-    setLockedQuestion(currentQuestion);
+    const effectiveCorrect = (displayCorrect !== null && mindWarpShuffled) ? displayCorrect : currentQuestion.correct;
+    const lockedQ = (displayOptions && mindWarpShuffled && displayCorrect !== null)
+      ? { ...currentQuestion, options: displayOptions, correct: displayCorrect }
+      : currentQuestion;
+    setLockedQuestion(lockedQ);
     setSelected(idx);
     setShowExplanation(true);
 
-    const isCorrect = idx === currentQuestion.correct;
-    const damage = 100 / questions.length + 5;
+    const isCorrect = idx === effectiveCorrect;
+    let damage = 100 / questions.length + 5;
+    if (isCorrect && activeSkill?.id === "shieldBurst") {
+      damage = damage * 0.2;
+    }
+    if (isCorrect && doubleDamageActive) {
+      damage = damage * 2;
+    }
+    if (isCorrect && quickDrawActive && quickDrawTime) {
+      const elapsed = (Date.now() - quickDrawTime) / 1000;
+      if (elapsed <= 3) {
+        damage = damage * 1.5;
+      }
+    }
+    let actualWrongDamage = wrongDamage;
+    if (!isCorrect && activeSkill?.id === "doubleStrike") {
+      actualWrongDamage = wrongDamage * 2;
+    }
+    if (!isCorrect && shieldActive) {
+      actualWrongDamage = 0;
+    }
     const nextBossHP = isCorrect ? Math.max(0, bossHP - damage) : Math.min(100, bossHP + bossHealOnWrong);
-    const nextPlayerHP = isCorrect ? playerHP : Math.max(0, playerHP - wrongDamage);
+    const nextPlayerHP = isCorrect ? playerHP : Math.max(0, playerHP - actualWrongDamage);
 
     setBossHP(nextBossHP);
     setPlayerHP(nextPlayerHP);
@@ -187,6 +363,17 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
       setLockedQuestion(null);
       setInsightUsed(false);
       setEliminatedOptions([]);
+      setActiveSkill(null);
+      setDisplayOptions(null);
+      setDisplayCorrect(null);
+      setMindWarpShuffled(false);
+      setActivePowerup(null);
+      setPowerupUsedThisQ(false);
+      setShieldActive(false);
+      setTimerFrozen(false);
+      setDoubleDamageActive(false);
+      setQuickDrawActive(false);
+      setQuickDrawTime(null);
 
       if (nextBossHP <= 0) {
         setWon(true);
@@ -278,7 +465,14 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
     );
   }
 
-  const q = lockedQuestion || questions[currentQ];
+  const effectiveQ = (() => {
+    if (lockedQuestion) return lockedQuestion;
+    const base = questions[currentQ];
+    if (displayOptions && mindWarpShuffled && displayCorrect !== null) {
+      return { ...base, options: displayOptions, correct: displayCorrect };
+    }
+    return base;
+  })();
   const IconComp = ICON_MAP[bossForm.icon] || Swords;
 
   return (
@@ -326,6 +520,85 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
         </Card>
       </div>
 
+      {hasPowerups && (
+        <div className="mb-4" data-testid="powerup-toolbar">
+          <div className="flex items-center gap-2 flex-wrap">
+            {Object.entries(bpCounts).filter(([_, c]) => c > 0).map(([id, count]) => {
+              const BpIcon = BP_ICON_MAP[id] || Shield;
+              const colors = BP_COLORS[id] || { text: "text-gray-400", bg: "bg-gray-500/20 border-gray-500/40" };
+              const isActive = activePowerup === id;
+              const bpInfo = bpData?.powerups?.find(p => p.id === id);
+              return (
+                <Button
+                  key={id}
+                  size="sm"
+                  variant="outline"
+                  disabled={powerupUsedThisQ || selected !== null || gameOver}
+                  className={`gap-1.5 font-bold text-xs border ${colors.bg} ${colors.text} ${isActive ? "ring-2 ring-white/50" : ""}`}
+                  onClick={() => usePowerup(id)}
+                  data-testid={`button-powerup-${id}`}
+                >
+                  <BpIcon className="w-3.5 h-3.5" />
+                  <span>{bpInfo?.name || id.replace("bp-", "").replace(/-/g, " ")}</span>
+                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0 min-w-0">{count}</Badge>
+                </Button>
+              );
+            })}
+          </div>
+          <AnimatePresence>
+            {activePowerup && (
+              <motion.div
+                initial={{ opacity: 0, y: -5 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="mt-2"
+              >
+                <Badge className={`text-xs font-bold gap-1.5 ${BP_COLORS[activePowerup]?.bg || ""} ${BP_COLORS[activePowerup]?.text || ""} border`}>
+                  {(() => { const I = BP_ICON_MAP[activePowerup]; return I ? <I className="w-3 h-3" /> : null; })()}
+                  {bpData?.powerups?.find(p => p.id === activePowerup)?.name || activePowerup} Active
+                </Badge>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
+
+      <AnimatePresence>
+        {activeSkill && skillAnimating && (
+          <motion.div
+            key={`skill-${currentQ}`}
+            initial={{ opacity: 0, scale: 0.8, y: -20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.8, y: -20 }}
+            transition={{ type: "spring", duration: 0.5 }}
+            className="mb-4"
+          >
+            <Card className={`p-4 border-2 ${activeSkill.bgColor}`} data-testid="card-boss-skill-alert">
+              <div className="flex items-center gap-3">
+                <motion.div
+                  animate={{ rotate: [0, 15, -15, 0], scale: [1, 1.2, 1] }}
+                  transition={{ duration: 0.6, repeat: 1 }}
+                >
+                  <activeSkill.icon className={`w-6 h-6 ${activeSkill.color}`} />
+                </motion.div>
+                <div>
+                  <p className={`text-sm font-black ${activeSkill.color}`}>{activeSkill.name}!</p>
+                  <p className="text-xs text-muted-foreground font-semibold">{activeSkill.description}</p>
+                </div>
+              </div>
+            </Card>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {activeSkill && !skillAnimating && selected === null && (
+        <div className="mb-3 flex items-center gap-2" data-testid="indicator-active-boss-skill">
+          <Badge className={`text-xs font-bold gap-1.5 ${activeSkill.bgColor} ${activeSkill.color} border`}>
+            <activeSkill.icon className="w-3 h-3" /> {activeSkill.name} Active
+          </Badge>
+        </div>
+      )}
+
       <AnimatePresence mode="wait">
         <motion.div
           key={currentQ}
@@ -370,7 +643,7 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
                 </Button>
               )}
             </div>
-            <h2 className="text-lg font-bold">{q.question}</h2>
+            <h2 className="text-lg font-bold">{effectiveQ.question}</h2>
             {hasScienceScanner && (
               <Badge variant="outline" className="mt-2 text-[10px] font-bold gap-1 text-purple-500 border-purple-500/30">
                 <FlaskConical className="w-3 h-3" /> {bossForm.title.replace(/^(Mutated |Omega )/, "").replace(/ Boss$/, "")}
@@ -379,11 +652,12 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
           </Card>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {q.options.map((opt, i) => {
+            {effectiveQ.options.map((opt, i) => {
               const isEliminated = eliminatedOptions.includes(i);
+              const effectiveCorrect = (displayCorrect !== null && mindWarpShuffled) ? displayCorrect : effectiveQ.correct;
               let extraClass = "";
               if (selected !== null) {
-                if (i === q.correct) extraClass = "border-emerald-500 bg-emerald-500/10";
+                if (i === effectiveCorrect) extraClass = "border-emerald-500 bg-emerald-500/10";
                 else if (i === selected) extraClass = "border-red-500 bg-red-500/10";
               }
 
@@ -396,11 +670,11 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
                 >
                   <div className="flex items-center gap-3">
                     <div className={`w-8 h-8 rounded-md flex items-center justify-center font-bold text-sm flex-shrink-0 ${
-                      selected !== null && i === q.correct ? "bg-emerald-500 text-white" :
-                      selected === i && i !== q.correct ? "bg-red-500 text-white" : "bg-muted text-muted-foreground"
+                      selected !== null && i === effectiveCorrect ? "bg-emerald-500 text-white" :
+                      selected === i && i !== effectiveCorrect ? "bg-red-500 text-white" : "bg-muted text-muted-foreground"
                     }`}>
-                      {selected !== null && i === q.correct ? <CheckCircle className="w-5 h-5" /> :
-                       selected === i && i !== q.correct ? <XCircle className="w-5 h-5" /> :
+                      {selected !== null && i === effectiveCorrect ? <CheckCircle className="w-5 h-5" /> :
+                       selected === i && i !== effectiveCorrect ? <XCircle className="w-5 h-5" /> :
                        String.fromCharCode(65 + i)}
                     </div>
                     <span className="font-semibold text-sm">{isEliminated ? "---" : opt}</span>
@@ -415,7 +689,7 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
               <Card className="p-4 mt-4 border-border bg-blue-500/5 border-blue-500/20">
                 <p className="text-sm font-semibold flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-blue-500" />
-                  {q.explanation}
+                  {effectiveQ.explanation}
                 </p>
               </Card>
             </motion.div>

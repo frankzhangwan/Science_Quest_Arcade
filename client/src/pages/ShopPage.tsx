@@ -10,7 +10,8 @@ import {
   GraduationCap, Brain, Magnet, Snowflake, Orbit, Globe, Eye,
   FlaskConical, Waves, Award, Medal, Skull, Moon, Frame, Square,
   Gamepad2, Mountain, Droplets, Anchor, Bug, Settings,
-  Calendar, Package, Box, PartyPopper, CircleDot, HelpCircle
+  Calendar, Package, Box, PartyPopper, CircleDot, HelpCircle,
+  Heart, Minus, Plus
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -27,7 +28,7 @@ const ICON_MAP: Record<string, any> = {
   TreePine, Palette, Zap, Shield, Coins, Trophy, Compass, Atom,
   Rocket, Circle, Dna, Rainbow, Timer, GraduationCap, Brain,
   Magnet, Snowflake, Orbit, Globe, Eye, FlaskConical, Waves, Gift, Award, Medal, Skull, Moon,
-  Frame, Square, Gamepad2, Gem, Mountain, Droplets, Anchor, Bug, Settings,
+  Frame, Square, Gamepad2, Gem, Mountain, Droplets, Anchor, Bug, Settings, Heart,
 };
 
 const RARITY_COLORS: Record<string, string> = {
@@ -38,16 +39,16 @@ const RARITY_COLORS: Record<string, string> = {
   legendary: "text-yellow-500 bg-yellow-500/10 border-yellow-500/20",
 };
 
-const CATEGORIES = ["All", "daily", "mystery", "avatar", "decoration", "follower", "badge_style", "theme", "frame", "coin_style", "gem_style", "powerup", "title", "reward", "upgrade"];
+const CATEGORIES = ["All", "daily", "mystery", "avatar", "decoration", "follower", "badge_style", "theme", "frame", "coin_style", "gem_style", "powerup", "battle_powerup", "title", "reward", "upgrade"];
 const CATEGORY_LABELS: Record<string, string> = {
   All: "All", daily: "Daily Rewards", mystery: "Mystery Boxes", avatar: "Avatars", decoration: "Decorations", follower: "Mouse Followers",
   badge_style: "Badge Styles", theme: "Themes", frame: "Frames", coin_style: "Coin Styles",
-  gem_style: "Gem Styles", powerup: "Power-ups", title: "Titles", reward: "Rewards", upgrade: "Upgrades (Gems)",
+  gem_style: "Gem Styles", powerup: "Power-ups", battle_powerup: "Battle Powerups", title: "Titles", reward: "Rewards", upgrade: "Upgrades (Gems)",
 };
 const CATEGORY_ICONS: Record<string, any> = {
   All: ShoppingBag, daily: Calendar, mystery: Package, avatar: Bot, decoration: Sparkles, follower: Rocket,
   badge_style: Star, theme: Palette, frame: Frame, coin_style: Coins,
-  gem_style: Gem, powerup: Zap, title: Crown, reward: Gift, upgrade: Gem,
+  gem_style: Gem, powerup: Zap, battle_powerup: Swords, title: Crown, reward: Gift, upgrade: Gem,
 };
 
 const REWARD_GROUPS: { key: string; label: string; icon: any; match: (src: string) => boolean }[] = [
@@ -487,7 +488,7 @@ export default function ShopPage() {
     .filter((item) => !WORLD_EXCLUSIVE_IDS.has(item.id))
     .filter((item) => {
       if (selectedCategory === "reward") return !!(item as any).rewardSource;
-      if (selectedCategory === "daily" || selectedCategory === "mystery") return false;
+      if (selectedCategory === "daily" || selectedCategory === "mystery" || selectedCategory === "battle_powerup") return false;
       if (selectedCategory === "All") return true;
       return item.category === selectedCategory;
     })
@@ -526,6 +527,28 @@ export default function ShopPage() {
   const showUpgrades = selectedCategory === "All" || selectedCategory === "upgrade";
   const showDaily = selectedCategory === "All" || selectedCategory === "daily";
   const showMystery = selectedCategory === "All" || selectedCategory === "mystery";
+  const showBattlePowerups = selectedCategory === "All" || selectedCategory === "battle_powerup";
+
+  const { data: battlePowerupData } = useQuery<any>({
+    queryKey: ["/api/battle-powerups"],
+  });
+
+  const [buyQuantities, setBuyQuantities] = useState<Record<string, number>>({});
+
+  const buyBattlePowerupMutation = useMutation({
+    mutationFn: async ({ powerupId, quantity }: { powerupId: string; quantity: number }) => {
+      const res = await apiRequest("POST", "/api/shop/buy-battle-powerup", { powerupId, quantity });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/battle-powerups"] });
+      toast({ title: "Purchased!", description: "Battle powerup added to your arsenal." });
+    },
+    onError: (err: any) => {
+      toast({ title: "Can't buy", description: err.message || "Something went wrong", variant: "destructive" });
+    },
+  });
 
   const MYSTERY_BOX_STYLES: Record<string, { gradient: string; border: string; icon: string; glow: string }> = {
     bronze: { gradient: "from-amber-700/30 to-orange-800/30", border: "border-amber-600/30", icon: "text-amber-500", glow: "shadow-amber-500/20" },
@@ -870,6 +893,101 @@ export default function ShopPage() {
                         )}
                         Open
                       </Button>
+                    </div>
+                  </Card>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {showBattlePowerups && (
+        <div className="mb-8">
+          <h2 className="text-2xl font-black flex items-center gap-2 mb-2" data-testid="text-battle-powerups-title">
+            <Swords className="w-6 h-6 text-red-500" /> Battle Powerups
+          </h2>
+          <p className="text-sm text-muted-foreground mb-4 font-medium">
+            Consumable items for boss fights and PvP battles. Use gems to stock up!
+          </p>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {(battlePowerupData?.powerups || []).map((bp: any, i: number) => {
+              const IconComp = ICON_MAP[bp.icon] || Star;
+              const qty = buyQuantities[bp.id] || 1;
+              const totalCost = bp.price * qty;
+              const canAfford = userGems >= totalCost;
+
+              return (
+                <motion.div
+                  key={bp.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: i * 0.05 }}
+                >
+                  <Card className="p-5 border-red-500/20 bg-gradient-to-br from-red-500/5 to-orange-500/5" data-testid={`card-battle-powerup-${bp.id}`}>
+                    <div className="flex items-center justify-between mb-3">
+                      <Badge className={`text-[10px] font-bold border ${RARITY_COLORS[bp.rarity]}`}>
+                        {bp.rarity.toUpperCase()}
+                      </Badge>
+                      <Badge variant="outline" className="text-xs font-semibold text-red-400 border-red-500/30 gap-1">
+                        <Swords className="w-3 h-3" /> Consumable
+                      </Badge>
+                    </div>
+
+                    <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-red-500/20 to-orange-500/20 flex items-center justify-center mx-auto mb-3 relative">
+                      <IconComp className="w-8 h-8 text-red-400" />
+                    </div>
+
+                    <h3 className="font-bold text-center" data-testid={`text-bp-name-${bp.id}`}>{bp.name}</h3>
+                    <p className="text-xs text-muted-foreground text-center mt-1 mb-3">{bp.description}</p>
+
+                    {bp.count > 0 && (
+                      <div className="text-center mb-2">
+                        <Badge variant="secondary" className="text-xs font-bold gap-1">
+                          <Package className="w-3 h-3" /> Owned: {bp.count}
+                        </Badge>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1 font-bold text-orange-500">
+                        <Gem className="w-4 h-4" /> {bp.price}/ea
+                      </span>
+
+                      <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1 border rounded-md border-border">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7"
+                            disabled={qty <= 1}
+                            onClick={() => setBuyQuantities(prev => ({ ...prev, [bp.id]: Math.max(1, (prev[bp.id] || 1) - 1) }))}
+                            data-testid={`button-bp-minus-${bp.id}`}
+                          >
+                            <Minus className="w-3 h-3" />
+                          </Button>
+                          <span className="text-xs font-bold w-5 text-center" data-testid={`text-bp-qty-${bp.id}`}>{qty}</span>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7"
+                            disabled={qty >= 10}
+                            onClick={() => setBuyQuantities(prev => ({ ...prev, [bp.id]: Math.min(10, (prev[bp.id] || 1) + 1) }))}
+                            data-testid={`button-bp-plus-${bp.id}`}
+                          >
+                            <Plus className="w-3 h-3" />
+                          </Button>
+                        </div>
+                        <Button
+                          size="sm"
+                          className="font-bold bg-gradient-to-r from-red-500 to-orange-500 border-0 text-white hover:opacity-90"
+                          disabled={!canAfford || buyBattlePowerupMutation.isPending}
+                          onClick={() => buyBattlePowerupMutation.mutate({ powerupId: bp.id, quantity: qty })}
+                          data-testid={`button-buy-bp-${bp.id}`}
+                        >
+                          {buyBattlePowerupMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <>{totalCost} <Gem className="w-3 h-3 ml-1" /></>}
+                        </Button>
+                      </div>
                     </div>
                   </Card>
                 </motion.div>

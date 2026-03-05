@@ -21,9 +21,24 @@ interface GameRoom {
   startTime?: number;
 }
 
+interface PvpRoom {
+  id: string;
+  players: { id: number; username: string; ws: WebSocket; score: number; answered: number; currentAnswer?: number }[];
+  questions: { question: string; options: string[]; correctIndex: number; explanation?: string | null }[];
+  currentQuestion: number;
+  state: "waiting" | "playing" | "finished";
+  wager: number;
+  answeredThisRound: Set<number>;
+  questionStartTime: number;
+  botTimers?: ReturnType<typeof setTimeout>[];
+  roundTimeout?: ReturnType<typeof setTimeout>;
+}
+
 const lobby = new Map<number, LobbyPlayer>();
 const queue = new Map<string, number[]>();
 const rooms = new Map<string, GameRoom>();
+const pvpRooms = new Map<string, PvpRoom>();
+const pvpQueue: { id: number; wager: number; queuedAt: number }[] = [];
 
 function broadcastLobby() {
   const players = Array.from(lobby.values()).map((p) => ({
@@ -1804,6 +1819,212 @@ export async function registerRoutes(
     }
   });
 
+  async function fetchPvpQuestions(): Promise<{ question: string; options: string[]; correctIndex: number; explanation?: string | null }[]> {
+    const { db } = await import("./storage");
+    const { communityQuestions, communityPacks } = await import("@shared/schema");
+    const { eq, inArray, sql: sqlFn } = await import("drizzle-orm");
+
+    const approvedPacks = await db.select({ id: communityPacks.id }).from(communityPacks).where(eq(communityPacks.approved, true));
+    const packIds = approvedPacks.map(p => p.id);
+    if (packIds.length === 0) return [];
+
+    const allQuestions = await db.select().from(communityQuestions).where(inArray(communityQuestions.packId, packIds));
+
+    for (let i = allQuestions.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [allQuestions[i], allQuestions[j]] = [allQuestions[j], allQuestions[i]];
+    }
+
+    return allQuestions.slice(0, 10).map(q => ({
+      question: q.question,
+      options: q.options,
+      correctIndex: q.correctIndex,
+      explanation: q.explanation,
+    }));
+  }
+
+  function scheduleBotAnswer(roomId: string) {
+    const room = pvpRooms.get(roomId);
+    if (!room || room.state === "finished") return;
+
+    const delay = Math.floor(Math.random() * 6000) + 2000;
+    const timer = setTimeout(() => {
+      const r = pvpRooms.get(roomId);
+      if (!r || r.state === "finished") return;
+      if (r.answeredThisRound.has(-2)) return;
+
+      r.answeredThisRound.add(-2);
+      const botPlayer = r.players.find(p => p.id === -2);
+      if (!botPlayer) return;
+
+      const q = r.questions[r.currentQuestion];
+      const correct = Math.random() < 0.6;
+      const answerIndex = correct ? q.correctIndex : ((q.correctIndex + 1 + Math.floor(Math.random() * 3)) % q.options.length);
+      const timeTaken = delay / 1000;
+      let points = 0;
+      if (answerIndex === q.correctIndex) {
+        points = 1;
+        if (timeTaken <= 5) points += 0.5;
+      }
+      botPlayer.score += points;
+      botPlayer.answered++;
+
+      const human = r.players.find(p => p.id !== -2);
+      if (human && human.ws && human.ws.readyState === WebSocket.OPEN) {
+        human.ws.send(JSON.stringify({
+          type: "pvp_opponent_progress",
+          answered: botPlayer.answered,
+        }));
+      }
+
+      const allAnswered = r.players.every(p => r.answeredThisRound.has(p.id));
+      if (allAnswered) {
+        r.currentQuestion++;
+        if (r.currentQuestion >= 10) {
+          finishPvpRoom(r);
+        } else {
+          setTimeout(() => {
+            if (r.state === "finished") return;
+            r.answeredThisRound.clear();
+            r.questionStartTime = Date.now();
+            const nextQ = r.questions[r.currentQuestion];
+            const questionMsg = JSON.stringify({
+              type: "pvp_next_question",
+              question: { text: nextQ.question, options: nextQ.options, index: r.currentQuestion },
+            });
+            for (const p of r.players) {
+              if (p.ws && p.ws.readyState === WebSocket.OPEN) {
+                p.ws.send(questionMsg);
+              }
+            }
+            scheduleBotAnswer(r.id);
+          }, 2000);
+        }
+      }
+    }, delay);
+    if (!room.botTimers) room.botTimers = [];
+    room.botTimers.push(timer);
+  }
+
+  function startPvpRoundTimeout(roomId: string) {
+    const room = pvpRooms.get(roomId);
+    if (!room || room.state === "finished") return;
+    if (room.roundTimeout) clearTimeout(room.roundTimeout);
+    room.roundTimeout = setTimeout(() => {
+      const r = pvpRooms.get(roomId);
+      if (!r || r.state === "finished") return;
+      for (const p of r.players) {
+        if (!r.answeredThisRound.has(p.id)) {
+          r.answeredThisRound.add(p.id);
+          p.answered++;
+          if (p.ws && p.ws.readyState === WebSocket.OPEN) {
+            p.ws.send(JSON.stringify({
+              type: "pvp_answer_result",
+              correct: false,
+              correctIndex: r.questions[r.currentQuestion].correctIndex,
+              explanation: r.questions[r.currentQuestion].explanation || null,
+              points: 0,
+              totalScore: p.score,
+              timedOut: true,
+            }));
+          }
+          const opponent = r.players.find(op => op.id !== p.id);
+          if (opponent && opponent.ws && opponent.ws.readyState === WebSocket.OPEN) {
+            opponent.ws.send(JSON.stringify({ type: "pvp_opponent_progress", answered: p.answered }));
+          }
+        }
+      }
+      r.currentQuestion++;
+      if (r.currentQuestion >= 10) {
+        finishPvpRoom(r);
+      } else {
+        setTimeout(() => {
+          if (r.state === "finished") return;
+          r.answeredThisRound.clear();
+          r.questionStartTime = Date.now();
+          const nextQ = r.questions[r.currentQuestion];
+          const questionMsg = JSON.stringify({
+            type: "pvp_next_question",
+            question: { text: nextQ.question, options: nextQ.options, index: r.currentQuestion },
+          });
+          for (const p of r.players) {
+            if (p.ws && p.ws.readyState === WebSocket.OPEN) p.ws.send(questionMsg);
+          }
+          const hasBot = r.players.some(p => p.id === -2);
+          if (hasBot) scheduleBotAnswer(r.id);
+          startPvpRoundTimeout(r.id);
+        }, 2000);
+      }
+    }, 17000);
+  }
+
+  async function finishPvpRoom(room: PvpRoom) {
+    if (room.roundTimeout) clearTimeout(room.roundTimeout);
+    room.state = "finished";
+    if (room.botTimers) room.botTimers.forEach(t => clearTimeout(t));
+
+    const p1 = room.players[0];
+    const p2 = room.players[1];
+    const winner = p1.score > p2.score ? p1 : p2.score > p1.score ? p2 : null;
+    const loser = winner ? (winner === p1 ? p2 : p1) : null;
+
+    try {
+      if (winner && winner.id > 0) {
+        const winnerUser = await storage.getUser(winner.id);
+        if (winnerUser) {
+          let coinReward = 50 + (room.wager * 2);
+          await storage.updateUser(winner.id, {
+            xp: winnerUser.xp + 100,
+            coins: winnerUser.coins + coinReward,
+          });
+        }
+      }
+      if (loser && loser.id > 0) {
+        const loserUser = await storage.getUser(loser.id);
+        if (loserUser) {
+          await storage.updateUser(loser.id, {
+            xp: loserUser.xp + 25,
+            coins: Math.max(0, loserUser.coins - room.wager),
+          });
+        }
+      }
+      if (!winner) {
+        for (const p of room.players) {
+          if (p.id > 0) {
+            const u = await storage.getUser(p.id);
+            if (u) {
+              await storage.updateUser(p.id, { xp: u.xp + 50 });
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.error("PvP reward error:", e);
+    }
+
+    const resultMsg = {
+      type: "pvp_result",
+      players: room.players.map(p => ({ id: p.id, username: p.username, score: p.score, answered: p.answered })),
+      winnerId: winner?.id || null,
+      wager: room.wager,
+      rewards: {
+        winner: { xp: 100, coins: 50 + (room.wager * 2) },
+        loser: { xp: 25, coins: -room.wager },
+        draw: { xp: 50, coins: 0 },
+      },
+    };
+    const resultStr = JSON.stringify(resultMsg);
+    for (const p of room.players) {
+      if (p.ws && p.ws.readyState === WebSocket.OPEN) {
+        p.ws.send(resultStr);
+      }
+      const lp = lobby.get(p.id);
+      if (lp) lp.status = "idle";
+    }
+    pvpRooms.delete(room.id);
+    broadcastLobby();
+  }
+
   const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
 
   wss.on("connection", (ws, req) => {
@@ -2056,6 +2277,309 @@ export async function registerRoutes(
             broadcastLobby();
           }
         }
+
+        if (msg.type === "pvp_challenge" && playerId) {
+          const target = lobby.get(msg.targetId);
+          const challenger = lobby.get(playerId);
+          if (target && challenger && target.status === "idle") {
+            target.ws.send(JSON.stringify({
+              type: "pvp_challenge_received",
+              from: { id: challenger.id, username: challenger.username },
+              wager: msg.wager || 0,
+            }));
+          }
+        }
+
+        if (msg.type === "pvp_accept" && playerId) {
+          const challenger = lobby.get(msg.challengerId);
+          const accepter = lobby.get(playerId);
+          if (challenger && accepter) {
+            const wager = msg.wager || 0;
+            (async () => {
+              try {
+                if (wager > 0) {
+                  const challengerUser = await storage.getUser(challenger.id);
+                  const accepterUser = await storage.getUser(accepter.id);
+                  if (!challengerUser || !accepterUser || challengerUser.coins < wager || accepterUser.coins < wager) {
+                    challenger.ws.send(JSON.stringify({ type: "pvp_error", message: "Not enough coins for wager" }));
+                    accepter.ws.send(JSON.stringify({ type: "pvp_error", message: "Not enough coins for wager" }));
+                    return;
+                  }
+                }
+
+                const questions = await fetchPvpQuestions();
+                if (questions.length < 10) {
+                  challenger.ws.send(JSON.stringify({ type: "pvp_error", message: "Not enough community questions available" }));
+                  accepter.ws.send(JSON.stringify({ type: "pvp_error", message: "Not enough community questions available" }));
+                  return;
+                }
+
+                const roomId = generateRoomId();
+                const pvpRoom: PvpRoom = {
+                  id: roomId,
+                  players: [
+                    { id: challenger.id, username: challenger.username, ws: challenger.ws, score: 0, answered: 0 },
+                    { id: accepter.id, username: accepter.username, ws: accepter.ws, score: 0, answered: 0 },
+                  ],
+                  questions,
+                  currentQuestion: 0,
+                  state: "playing",
+                  wager,
+                  answeredThisRound: new Set(),
+                  questionStartTime: Date.now(),
+                };
+                pvpRooms.set(roomId, pvpRoom);
+                challenger.status = "in_game";
+                accepter.status = "in_game";
+
+                const q = questions[0];
+                const startMsg = {
+                  type: "pvp_start",
+                  roomId,
+                  wager,
+                  totalQuestions: 10,
+                  question: { text: q.question, options: q.options, index: 0 },
+                };
+                challenger.ws.send(JSON.stringify({ ...startMsg, opponent: { id: accepter.id, username: accepter.username } }));
+                accepter.ws.send(JSON.stringify({ ...startMsg, opponent: { id: challenger.id, username: challenger.username } }));
+                startPvpRoundTimeout(roomId);
+                broadcastLobby();
+              } catch (e) {
+                console.error("PvP accept error:", e);
+              }
+            })();
+          }
+        }
+
+        if (msg.type === "pvp_decline" && playerId) {
+          const challenger = lobby.get(msg.challengerId);
+          if (challenger && challenger.ws.readyState === WebSocket.OPEN) {
+            challenger.ws.send(JSON.stringify({ type: "pvp_challenge_declined", by: playerId }));
+          }
+        }
+
+        if (msg.type === "pvp_queue" && playerId) {
+          const player = lobby.get(playerId);
+          if (!player) return;
+          const wager = msg.wager || 0;
+
+          const existingIdx = pvpQueue.findIndex(q => q.id !== playerId);
+          if (existingIdx >= 0) {
+            const opponent = pvpQueue.splice(existingIdx, 1)[0];
+            const opponentPlayer = lobby.get(opponent.id);
+            if (opponentPlayer) {
+              const matchWager = Math.min(wager, opponent.wager);
+              (async () => {
+                try {
+                  if (matchWager > 0) {
+                    const u1 = await storage.getUser(player.id);
+                    const u2 = await storage.getUser(opponentPlayer.id);
+                    if (!u1 || !u2 || u1.coins < matchWager || u2.coins < matchWager) {
+                      player.ws.send(JSON.stringify({ type: "pvp_error", message: "Not enough coins for wager" }));
+                      opponentPlayer.ws.send(JSON.stringify({ type: "pvp_error", message: "Not enough coins for wager" }));
+                      return;
+                    }
+                  }
+
+                  const questions = await fetchPvpQuestions();
+                  if (questions.length < 10) {
+                    player.ws.send(JSON.stringify({ type: "pvp_error", message: "Not enough community questions available" }));
+                    opponentPlayer.ws.send(JSON.stringify({ type: "pvp_error", message: "Not enough community questions available" }));
+                    return;
+                  }
+
+                  const roomId = generateRoomId();
+                  const pvpRoom: PvpRoom = {
+                    id: roomId,
+                    players: [
+                      { id: player.id, username: player.username, ws: player.ws, score: 0, answered: 0 },
+                      { id: opponentPlayer.id, username: opponentPlayer.username, ws: opponentPlayer.ws, score: 0, answered: 0 },
+                    ],
+                    questions,
+                    currentQuestion: 0,
+                    state: "playing",
+                    wager: matchWager,
+                    answeredThisRound: new Set(),
+                    questionStartTime: Date.now(),
+                  };
+                  pvpRooms.set(roomId, pvpRoom);
+                  player.status = "in_game";
+                  opponentPlayer.status = "in_game";
+
+                  const q = questions[0];
+                  const startMsg = {
+                    type: "pvp_start",
+                    roomId,
+                    wager: matchWager,
+                    totalQuestions: 10,
+                    question: { text: q.question, options: q.options, index: 0 },
+                  };
+                  player.ws.send(JSON.stringify({ ...startMsg, opponent: { id: opponentPlayer.id, username: opponentPlayer.username } }));
+                  opponentPlayer.ws.send(JSON.stringify({ ...startMsg, opponent: { id: player.id, username: player.username } }));
+                  startPvpRoundTimeout(roomId);
+                  broadcastLobby();
+                } catch (e) {
+                  console.error("PvP queue match error:", e);
+                }
+              })();
+            }
+          } else {
+            pvpQueue.push({ id: playerId, wager, queuedAt: Date.now() });
+            player.status = "queued";
+            ws.send(JSON.stringify({ type: "pvp_queued" }));
+            broadcastLobby();
+
+            setTimeout(async () => {
+              const idx = pvpQueue.findIndex(q => q.id === playerId);
+              if (idx < 0) return;
+              pvpQueue.splice(idx, 1);
+              const p = lobby.get(playerId!);
+              if (!p) return;
+
+              try {
+                const questions = await fetchPvpQuestions();
+                if (questions.length < 10) {
+                  p.ws.send(JSON.stringify({ type: "pvp_error", message: "Not enough community questions available" }));
+                  p.status = "idle";
+                  broadcastLobby();
+                  return;
+                }
+
+                const roomId = generateRoomId();
+                const pvpRoom: PvpRoom = {
+                  id: roomId,
+                  players: [
+                    { id: p.id, username: p.username, ws: p.ws, score: 0, answered: 0 },
+                    { id: -2, username: "SciBot", ws: null as any, score: 0, answered: 0 },
+                  ],
+                  questions,
+                  currentQuestion: 0,
+                  state: "playing",
+                  wager: 0,
+                  answeredThisRound: new Set(),
+                  questionStartTime: Date.now(),
+                  botTimers: [],
+                };
+                pvpRooms.set(roomId, pvpRoom);
+                p.status = "in_game";
+
+                const q = questions[0];
+                p.ws.send(JSON.stringify({
+                  type: "pvp_start",
+                  roomId,
+                  wager: 0,
+                  totalQuestions: 10,
+                  question: { text: q.question, options: q.options, index: 0 },
+                  opponent: { id: -2, username: "SciBot" },
+                  isBot: true,
+                }));
+                broadcastLobby();
+
+                scheduleBotAnswer(roomId);
+                startPvpRoundTimeout(roomId);
+              } catch (e) {
+                console.error("PvP bot fallback error:", e);
+                p.status = "idle";
+                broadcastLobby();
+              }
+            }, 10000);
+          }
+        }
+
+        if (msg.type === "pvp_cancel_queue" && playerId) {
+          const idx = pvpQueue.findIndex(q => q.id === playerId);
+          if (idx >= 0) pvpQueue.splice(idx, 1);
+          const player = lobby.get(playerId);
+          if (player) player.status = "idle";
+          broadcastLobby();
+        }
+
+        if (msg.type === "pvp_answer" && playerId) {
+          const room = pvpRooms.get(msg.roomId);
+          if (!room || room.state !== "playing") return;
+          if (room.answeredThisRound.has(playerId)) return;
+
+          room.answeredThisRound.add(playerId);
+          const player = room.players.find(p => p.id === playerId);
+          if (!player) return;
+
+          const q = room.questions[room.currentQuestion];
+          const correct = msg.answerIndex === q.correctIndex;
+          const timeTaken = (Date.now() - room.questionStartTime) / 1000;
+          let points = 0;
+          if (correct) {
+            points = 1;
+            if (timeTaken <= 5) points += 0.5;
+          }
+          player.score += points;
+          player.answered++;
+          player.currentAnswer = msg.answerIndex;
+
+          const opponent = room.players.find(p => p.id !== playerId);
+          if (opponent && opponent.ws && opponent.ws.readyState === WebSocket.OPEN) {
+            opponent.ws.send(JSON.stringify({
+              type: "pvp_opponent_progress",
+              answered: player.answered,
+            }));
+          }
+
+          if (player.ws && player.ws.readyState === WebSocket.OPEN) {
+            player.ws.send(JSON.stringify({
+              type: "pvp_answer_result",
+              correct,
+              correctIndex: q.correctIndex,
+              explanation: q.explanation || null,
+              points,
+              totalScore: player.score,
+            }));
+          }
+
+          const allAnswered = room.players.every(p => room.answeredThisRound.has(p.id));
+          if (allAnswered) {
+            if (room.roundTimeout) { clearTimeout(room.roundTimeout); room.roundTimeout = undefined; }
+            room.currentQuestion++;
+            if (room.currentQuestion >= 10) {
+              finishPvpRoom(room);
+            } else {
+              setTimeout(() => {
+                if (room.state === "finished") return;
+                room.answeredThisRound.clear();
+                room.questionStartTime = Date.now();
+                const nextQ = room.questions[room.currentQuestion];
+                const questionMsg = JSON.stringify({
+                  type: "pvp_next_question",
+                  question: { text: nextQ.question, options: nextQ.options, index: room.currentQuestion },
+                });
+                for (const p of room.players) {
+                  if (p.ws && p.ws.readyState === WebSocket.OPEN) {
+                    p.ws.send(questionMsg);
+                  }
+                }
+                const hasBot = room.players.some(p => p.id === -2);
+                if (hasBot) scheduleBotAnswer(room.id);
+                startPvpRoundTimeout(room.id);
+              }, 2000);
+            }
+          }
+        }
+
+        if (msg.type === "pvp_leave" && playerId) {
+          const room = pvpRooms.get(msg.roomId);
+          if (room) {
+            if (room.botTimers) room.botTimers.forEach(t => clearTimeout(t));
+            if (room.roundTimeout) clearTimeout(room.roundTimeout);
+            room.state = "finished";
+            for (const p of room.players) {
+              if (p.id !== playerId && p.ws && p.ws.readyState === WebSocket.OPEN) {
+                p.ws.send(JSON.stringify({ type: "pvp_opponent_left" }));
+              }
+              const lp = lobby.get(p.id);
+              if (lp) lp.status = "idle";
+            }
+            pvpRooms.delete(msg.roomId);
+            broadcastLobby();
+          }
+        }
       } catch {}
     });
 
@@ -2065,6 +2589,9 @@ export async function registerRoutes(
           const idx = q.indexOf(playerId);
           if (idx >= 0) q.splice(idx, 1);
         }
+
+        const pvpIdx = pvpQueue.findIndex(q => q.id === playerId);
+        if (pvpIdx >= 0) pvpQueue.splice(pvpIdx, 1);
 
         for (const [roomId, room] of rooms.entries()) {
           const inRoom = room.players.find((p) => p.id === playerId);
@@ -2080,10 +2607,103 @@ export async function registerRoutes(
           }
         }
 
+        for (const [roomId, room] of pvpRooms.entries()) {
+          const inRoom = room.players.find(p => p.id === playerId);
+          if (inRoom) {
+            if (room.botTimers) room.botTimers.forEach(t => clearTimeout(t));
+            room.state = "finished";
+            for (const p of room.players) {
+              if (p.id !== playerId && p.ws && p.ws.readyState === WebSocket.OPEN) {
+                p.ws.send(JSON.stringify({ type: "pvp_opponent_left" }));
+              }
+              const lp = lobby.get(p.id);
+              if (lp) lp.status = "idle";
+            }
+            pvpRooms.delete(roomId);
+          }
+        }
+
         lobby.delete(playerId);
         broadcastLobby();
       }
     });
+  });
+
+  const BATTLE_POWERUP_CATALOG: Record<string, { name: string; price: number; icon: string; description: string; rarity: string }> = {
+    "bp-shield-potion": { name: "Shield Potion", price: 3, icon: "Shield", description: "Blocks next wrong answer damage", rarity: "uncommon" },
+    "bp-time-freeze": { name: "Time Freeze", price: 2, icon: "Timer", description: "Pauses timer for one question", rarity: "common" },
+    "bp-double-damage": { name: "Double Damage", price: 4, icon: "Swords", description: "Next correct answer deals 2x damage to boss", rarity: "rare" },
+    "bp-heal-potion": { name: "Heal Potion", price: 3, icon: "Heart", description: "Restores 25 HP during fight", rarity: "uncommon" },
+    "bp-mirror-shield": { name: "Mirror Shield", price: 5, icon: "Sparkles", description: "Cancels boss skill and damages boss 10 HP", rarity: "epic" },
+    "bp-quick-draw": { name: "Quick Draw", price: 2, icon: "Zap", description: "Answer within 3s for +50% damage bonus", rarity: "common" },
+  };
+
+  app.get("/api/battle-powerups", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      const owned = (user.battlePowerups as Record<string, number>) || {};
+      const catalog = Object.entries(BATTLE_POWERUP_CATALOG).map(([id, info]) => ({
+        id,
+        ...info,
+        count: owned[id] || 0,
+      }));
+      res.json({ powerups: catalog, owned });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get battle powerups" });
+    }
+  });
+
+  app.post("/api/shop/buy-battle-powerup", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { powerupId, quantity } = req.body;
+      if (!powerupId || typeof powerupId !== "string") return res.status(400).json({ message: "Powerup ID required" });
+      const info = BATTLE_POWERUP_CATALOG[powerupId];
+      if (!info) return res.status(400).json({ message: "Unknown battle powerup" });
+      const qty = Math.max(1, Math.min(10, Number(quantity) || 1));
+      const totalCost = info.price * qty;
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      const userGems = user.gems || 0;
+      if (userGems < totalCost) return res.status(400).json({ message: "Not enough gems!" });
+
+      const powerups = (user.battlePowerups as Record<string, number>) || {};
+      powerups[powerupId] = (powerups[powerupId] || 0) + qty;
+
+      await storage.updateUser(user.id, { gems: userGems - totalCost, battlePowerups: powerups } as any);
+      res.json({ success: true, powerups, gemsRemaining: userGems - totalCost });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to buy battle powerup" });
+    }
+  });
+
+  app.post("/api/battle-powerup/use", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { powerupId } = req.body;
+      if (!powerupId || typeof powerupId !== "string") return res.status(400).json({ message: "Powerup ID required" });
+      const info = BATTLE_POWERUP_CATALOG[powerupId];
+      if (!info) return res.status(400).json({ message: "Unknown battle powerup" });
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const powerups = (user.battlePowerups as Record<string, number>) || {};
+      if (!powerups[powerupId] || powerups[powerupId] <= 0) {
+        return res.status(400).json({ message: "You don't have this powerup!" });
+      }
+
+      powerups[powerupId] -= 1;
+      if (powerups[powerupId] <= 0) delete powerups[powerupId];
+
+      await storage.updateUser(user.id, { battlePowerups: powerups } as any);
+      res.json({ success: true, powerups });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to use battle powerup" });
+    }
   });
 
   const GEM_UPGRADE_CATALOG: Record<string, number> = {
