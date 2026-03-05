@@ -145,6 +145,7 @@ const WBP_ICON_MAP: Record<string, typeof Shield> = {
   "bp-heal-potion": Heart,
   "bp-mirror-shield": Sparkles,
   "bp-quick-draw": Zap,
+  "bp-poison-strike": Skull,
 };
 
 const WBP_COLORS: Record<string, { text: string; bg: string }> = {
@@ -154,6 +155,7 @@ const WBP_COLORS: Record<string, { text: string; bg: string }> = {
   "bp-heal-potion": { text: "text-pink-400", bg: "bg-pink-500/20 border-pink-500/40" },
   "bp-mirror-shield": { text: "text-purple-400", bg: "bg-purple-500/20 border-purple-500/40" },
   "bp-quick-draw": { text: "text-yellow-400", bg: "bg-yellow-500/20 border-yellow-500/40" },
+  "bp-poison-strike": { text: "text-green-400", bg: "bg-green-500/20 border-green-500/40" },
 };
 
 function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, hasLuckyAnswer = false, hasBossInsight = false, hasScienceScanner = false }: {
@@ -210,6 +212,7 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, has
   const [doubleDamageActive, setDoubleDamageActive] = useState(false);
   const [quickDrawActive, setQuickDrawActive] = useState(false);
   const [quickDrawTime, setQuickDrawTime] = useState<number | null>(null);
+  const [poisonTurns, setPoisonTurns] = useState(0);
 
   const useWbpPowerup = useCallback(async (powerupId: string) => {
     if (powerupUsedThisQ || selected !== null || gameOver) return;
@@ -252,6 +255,9 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, has
       setQuickDrawActive(true);
       setQuickDrawTime(Date.now());
       toast({ title: "Quick Draw!", description: "Answer within 3 seconds for +50% damage!" });
+    } else if (powerupId === "bp-poison-strike") {
+      setPoisonTurns(3);
+      toast({ title: "Poison Strike!", description: "Boss takes 5 damage for the next 3 questions!" });
     }
   }, [powerupUsedThisQ, selected, gameOver, wbpCounts, activeSkill, wbpData, toast]);
 
@@ -371,7 +377,12 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, has
     if (!isCorrect && shieldActive) {
       actualWrongDamage = 0;
     }
-    const nextBossHP = isCorrect ? Math.max(0, bossHP - damage) : Math.min(100, bossHP + bossHealOnWrong);
+    let poisonDmg = 0;
+    if (poisonTurns > 0) {
+      poisonDmg = 5;
+      setPoisonTurns(prev => prev - 1);
+    }
+    const nextBossHP = isCorrect ? Math.max(0, bossHP - damage - poisonDmg) : Math.max(0, Math.min(100, bossHP + bossHealOnWrong) - poisonDmg);
     const nextPlayerHP = isCorrect ? playerHP : Math.max(0, playerHP - actualWrongDamage);
     setBossHP(nextBossHP);
     setPlayerHP(nextPlayerHP);

@@ -11,7 +11,7 @@ import {
   FlaskConical, Waves, Award, Medal, Skull, Moon, Frame, Square,
   Gamepad2, Mountain, Droplets, Anchor, Bug, Settings,
   Calendar, Package, Box, PartyPopper, CircleDot, HelpCircle,
-  Heart, Minus, Plus
+  Heart, Minus, Plus, EyeOff, Hourglass
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -28,7 +28,7 @@ const ICON_MAP: Record<string, any> = {
   TreePine, Palette, Zap, Shield, Coins, Trophy, Compass, Atom,
   Rocket, Circle, Dna, Rainbow, Timer, GraduationCap, Brain,
   Magnet, Snowflake, Orbit, Globe, Eye, FlaskConical, Waves, Gift, Award, Medal, Skull, Moon,
-  Frame, Square, Gamepad2, Gem, Mountain, Droplets, Anchor, Bug, Settings, Heart,
+  Frame, Square, Gamepad2, Gem, Mountain, Droplets, Anchor, Bug, Settings, Heart, EyeOff, Hourglass,
 };
 
 const RARITY_COLORS: Record<string, string> = {

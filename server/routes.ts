@@ -2657,6 +2657,9 @@ export async function registerRoutes(
     "bp-heal-potion": { name: "Heal Potion", price: 3, icon: "Heart", description: "Restores 25 HP during fight", rarity: "uncommon" },
     "bp-mirror-shield": { name: "Mirror Shield", price: 5, icon: "Sparkles", description: "Cancels boss skill and damages boss 10 HP", rarity: "epic" },
     "bp-quick-draw": { name: "Quick Draw", price: 2, icon: "Zap", description: "Answer within 3s for +50% damage bonus", rarity: "common" },
+    "bp-answer-sabotage": { name: "Answer Sabotage", price: 4, icon: "EyeOff", description: "Hides one correct answer from opponent (PvP)", rarity: "rare" },
+    "bp-time-drain": { name: "Time Drain", price: 3, icon: "Hourglass", description: "Steals 5 seconds from opponent's timer (PvP)", rarity: "uncommon" },
+    "bp-poison-strike": { name: "Poison Strike", price: 5, icon: "Skull", description: "Deals 15 damage to boss over 3 questions", rarity: "epic" },
   };
 
   app.get("/api/battle-powerups", async (req, res) => {

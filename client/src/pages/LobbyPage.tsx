@@ -5,7 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
   Users, Gamepad2, Swords, Search, Zap, Bot, Crown, X, ArrowLeft,
-  Wifi, WifiOff, Loader2, Timer, Shield, Heart, CheckCircle, XCircle, Trophy, Coins, Sparkles
+  Wifi, WifiOff, Loader2, Timer, Shield, Heart, CheckCircle, XCircle, Trophy, Coins, Sparkles,
+  EyeOff, Hourglass
 } from "lucide-react";
 import { GAME_MODES } from "@/lib/gameData";
 import { useAuth } from "@/hooks/use-auth";
@@ -95,12 +96,16 @@ export default function LobbyPage() {
   const [pvpShieldActive, setPvpShieldActive] = useState(false);
   const [pvpTimerFrozen, setPvpTimerFrozen] = useState(false);
   const [pvpDoubleDamage, setPvpDoubleDamage] = useState(false);
+  const [pvpSabotageActive, setPvpSabotageActive] = useState(false);
+  const [pvpHiddenOption, setPvpHiddenOption] = useState<number | null>(null);
   const [pvpPowerupUsedThisQ, setPvpPowerupUsedThisQ] = useState(false);
 
   const PVP_POWERUP_LIST = [
     { id: "bp-shield-potion", name: "Shield", icon: Shield, color: "text-blue-400" },
     { id: "bp-time-freeze", name: "Freeze", icon: Timer, color: "text-cyan-400" },
     { id: "bp-double-damage", name: "2x Pts", icon: Swords, color: "text-red-400" },
+    { id: "bp-answer-sabotage", name: "Sabotage", icon: EyeOff, color: "text-orange-400" },
+    { id: "bp-time-drain", name: "Time Drain", icon: Hourglass, color: "text-rose-400" },
   ];
 
   const usePvpPowerup = async (powerupId: string) => {
@@ -115,6 +120,17 @@ export default function LobbyPage() {
       if (powerupId === "bp-shield-potion") setPvpShieldActive(true);
       if (powerupId === "bp-time-freeze") setPvpTimerFrozen(true);
       if (powerupId === "bp-double-damage") setPvpDoubleDamage(true);
+      if (powerupId === "bp-answer-sabotage") {
+        setPvpSabotageActive(true);
+        if (pvpQuestion) {
+          const wrongIndices = pvpQuestion.options.map((_: any, i: number) => i).filter((i: number) => i !== pvpQuestion.correct);
+          const hideIdx = wrongIndices[Math.floor(Math.random() * wrongIndices.length)];
+          setPvpHiddenOption(hideIdx);
+        }
+      }
+      if (powerupId === "bp-time-drain") {
+        setPvpTimer(prev => Math.max(0, prev - 5));
+      }
       toast({ title: "Powerup activated!", description: PVP_POWERUP_LIST.find(p => p.id === powerupId)?.name || "Powerup" });
     } catch {
       toast({ title: "Error", description: "Failed to use powerup", variant: "destructive" });
@@ -224,6 +240,8 @@ export default function LobbyPage() {
         setPvpShieldActive(false);
         setPvpTimerFrozen(false);
         setPvpDoubleDamage(false);
+        setPvpSabotageActive(false);
+        setPvpHiddenOption(null);
         setPvpPowerupUsedThisQ(false);
         startPvpTimer();
       }
@@ -258,6 +276,8 @@ export default function LobbyPage() {
         setPvpShieldActive(false);
         setPvpTimerFrozen(false);
         setPvpDoubleDamage(false);
+        setPvpSabotageActive(false);
+        setPvpHiddenOption(null);
         setPvpPowerupUsedThisQ(false);
         startPvpTimer();
       }
@@ -502,6 +522,19 @@ export default function LobbyPage() {
                 }
               } else if (idx === pvpSelectedAnswer) {
                 extraClass = "border-purple-500 bg-purple-500/10";
+              }
+
+              if (pvpSabotageActive && pvpHiddenOption === idx && !pvpAnswerResult) {
+                return (
+                  <button
+                    key={idx}
+                    className="w-full text-left p-3 rounded-md border font-medium text-sm opacity-30 line-through pointer-events-none border-orange-500/30 bg-orange-500/5"
+                    disabled
+                    data-testid={`button-pvp-option-${idx}`}
+                  >
+                    <EyeOff className="w-4 h-4 inline mr-2 text-orange-400" />{option}
+                  </button>
+                );
               }
 
               return (
