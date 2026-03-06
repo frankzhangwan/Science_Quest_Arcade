@@ -774,10 +774,9 @@ export default function WorldsPage() {
   }
 
   function isWorldUnlocked(world: WorldInfo): boolean {
+    if (unlockedWorlds.includes(world.id)) return true;
     if (!meetsRequirements(world)) return false;
-    if (world.gemCost || world.coinCost) {
-      return unlockedWorlds.includes(world.id);
-    }
+    if (world.gemCost || world.coinCost) return false;
     return true;
   }
 
