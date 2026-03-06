@@ -14,7 +14,7 @@ import {
   Check, Undo2, Loader2, User, MousePointer,
   type LucideIcon
 } from "lucide-react";
-import { WORLDS, GAME_MODES, BOSS_BATTLES } from "@/lib/gameData";
+import { WORLDS, GAME_MODES, BOSS_BATTLES, LAB_EXPERIMENTS } from "@/lib/gameData";
 import { BOSS_QUESTIONS_BY_YEAR, type BossQ } from "@/lib/bossQuestions";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -112,15 +112,9 @@ function getWorldBossAvailableSkills(mutationLevel: number): string[] {
   return ["shieldBurst", "powerDrain"];
 }
 
-function shouldWorldBossActivateSkill(questionIndex: number, mutationLevel: number): boolean {
+function shouldWorldBossActivateSkill(questionIndex: number, _mutationLevel: number): boolean {
   if (questionIndex === 0) return false;
-  if (mutationLevel >= 2) {
-    return questionIndex % 2 === 0 || (questionIndex % 3 === 0 && Math.random() > 0.3);
-  }
-  if (mutationLevel === 1) {
-    return questionIndex % 3 === 0 && Math.random() > 0.4;
-  }
-  return questionIndex % 3 === 0 && Math.random() > 0.5;
+  return questionIndex % 2 === 1 || Math.random() > 0.4;
 }
 
 function pickWorldBossRandomSkill(mutationLevel: number): BossSkill | null {
@@ -817,9 +811,12 @@ export default function WorldsPage() {
     }).length;
     const bossDefeated = !!bossesDefeated[world.bossId];
     const badgesEarned = world.badgeIds.filter(b => userBadges.includes(b)).length;
-    const totalSteps = world.gameIds.length + 1;
-    const completedSteps = gamesCompleted + (bossDefeated ? 1 : 0);
-    return { gamesCompleted, totalGames: world.gameIds.length, bossDefeated, badgesEarned, totalBadges: world.badgeIds.length, completedSteps, totalSteps, percent: Math.round((completedSteps / totalSteps) * 100) };
+    const worldLabs = LAB_EXPERIMENTS.filter(e => e.worldId === world.id);
+    const completedExps = ((user?.gameScores as Record<string, any>)?._experiments || []) as string[];
+    const labsCompleted = worldLabs.filter(l => completedExps.includes(l.id)).length;
+    const totalSteps = world.gameIds.length + worldLabs.length + 1;
+    const completedSteps = gamesCompleted + labsCompleted + (bossDefeated ? 1 : 0);
+    return { gamesCompleted, totalGames: world.gameIds.length, labsCompleted, totalLabs: worldLabs.length, bossDefeated, badgesEarned, totalBadges: world.badgeIds.length, completedSteps, totalSteps, percent: Math.round((completedSteps / totalSteps) * 100) };
   }
 
   const currentWorld = activeWorld ? WORLDS.find(w => w.id === activeWorld) : null;
@@ -1001,6 +998,57 @@ export default function WorldsPage() {
             </div>
           </div>
 
+          {(() => {
+            const worldLabs = LAB_EXPERIMENTS.filter(e => e.worldId === currentWorld.id);
+            const completedExperiments = ((user?.gameScores as Record<string, any>)?._experiments || []) as string[];
+            if (worldLabs.length === 0) return null;
+            return (
+              <div className="mb-8">
+                <h2 className="text-2xl font-black text-white mb-4 flex items-center gap-2">
+                  <FlaskConical className="w-6 h-6" /> Lab Experiments
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {worldLabs.map(lab => {
+                    const completed = completedExperiments.includes(lab.id);
+                    return (
+                      <motion.div key={lab.id} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                        <Card
+                          className="p-5 bg-black/30 border-white/10 hover:border-white/30 transition-all cursor-pointer backdrop-blur-sm group"
+                          onClick={() => {
+                            window.location.href = "/lab";
+                          }}
+                          data-testid={`world-lab-${lab.id}`}
+                        >
+                          <div className="flex items-center gap-3 mb-3">
+                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center group-hover:scale-110 transition-transform">
+                              <FlaskConical className="w-6 h-6 text-white" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-bold text-white">{lab.name}</p>
+                              <p className="text-white/50 text-xs">{lab.category}</p>
+                            </div>
+                            {completed && <CheckCircle className="w-5 h-5 text-green-400 shrink-0" />}
+                          </div>
+                          <p className="text-white/60 text-sm mb-3">{lab.description}</p>
+                          <div className="flex items-center justify-between">
+                            {completed ? (
+                              <Badge className="bg-green-500/20 text-green-300 border-green-500/30 text-xs">Completed</Badge>
+                            ) : (
+                              <Badge className="bg-white/10 text-white/60 border-white/20 text-xs">Not started</Badge>
+                            )}
+                            <Button size="sm" className="gap-1 font-bold" data-testid={`button-lab-${lab.id}`}>
+                              <FlaskConical className="w-3 h-3" /> Experiment
+                            </Button>
+                          </div>
+                        </Card>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
+
           {worldBoss && (() => {
             const currentForm = getBossForm(worldBoss, defeatCount);
             const mutLevel = currentForm.mutationLevel;
@@ -1045,10 +1093,10 @@ export default function WorldsPage() {
                         </Badge>
                       )}
                     </div>
-                    {mutLevel > 0 && !isMaxed && (
+                    {!isMaxed && (
                       <div className="mt-2 text-xs text-white/40 flex items-center gap-1.5">
                         <Shield className="w-3 h-3" />
-                        {mutLevel === 1 ? "Timed questions · Boss heals on wrong answers" : "Faster timer · Boss heals more · Higher damage"}
+                        {mutLevel === 0 ? "Boss uses skills during battle" : mutLevel === 1 ? "Timed questions · Boss heals on wrong answers · Boss skills" : "Faster timer · Boss heals more · Higher damage · Boss skills"}
                       </div>
                     )}
                     {isMaxed && (
@@ -1381,6 +1429,7 @@ export default function WorldsPage() {
                             <div className="hidden sm:flex flex-col items-end gap-1 shrink-0">
                               <div className="flex items-center gap-2 text-white/80 text-xs font-semibold">
                                 <Gamepad2 className="w-3.5 h-3.5" /> {progress.gamesCompleted}/{progress.totalGames}
+                                {progress.totalLabs > 0 && <><FlaskConical className="w-3.5 h-3.5 ml-1" /> {progress.labsCompleted}/{progress.totalLabs}</>}
                                 <Swords className="w-3.5 h-3.5 ml-1" /> {progress.bossDefeated ? "1/1" : "0/1"}
                               </div>
                               <ArrowRight className="w-4 h-4 text-white/60" />
