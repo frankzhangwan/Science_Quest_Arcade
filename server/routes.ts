@@ -4290,10 +4290,10 @@ export async function registerRoutes(
       const updated = await storage.updateUser(user.id, {
         rebirthLevel: newRebirthLevel,
         rebirthMultiplier: newMultiplier,
-        xp: 0,
+        xp: user.xp,
         coins: 0,
-        gems: 0,
-        level: 1,
+        gems: user.gems,
+        level: currentLevel,
         inventory: [...rebirthAvatars],
         gameScores: {},
         gamesWon: 0,
