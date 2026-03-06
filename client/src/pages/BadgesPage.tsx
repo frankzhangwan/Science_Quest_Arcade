@@ -120,6 +120,27 @@ function getBadgeStyleCSS(style: string, badgeColor: string): React.CSSPropertie
         boxShadow: "0 0 0 2px rgba(239,68,68,0.5), 0 0 8px 2px rgba(249,115,22,0.4)",
         backgroundImage: "linear-gradient(180deg, rgba(239,68,68,0.15), rgba(249,115,22,0.2))",
       };
+    case "badge-style-supreme-champion":
+      return {
+        border: "2px solid rgba(250,204,21,0.7)",
+        boxShadow: "0 0 14px 4px rgba(250,204,21,0.35), 0 0 24px 8px rgba(234,179,8,0.2)",
+        backgroundImage: "linear-gradient(135deg, rgba(250,204,21,0.15), rgba(234,179,8,0.1))",
+        animation: "badge-shimmer 2s ease-in-out infinite",
+      };
+    case "badge-style-clan-champion":
+      return {
+        border: "2px solid rgba(56,189,248,0.6)",
+        boxShadow: "0 0 10px 3px rgba(56,189,248,0.3), 0 0 18px 6px rgba(14,165,233,0.15)",
+        backgroundImage: "linear-gradient(135deg, rgba(56,189,248,0.12), rgba(14,165,233,0.08))",
+        animation: "badge-shimmer 2.5s ease-in-out infinite",
+      };
+    case "badge-style-team-champion":
+      return {
+        border: "2px solid rgba(217,70,239,0.6)",
+        boxShadow: "0 0 10px 3px rgba(217,70,239,0.3), 0 0 18px 6px rgba(192,38,211,0.15)",
+        backgroundImage: "linear-gradient(135deg, rgba(217,70,239,0.12), rgba(192,38,211,0.08))",
+        animation: "badge-shimmer 2.5s ease-in-out infinite",
+      };
     default:
       return {};
   }

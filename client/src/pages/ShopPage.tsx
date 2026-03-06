@@ -131,6 +131,9 @@ const COIN_STYLE_COLORS: Record<string, { icon: string; text: string; anim: stri
   "coin-style-champion": { icon: "text-amber-500 drop-shadow-sm", text: "text-amber-600 dark:text-amber-400", anim: "animate-coin-champion" },
   "coin-style-toxic": { icon: "text-lime-500 drop-shadow-sm", text: "text-lime-600 dark:text-lime-400", anim: "animate-coin-toxic" },
   "coin-style-nebula": { icon: "text-indigo-600 drop-shadow-sm", text: "text-indigo-700 dark:text-indigo-400", anim: "animate-coin-nebula" },
+  "coin-style-supreme-champion": { icon: "text-yellow-400 drop-shadow-sm", text: "text-yellow-500 dark:text-yellow-300", anim: "animate-coin-champion" },
+  "coin-style-clan-champion": { icon: "text-sky-400 drop-shadow-sm", text: "text-sky-500 dark:text-sky-400", anim: "animate-coin-ice" },
+  "coin-style-team-champion": { icon: "text-fuchsia-500 drop-shadow-sm", text: "text-fuchsia-600 dark:text-fuchsia-400", anim: "animate-coin-plasma" },
 };
 
 const GEM_STYLE_COLORS: Record<string, { icon: string; text: string; anim: string }> = {
@@ -143,6 +146,9 @@ const GEM_STYLE_COLORS: Record<string, { icon: string; text: string; anim: strin
   "gem-style-champion": { icon: "text-orange-400 drop-shadow-sm", text: "text-orange-500 dark:text-orange-300", anim: "animate-gem-champion" },
   "gem-style-frost": { icon: "text-teal-400 drop-shadow-sm", text: "text-teal-500 dark:text-teal-400", anim: "animate-gem-frost" },
   "gem-style-magma": { icon: "text-red-700 drop-shadow-sm", text: "text-red-800 dark:text-red-500", anim: "animate-gem-magma" },
+  "gem-style-supreme-champion": { icon: "text-yellow-400 drop-shadow-sm", text: "text-yellow-500 dark:text-yellow-300", anim: "animate-gem-champion" },
+  "gem-style-clan-champion": { icon: "text-sky-400 drop-shadow-sm", text: "text-sky-500 dark:text-sky-400", anim: "animate-gem-frost" },
+  "gem-style-team-champion": { icon: "text-fuchsia-500 drop-shadow-sm", text: "text-fuchsia-600 dark:text-fuchsia-400", anim: "animate-gem-cosmic" },
 };
 
 const ITEM_CARD_EFFECTS: Record<string, string> = {
@@ -170,6 +176,21 @@ const ITEM_CARD_EFFECTS: Record<string, string> = {
   "frame-golden": "animate-item-sparkle",
   "frame-void": "animate-item-cosmic",
   "frame-world-conqueror": "animate-item-sparkle",
+  "frame-supreme-champion": "animate-item-sparkle",
+  "frame-clan-champion": "animate-item-ice",
+  "frame-team-champion": "animate-item-cosmic",
+  "follower-supreme-champion": "animate-item-sparkle",
+  "follower-clan-champion": "animate-item-ice",
+  "follower-team-champion": "animate-item-cosmic",
+  "badge-style-supreme-champion": "animate-item-sparkle",
+  "badge-style-clan-champion": "animate-item-ice",
+  "badge-style-team-champion": "animate-item-cosmic",
+  "coin-style-supreme-champion": "animate-item-sparkle",
+  "coin-style-clan-champion": "animate-item-ice",
+  "coin-style-team-champion": "animate-item-cosmic",
+  "gem-style-supreme-champion": "animate-item-sparkle",
+  "gem-style-clan-champion": "animate-item-ice",
+  "gem-style-team-champion": "animate-item-cosmic",
   "theme-rainbow": "animate-item-rainbow",
   "theme-gold": "animate-item-sparkle",
   "theme-supreme-champion": "animate-item-sparkle",
