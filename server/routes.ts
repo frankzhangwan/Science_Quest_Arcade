@@ -823,14 +823,38 @@ export async function registerRoutes(
         badgesAwarded.push("boss-slayer");
       }
 
-      const SECRET_BOSSES = ["professor-paradox", "the-void"];
-      const isSecret = SECRET_BOSSES.includes(bossId);
-      const baseXP = isSecret
-        ? (mutationLevel === 0 ? 500 : 1000)
+      const BOSS_XP_REWARDS: Record<string, number[]> = {
+        "chaos-storm": [500, 750, 1000],
+        "professor-meltdown": [500, 750, 1500],
+        "gravity-king": [500, 750, 1500],
+        "tecton-the-shaker": [500, 750, 1500],
+        "the-kraken": [500, 750, 1500],
+        "magma-titan": [500, 750, 1500],
+        "frost-wyrm": [500, 750, 1500],
+        "jungle-hydra": [500, 750, 1500],
+        "cosmic-entity": [500, 750, 1500],
+        "crystal-golem": [500, 750, 1500],
+        "thunder-king": [500, 750, 1500],
+        "virus-prime": [500, 750, 1500],
+        "rex-overlord": [500, 750, 1500],
+        "dr-blackout": [750, 1000, 1500],
+        "mutation-master": [750, 1000, 1500],
+        "plague-lord": [750, 1000, 1500],
+        "nebula-queen": [750, 1000, 1500],
+        "quantum-phantom": [500, 750, 1500],
+        "the-void": [2000, 3000],
+        "professor-paradox": [2000, 3000],
+        "king-element": [2000, 3000],
+        "the-architect": [2000, 3000],
+        "dark-matter": [750, 1000, 1500],
+        "nano-swarm": [750, 1000, 1500],
+        "quantum-computer": [1000, 1500, 2000],
+      };
+      const bossXpList = BOSS_XP_REWARDS[bossId];
+      const baseXP = bossXpList
+        ? bossXpList[Math.min(mutationLevel, bossXpList.length - 1)]
         : (mutationLevel === 0 ? 500 : mutationLevel === 1 ? 750 : 1500);
-      const baseCoins = isSecret
-        ? (mutationLevel === 0 ? 500 : 1000)
-        : (mutationLevel === 0 ? 100 : mutationLevel === 1 ? 200 : 500);
+      const baseCoins = mutationLevel === 0 ? 100 : mutationLevel === 1 ? 200 : 500;
       const xpEarned = Math.floor(baseXP * bossXpMultiplier);
       const coinsEarned = Math.floor(baseCoins * bossCoinsMultiplier);
 
