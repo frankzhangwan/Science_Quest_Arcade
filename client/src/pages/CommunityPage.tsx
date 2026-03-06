@@ -71,6 +71,7 @@ export default function CommunityPage() {
         onFinish={() => {
           setPlayingPack(null);
           queryClient.invalidateQueries({ queryKey: ["/api/community/packs"] });
+          queryClient.invalidateQueries({ queryKey: ["/api/community/my-packs"] });
           queryClient.invalidateQueries({ queryKey: ["/api/user"] });
         }}
       />
@@ -589,11 +590,8 @@ function PlayCommunityPack({ pack, onBack, onFinish }: { pack: PackWithQuestions
               )}
             </div>
             <div className="flex gap-3 justify-center">
-              <Button variant="outline" onClick={onBack} className="gap-2 font-bold" data-testid="button-back-community">
-                <ArrowLeft className="w-4 h-4" /> Back
-              </Button>
               <Button onClick={handleFinish} className="gap-2 font-bold" data-testid="button-collect-community">
-                <Sparkles className="w-4 h-4" /> Collect Reward
+                <Sparkles className="w-4 h-4" /> Collect Reward & Back
               </Button>
             </div>
           </Card>
