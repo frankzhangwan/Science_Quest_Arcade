@@ -2,7 +2,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { RefreshCw, Star, Award, Gamepad2, ShoppingBag, Sparkles, Lock, CheckCircle, AlertTriangle } from "lucide-react";
+import { RefreshCw, Star, Award, Gamepad2, ShoppingBag, Sparkles, Lock, CheckCircle, AlertTriangle, Swords, Flame, Zap, Calendar, Coins } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -50,11 +50,18 @@ export default function RebirthPage() {
   const req = getRebirthRequirements(rebirthLevel);
   const nextMultiplier = getRebirthMultiplier(rebirthLevel + 1);
 
+  const bossesDefeatedCount = Object.keys((u.bossesDefeated || {}) as Record<string, number>).length;
+
   const checks = [
     { label: "Level", current: currentLevel, required: req.level, icon: Star },
     { label: "Badges", current: (u.badges || []).length, required: req.badges, icon: Award },
     { label: "Games Played", current: u.totalGamesPlayed || 0, required: req.gamesPlayed, icon: Gamepad2 },
     { label: "Shop Items", current: (u.inventory || []).length, required: req.shopItems, icon: ShoppingBag },
+    ...(req.bossesDefeated > 0 ? [{ label: "Bosses Defeated", current: bossesDefeatedCount, required: req.bossesDefeated, icon: Swords }] : []),
+    ...(req.longestStreak > 0 ? [{ label: "Longest Streak", current: u.longestStreak || 0, required: req.longestStreak, icon: Flame }] : []),
+    ...(req.xp > 0 ? [{ label: "Total XP", current: u.xp || 0, required: req.xp, icon: Zap }] : []),
+    ...(req.dailyChallenges > 0 ? [{ label: "Daily Challenges", current: u.dailyChallengesCompleted || 0, required: req.dailyChallenges, icon: Calendar }] : []),
+    ...(req.totalCoins > 0 ? [{ label: "Coins", current: u.coins || 0, required: req.totalCoins, icon: Coins }] : []),
   ];
 
   const allMet = checks.every(c => c.current >= c.required);

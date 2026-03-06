@@ -4300,6 +4300,11 @@ export async function registerRoutes(
       const reqBadges = Math.min(Math.floor(n / 2) + 3, 65);
       const reqGames = 25 + n * 10;
       const reqItems = Math.min(Math.floor(n / 3) + 2, 55);
+      const reqBosses = n >= 2 ? Math.min(1 + Math.floor((n - 2) / 2), 25) : 0;
+      const reqStreak = n >= 3 ? Math.min(2 + (n - 3), 30) : 0;
+      const reqXp = n >= 4 ? Math.min(5000 + (n - 4) * 3000, 150000) : 0;
+      const reqDailies = n >= 5 ? Math.min(3 + (n - 5) * 2, 60) : 0;
+      const reqCoins = n >= 7 ? Math.min(2000 + (n - 7) * 2000, 100000) : 0;
 
       const currentLevel = computeLevel(user.xp);
       if (currentLevel < reqLevel) {
@@ -4313,6 +4318,22 @@ export async function registerRoutes(
       }
       if ((user.inventory || []).length < reqItems) {
         return res.status(400).json({ message: `Need ${reqItems} shop items (current: ${(user.inventory || []).length})` });
+      }
+      const bossesDefeatedCount = Object.keys(user.bossesDefeated as Record<string, number> || {}).length;
+      if (reqBosses > 0 && bossesDefeatedCount < reqBosses) {
+        return res.status(400).json({ message: `Need ${reqBosses} bosses defeated (current: ${bossesDefeatedCount})` });
+      }
+      if (reqStreak > 0 && (user.longestStreak || 0) < reqStreak) {
+        return res.status(400).json({ message: `Need ${reqStreak}-day longest streak (current: ${user.longestStreak || 0})` });
+      }
+      if (reqXp > 0 && (user.xp || 0) < reqXp) {
+        return res.status(400).json({ message: `Need ${reqXp.toLocaleString()} XP (current: ${(user.xp || 0).toLocaleString()})` });
+      }
+      if (reqDailies > 0 && (user.dailyChallengesCompleted || 0) < reqDailies) {
+        return res.status(400).json({ message: `Need ${reqDailies} daily challenges (current: ${user.dailyChallengesCompleted || 0})` });
+      }
+      if (reqCoins > 0 && (user.coins || 0) < reqCoins) {
+        return res.status(400).json({ message: `Need ${reqCoins.toLocaleString()} coins (current: ${(user.coins || 0).toLocaleString()})` });
       }
 
       const newRebirthLevel = user.rebirthLevel + 1;
