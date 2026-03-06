@@ -1229,9 +1229,11 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/leaderboard", async (_req, res) => {
+  app.get("/api/leaderboard", async (req, res) => {
     try {
       const leaders = await storage.getLeaderboard(50);
+      const newlyGranted: string[] = [];
+      const currentUserId = req.isAuthenticated() ? req.user!.id : null;
       if (leaders.length > 0) {
         const top = leaders[0];
         const TITLE_ID = "title-leaderboard-1st";
@@ -1247,6 +1249,7 @@ export async function registerRoutes(
         for (const item of itemsToGrant) {
           if (!top.inventory.includes(item)) {
             top.inventory = [...top.inventory, item];
+            if (top.id === currentUserId) newlyGranted.push(item);
           }
         }
         const topBadges = top.badges || [];
@@ -1305,7 +1308,11 @@ export async function registerRoutes(
           let inv = [...m.inventory];
           let changed = false;
           for (const item of clanItems) {
-            if (!inv.includes(item)) { inv.push(item); changed = true; }
+            if (!inv.includes(item)) {
+              inv.push(item);
+              changed = true;
+              if (m.id === currentUserId) newlyGranted.push(item);
+            }
           }
           if (changed) {
             await storage.updateUser(m.id, { inventory: inv } as any);
@@ -1357,7 +1364,11 @@ export async function registerRoutes(
           let inv = [...m.inventory];
           let changed = false;
           for (const item of teamItems) {
-            if (!inv.includes(item)) { inv.push(item); changed = true; }
+            if (!inv.includes(item)) {
+              inv.push(item);
+              changed = true;
+              if (m.id === currentUserId) newlyGranted.push(item);
+            }
           }
           if (changed) {
             await storage.updateUser(m.id, { inventory: inv } as any);
@@ -1392,7 +1403,7 @@ export async function registerRoutes(
         }
       }
       const safe = leaders.map(({ password, ...u }) => u);
-      res.json(safe);
+      res.json({ leaders: safe, newlyGranted });
     } catch (error) {
       res.status(500).json({ message: "Failed to get leaderboard" });
     }

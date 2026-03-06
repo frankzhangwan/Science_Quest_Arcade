@@ -11,8 +11,10 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
+import { queryClient } from "@/lib/queryClient";
 import type { LucideIcon } from "lucide-react";
 
 interface LeaderboardUser {
@@ -147,16 +149,63 @@ function getSortValue(u: LeaderboardUser, key: SortKey): number {
   return (u as any)[key] || 0;
 }
 
+const CHAMPION_ITEM_LABELS: Record<string, string> = {
+  "title-leaderboard-1st": "Leaderboard 1st Title",
+  "theme-supreme-champion": "Supreme Champion Theme",
+  "avatar-supreme-champion": "Supreme Champion Avatar",
+  "deco-supreme-champion": "Supreme Champion Aura",
+  "frame-supreme-champion": "Supreme Champion Frame",
+  "follower-supreme-champion": "Supreme Champion Follower",
+  "badge-style-supreme-champion": "Supreme Champion Badge Style",
+  "coin-style-supreme-champion": "Supreme Champion Coin Style",
+  "gem-style-supreme-champion": "Supreme Champion Gem Style",
+  "title-clan-1st": "Clan Champion Title",
+  "theme-clan-champion": "Clan Champion Theme",
+  "avatar-clan-champion": "Clan Champion Avatar",
+  "deco-clan-champion": "Clan Champion Aura",
+  "frame-clan-champion": "Clan Champion Frame",
+  "follower-clan-champion": "Clan Champion Follower",
+  "badge-style-clan-champion": "Clan Champion Badge Style",
+  "coin-style-clan-champion": "Clan Champion Coin Style",
+  "gem-style-clan-champion": "Clan Champion Gem Style",
+  "title-team-1st": "Team Champion Title",
+  "theme-team-champion": "Team Champion Theme",
+  "avatar-team-champion": "Team Champion Avatar",
+  "deco-team-champion": "Team Champion Aura",
+  "frame-team-champion": "Team Champion Frame",
+  "follower-team-champion": "Team Champion Follower",
+  "badge-style-team-champion": "Team Champion Badge Style",
+  "coin-style-team-champion": "Team Champion Coin Style",
+  "gem-style-team-champion": "Team Champion Gem Style",
+};
+
 export default function LeaderboardPage() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [tab, setTab] = useState<Tab>("individual");
   const [sortKey, setSortKey] = useState<SortKey>("xp");
   const [clanSortKey, setClanSortKey] = useState("totalXP");
   const [teamSortKey, setTeamSortKey] = useState("totalXP");
+  const notifiedRef = useRef(false);
 
-  const { data: leaders = [], isLoading } = useQuery<LeaderboardUser[]>({
+  const { data: leaderboardData, isLoading } = useQuery<{ leaders: LeaderboardUser[]; newlyGranted: string[] }>({
     queryKey: ["/api/leaderboard"],
   });
+  const leaders = leaderboardData?.leaders || [];
+  const newlyGranted = leaderboardData?.newlyGranted || [];
+
+  useEffect(() => {
+    if (newlyGranted.length > 0 && !notifiedRef.current) {
+      notifiedRef.current = true;
+      const itemNames = newlyGranted.map(id => CHAMPION_ITEM_LABELS[id] || id).join(", ");
+      toast({
+        title: "Champion Rewards Unlocked!",
+        description: `You earned: ${itemNames}. Equip them in the Shop!`,
+        duration: 8000,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+    }
+  }, [newlyGranted]);
 
   const { data: clansData = [], isLoading: clansLoading } = useQuery<ClanData[]>({
     queryKey: ["/api/clans"],
