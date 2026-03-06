@@ -1094,23 +1094,25 @@ export async function registerRoutes(
       const item = items.find((i) => i.id === itemId);
       if (!item) return res.status(404).json({ message: "Item not found" });
 
-      if (item.rewardSource) {
+      const isAdmin = user.isAdmin === true;
+
+      if (!isAdmin && item.rewardSource) {
         return res.status(400).json({ message: "This item can only be earned as a reward" });
       }
 
-      if (item.requiredLevel && user.level < item.requiredLevel) {
+      if (!isAdmin && item.requiredLevel && user.level < item.requiredLevel) {
         return res.status(400).json({ message: `You need to be Level ${item.requiredLevel} to buy this item` });
       }
 
-      if (item.requiredRebirth && item.requiredRebirth > 0 && (user.rebirthLevel || 0) < item.requiredRebirth) {
+      if (!isAdmin && item.requiredRebirth && item.requiredRebirth > 0 && (user.rebirthLevel || 0) < item.requiredRebirth) {
         return res.status(400).json({ message: `You need Rebirth ${item.requiredRebirth} to buy this item` });
       }
 
-      if (item.requiredXp && item.requiredXp > 0 && (user.xp || 0) < item.requiredXp) {
+      if (!isAdmin && item.requiredXp && item.requiredXp > 0 && (user.xp || 0) < item.requiredXp) {
         return res.status(400).json({ message: `You need ${item.requiredXp} XP to buy this item` });
       }
 
-      if (user.coins < item.price) {
+      if (!isAdmin && user.coins < item.price) {
         return res.status(400).json({ message: "Not enough coins" });
       }
 
@@ -1123,7 +1125,7 @@ export async function registerRoutes(
       }
 
       const updated = await storage.updateUser(user.id, {
-        coins: user.coins - item.price,
+        coins: isAdmin ? user.coins : user.coins - item.price,
         inventory: newInventory,
         badges: newBadges,
       });
@@ -3596,9 +3598,6 @@ export async function registerRoutes(
       const allItems = await storage.getShopItems();
       const item = allItems.find(i => i.id === itemId);
       if (!item) return res.status(400).json({ message: "Item not found in shop" });
-      if (!item.rewardSource && item.price > 0) {
-        return res.status(400).json({ message: "Only reward/secret items can be granted this way" });
-      }
 
       await storage.updateUser(userId, { inventory: [...inventory, itemId] } as any);
       res.json({ success: true, itemId });

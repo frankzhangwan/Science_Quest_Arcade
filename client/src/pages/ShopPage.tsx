@@ -208,16 +208,16 @@ const ITEM_CARD_EFFECTS: Record<string, string> = {
 
 const EQUIPPABLE_CATEGORIES_CONST = ["follower", "decoration", "badge_style", "theme", "title", "frame", "coin_style", "gem_style"];
 
-function ItemCard({ item, i, userInventory, userCoins, userLevel, userXp, userRebirth, userAvatarId, equippedCosmetics, equipMutation, equipCosmeticMutation, refundMutation, buyMutation }: {
-  item: ShopItem; i: number; userInventory: string[]; userCoins: number; userLevel: number; userXp: number; userRebirth: number; userAvatarId: string; equippedCosmetics: Record<string, string>;
+function ItemCard({ item, i, userInventory, userCoins, userLevel, userXp, userRebirth, userAvatarId, isAdmin, equippedCosmetics, equipMutation, equipCosmeticMutation, refundMutation, buyMutation }: {
+  item: ShopItem; i: number; userInventory: string[]; userCoins: number; userLevel: number; userXp: number; userRebirth: number; userAvatarId: string; isAdmin: boolean; equippedCosmetics: Record<string, string>;
   equipMutation: any; equipCosmeticMutation: any; refundMutation: any; buyMutation: any;
 }) {
   const owned = userInventory.includes(item.id);
-  const canAfford = userCoins >= item.price;
-  const levelLocked = userLevel < item.requiredLevel;
-  const rebirthLocked = ((item as any).requiredRebirth || 0) > 0 && userRebirth < (item as any).requiredRebirth;
-  const xpLocked = ((item as any).requiredXp || 0) > 0 && userXp < (item as any).requiredXp;
-  const isReward = !!(item as any).rewardSource;
+  const canAfford = isAdmin || userCoins >= item.price;
+  const levelLocked = !isAdmin && userLevel < item.requiredLevel;
+  const rebirthLocked = !isAdmin && ((item as any).requiredRebirth || 0) > 0 && userRebirth < (item as any).requiredRebirth;
+  const xpLocked = !isAdmin && ((item as any).requiredXp || 0) > 0 && userXp < (item as any).requiredXp;
+  const isReward = !isAdmin && !!(item as any).rewardSource;
   const anyLocked = (levelLocked || rebirthLocked || xpLocked || isReward) && !owned;
   const IconComp = ICON_MAP[item.icon] || Star;
   const cardEffect = ITEM_CARD_EFFECTS[item.id] || "";
@@ -575,6 +575,7 @@ export default function ShopPage() {
   const userXp = (user as any)?.xp || 0;
   const userRebirth = (user as any)?.rebirthLevel || 0;
   const userAvatarId = (user as any)?.avatarId || "scientist";
+  const userIsAdmin = (user as any)?.isAdmin === true;
   const equippedCosmetics: Record<string, string> = (user as any)?.equippedCosmetics || {};
 
   const showUpgrades = selectedCategory === "All" || selectedCategory === "upgrade";
@@ -1073,7 +1074,7 @@ export default function ShopPage() {
                 </div>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                   {groupItems.map((item, i) => (
-                    <ItemCard key={item.id} item={item} i={i} userInventory={userInventory} userCoins={userCoins} userLevel={userLevel} userXp={userXp} userRebirth={userRebirth} userAvatarId={userAvatarId} equippedCosmetics={equippedCosmetics} equipMutation={equipMutation} equipCosmeticMutation={equipCosmeticMutation} refundMutation={refundMutation} buyMutation={buyMutation} />
+                    <ItemCard key={item.id} item={item} i={i} userInventory={userInventory} userCoins={userCoins} userLevel={userLevel} userXp={userXp} userRebirth={userRebirth} userAvatarId={userAvatarId} isAdmin={userIsAdmin} equippedCosmetics={equippedCosmetics} equipMutation={equipMutation} equipCosmeticMutation={equipCosmeticMutation} refundMutation={refundMutation} buyMutation={buyMutation} />
                   ))}
                 </div>
               </div>
@@ -1083,7 +1084,7 @@ export default function ShopPage() {
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {filteredItems.map((item, i) => (
-            <ItemCard key={item.id} item={item} i={i} userInventory={userInventory} userCoins={userCoins} userLevel={userLevel} userXp={userXp} userRebirth={userRebirth} userAvatarId={userAvatarId} equippedCosmetics={equippedCosmetics} equipMutation={equipMutation} equipCosmeticMutation={equipCosmeticMutation} refundMutation={refundMutation} buyMutation={buyMutation} />
+            <ItemCard key={item.id} item={item} i={i} userInventory={userInventory} userCoins={userCoins} userLevel={userLevel} userXp={userXp} userRebirth={userRebirth} userAvatarId={userAvatarId} isAdmin={userIsAdmin} equippedCosmetics={equippedCosmetics} equipMutation={equipMutation} equipCosmeticMutation={equipCosmeticMutation} refundMutation={refundMutation} buyMutation={buyMutation} />
           ))}
         </div>
       )}

@@ -138,7 +138,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getLeaderboard(limit = 50): Promise<User[]> {
-    return db.select().from(users).orderBy(desc(users.xp)).limit(limit);
+    return db.select().from(users).where(eq(users.isAdmin, false)).orderBy(desc(users.xp)).limit(limit);
   }
 
   async getCommunityPacks(): Promise<CommunityPack[]> {
