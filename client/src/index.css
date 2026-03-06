@@ -1118,9 +1118,9 @@ body {
   animation: frame-conqueror 3s ease-in-out infinite;
 }
 @keyframes frame-conqueror {
-  0%, 100% { box-shadow: 0 0 10px 3px rgba(239, 68, 68, 0.4), 0 0 20px 6px rgba(220, 38, 38, 0.2); }
-  33% { box-shadow: 0 0 16px 6px rgba(239, 68, 68, 0.6), 0 0 28px 10px rgba(249, 115, 22, 0.3); }
-  66% { box-shadow: 0 0 14px 5px rgba(220, 38, 38, 0.5), 0 0 24px 8px rgba(239, 68, 68, 0.25); }
+  0%, 100% { box-shadow: 0 0 10px 3px rgba(16, 185, 129, 0.4), 0 0 20px 6px rgba(5, 150, 105, 0.2); }
+  33% { box-shadow: 0 0 16px 6px rgba(16, 185, 129, 0.6), 0 0 28px 10px rgba(52, 211, 153, 0.3); }
+  66% { box-shadow: 0 0 14px 5px rgba(5, 150, 105, 0.5), 0 0 24px 8px rgba(16, 185, 129, 0.25); }
 }
 
 .animate-coin-sparkle { animation: coin-sparkle 2s ease-in-out infinite; }

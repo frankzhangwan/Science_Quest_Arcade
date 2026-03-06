@@ -133,7 +133,7 @@ const FRAME_MINI_STYLES: Record<string, string> = {
   "frame-galaxy": "ring-[3px] ring-purple-500 animate-frame-galaxy rounded-xl",
   "frame-golden": "ring-[4px] ring-double ring-amber-400 animate-frame-golden rounded-lg",
   "frame-void": "ring-[3px] ring-violet-600 animate-frame-void rounded-sm",
-  "frame-world-conqueror": "ring-[3px] ring-red-500 animate-frame-conqueror",
+  "frame-world-conqueror": "ring-[3px] ring-emerald-500 animate-frame-conqueror",
   "reward-tournament-frame": "ring-[3px] ring-yellow-400 animate-frame-golden",
 };
 
