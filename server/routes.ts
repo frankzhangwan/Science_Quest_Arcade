@@ -39,6 +39,8 @@ const queue = new Map<string, number[]>();
 const rooms = new Map<string, GameRoom>();
 const pvpRooms = new Map<string, PvpRoom>();
 const pvpQueue: { id: number; wager: number; queuedAt: number }[] = [];
+const lastActive = new Map<number, number>();
+const ONLINE_THRESHOLD_MS = 5 * 60 * 1000;
 
 function broadcastLobby() {
   const players = Array.from(lobby.values()).map((p) => ({
@@ -61,6 +63,13 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
   setupAuth(app);
+
+  app.use((req, _res, next) => {
+    if (req.isAuthenticated() && req.user) {
+      lastActive.set(req.user.id, Date.now());
+    }
+    next();
+  });
 
   const ULTRA_ADMIN = "Funky_happy2";
 
@@ -1435,7 +1444,11 @@ export async function registerRoutes(
           }
         }
       }
-      const safe = leaders.map(({ password, ...u }) => u);
+      const now = Date.now();
+      const safe = leaders.map(({ password, ...u }) => ({
+        ...u,
+        isOnline: (now - (lastActive.get(u.id) || 0)) < ONLINE_THRESHOLD_MS,
+      }));
       res.json({ leaders: safe, newlyGranted });
     } catch (error) {
       res.status(500).json({ message: "Failed to get leaderboard" });
@@ -2171,6 +2184,7 @@ export async function registerRoutes(
 
         if (msg.type === "join_lobby") {
           playerId = msg.userId;
+          lastActive.set(playerId, Date.now());
           lobby.set(playerId, {
             id: playerId,
             username: msg.username,

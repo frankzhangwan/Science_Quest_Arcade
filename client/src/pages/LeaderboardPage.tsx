@@ -31,6 +31,7 @@ interface LeaderboardUser {
   badges: string[];
   inventory: string[];
   clanId: number | null;
+  isOnline: boolean;
 }
 
 interface ClanData {
@@ -341,10 +342,17 @@ export default function LeaderboardPage() {
                     transition={{ delay: podiumIdx * 0.15 }}
                     className="text-center flex-1 max-w-[160px]"
                   >
-                    <div className={`${podiumIdx === 0 ? "w-20 h-20" : "w-16 h-16"} rounded-full mx-auto mb-2 flex items-center justify-center bg-gradient-to-br ${PODIUM_COLORS[podiumIdx]} text-white shadow-lg ring-2 ring-white/20`}
-                      data-testid={`podium-avatar-${leader.id}`}
-                    >
-                      <AvatarIcon className={podiumIdx === 0 ? "w-9 h-9" : "w-7 h-7"} />
+                    <div className="relative mx-auto mb-2" style={{ width: podiumIdx === 0 ? 80 : 64, height: podiumIdx === 0 ? 80 : 64 }}>
+                      <div className={`w-full h-full rounded-full flex items-center justify-center bg-gradient-to-br ${PODIUM_COLORS[podiumIdx]} text-white shadow-lg ring-2 ring-white/20`}
+                        data-testid={`podium-avatar-${leader.id}`}
+                      >
+                        <AvatarIcon className={podiumIdx === 0 ? "w-9 h-9" : "w-7 h-7"} />
+                      </div>
+                      <div
+                        className={`absolute -bottom-0.5 -right-0.5 ${podiumIdx === 0 ? "w-4 h-4" : "w-3.5 h-3.5"} rounded-full border-2 border-background ${leader.isOnline ? "bg-green-500" : "bg-muted-foreground/40"}`}
+                        data-testid={`podium-status-${leader.id}`}
+                        title={leader.isOnline ? "Online" : "Offline"}
+                      />
                     </div>
                     <p className="font-bold text-sm truncate">{leader.username}</p>
                     <div className="flex items-center justify-center gap-1 mt-1">
@@ -392,10 +400,17 @@ export default function LeaderboardPage() {
                     <span className={`font-black text-lg w-8 text-center ${i < 3 ? "text-yellow-500" : "text-muted-foreground"}`}>
                       {i + 1}
                     </span>
-                    <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${avatar.gradient} flex items-center justify-center text-white shrink-0 ring-1 ring-white/10`}
-                      data-testid={`avatar-${leader.id}`}
-                    >
-                      <AvatarIcon className="w-5 h-5" />
+                    <div className="relative shrink-0">
+                      <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${avatar.gradient} flex items-center justify-center text-white ring-1 ring-white/10`}
+                        data-testid={`avatar-${leader.id}`}
+                      >
+                        <AvatarIcon className="w-5 h-5" />
+                      </div>
+                      <div
+                        className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-background ${leader.isOnline ? "bg-green-500" : "bg-muted-foreground/40"}`}
+                        data-testid={`status-${leader.id}`}
+                        title={leader.isOnline ? "Online" : "Offline"}
+                      />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-bold text-sm truncate">{leader.username}</p>
