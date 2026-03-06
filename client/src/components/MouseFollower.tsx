@@ -131,21 +131,6 @@ const FOLLOWER_CONFIGS: Record<string, FollowerStyle> = {
     count: 6, fadeTime: 700, size: 5, spread: 14,
     behavior: "spin", glowColor: "rgba(167,139,250,0.3)", secondaryColor: "#818cf8",
   },
-  "follower-supreme-champion": {
-    shape: "diamond", color: "#facc15", trailColor: "#eab308",
-    count: 8, fadeTime: 900, size: 6, spread: 16,
-    behavior: "orbit", glowColor: "rgba(250,204,21,0.4)", secondaryColor: "#fbbf24",
-  },
-  "follower-clan-champion": {
-    shape: "circle", color: "#38bdf8", trailColor: "#0ea5e9",
-    count: 6, fadeTime: 800, size: 5, spread: 12,
-    behavior: "chase", glowColor: "rgba(56,189,248,0.3)", secondaryColor: "#7dd3fc",
-  },
-  "follower-team-champion": {
-    shape: "ring", color: "#d946ef", trailColor: "#c026d3",
-    count: 7, fadeTime: 850, size: 5, spread: 14,
-    behavior: "spin", glowColor: "rgba(217,70,239,0.3)", secondaryColor: "#e879f9",
-  },
 };
 
 interface Particle {
