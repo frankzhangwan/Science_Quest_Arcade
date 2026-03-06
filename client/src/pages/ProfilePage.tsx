@@ -259,9 +259,10 @@ export default function ProfilePage({
       toast({ title: "Error", description: err.message || "Failed to change password", variant: "destructive" });
     },
   });
-  const { data: leaders = [] } = useQuery<{ id: number; username: string; xp: number; level: number }[]>({
+  const { data: leaderboardData } = useQuery<{ leaders: { id: number; username: string; xp: number; level: number }[]; newlyGranted: string[] }>({
     queryKey: ["/api/leaderboard"],
   });
+  const leaders = leaderboardData?.leaders || [];
   const myRank = user ? leaders.findIndex((l) => l.id === user.id) + 1 : 0;
 
   const xpForCurrentLevel = getXPForLevel(level);
