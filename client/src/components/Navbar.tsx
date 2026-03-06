@@ -108,6 +108,9 @@ const COIN_STYLE_COLORS: Record<string, { icon: string; text: string; anim?: str
   "coin-style-champion": { icon: "text-amber-500 drop-shadow-sm", text: "text-amber-600 dark:text-amber-400", anim: "animate-coin-sparkle" },
   "coin-style-toxic": { icon: "text-lime-500 drop-shadow-sm", text: "text-lime-600 dark:text-lime-400", anim: "animate-coin-toxic" },
   "coin-style-nebula": { icon: "text-indigo-600 drop-shadow-sm", text: "text-indigo-700 dark:text-indigo-400", anim: "animate-coin-pulse" },
+  "coin-style-supreme-champion": { icon: "text-yellow-400 drop-shadow-sm", text: "text-yellow-500 dark:text-yellow-300", anim: "animate-coin-sparkle" },
+  "coin-style-clan-champion": { icon: "text-sky-400 drop-shadow-sm", text: "text-sky-500 dark:text-sky-400", anim: "animate-coin-frost" },
+  "coin-style-team-champion": { icon: "text-fuchsia-500 drop-shadow-sm", text: "text-fuchsia-600 dark:text-fuchsia-400", anim: "animate-coin-pulse" },
 };
 
 const GEM_STYLE_COLORS: Record<string, { icon: string; text: string; anim?: string }> = {
@@ -120,6 +123,9 @@ const GEM_STYLE_COLORS: Record<string, { icon: string; text: string; anim?: stri
   "gem-style-champion": { icon: "text-orange-400 drop-shadow-sm", text: "text-orange-500 dark:text-orange-300", anim: "animate-gem-sparkle" },
   "gem-style-frost": { icon: "text-teal-400 drop-shadow-sm", text: "text-teal-500 dark:text-teal-400", anim: "animate-gem-frost" },
   "gem-style-magma": { icon: "text-red-700 drop-shadow-sm", text: "text-red-800 dark:text-red-500", anim: "animate-gem-magma" },
+  "gem-style-supreme-champion": { icon: "text-yellow-400 drop-shadow-sm", text: "text-yellow-500 dark:text-yellow-300", anim: "animate-gem-sparkle" },
+  "gem-style-clan-champion": { icon: "text-sky-400 drop-shadow-sm", text: "text-sky-500 dark:text-sky-400", anim: "animate-gem-shimmer" },
+  "gem-style-team-champion": { icon: "text-fuchsia-500 drop-shadow-sm", text: "text-fuchsia-600 dark:text-fuchsia-400", anim: "animate-gem-cosmic" },
 };
 
 const FRAME_MINI_STYLES: Record<string, string> = {
@@ -134,6 +140,9 @@ const FRAME_MINI_STYLES: Record<string, string> = {
   "frame-golden": "ring-[4px] ring-double ring-amber-400 animate-frame-golden rounded-lg",
   "frame-void": "ring-[3px] ring-violet-600 animate-frame-void rounded-sm",
   "frame-world-conqueror": "ring-[3px] ring-emerald-500 animate-frame-conqueror",
+  "frame-supreme-champion": "ring-[4px] ring-yellow-400 animate-frame-supreme-champion",
+  "frame-clan-champion": "ring-[3px] ring-sky-400 animate-frame-clan-champion",
+  "frame-team-champion": "ring-[3px] ring-fuchsia-500 animate-frame-team-champion",
   "reward-tournament-frame": "ring-[3px] ring-yellow-400 animate-frame-golden",
 };
 

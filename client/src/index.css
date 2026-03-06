@@ -1123,6 +1123,30 @@ body {
   66% { box-shadow: 0 0 14px 5px rgba(5, 150, 105, 0.5), 0 0 24px 8px rgba(16, 185, 129, 0.25); }
 }
 
+.animate-frame-supreme-champion {
+  animation: frame-supreme-champion 2s ease-in-out infinite;
+}
+@keyframes frame-supreme-champion {
+  0%, 100% { box-shadow: 0 0 12px 4px rgba(250, 204, 21, 0.5), 0 0 24px 8px rgba(234, 179, 8, 0.3), 0 0 36px 12px rgba(202, 138, 4, 0.15); }
+  50% { box-shadow: 0 0 20px 8px rgba(250, 204, 21, 0.7), 0 0 36px 14px rgba(234, 179, 8, 0.4), 0 0 48px 18px rgba(202, 138, 4, 0.2); }
+}
+
+.animate-frame-clan-champion {
+  animation: frame-clan-champion 3s ease-in-out infinite;
+}
+@keyframes frame-clan-champion {
+  0%, 100% { box-shadow: 0 0 10px 3px rgba(56, 189, 248, 0.4), 0 0 20px 6px rgba(14, 165, 233, 0.2); }
+  50% { box-shadow: 0 0 16px 6px rgba(56, 189, 248, 0.6), 0 0 28px 10px rgba(14, 165, 233, 0.35); }
+}
+
+.animate-frame-team-champion {
+  animation: frame-team-champion 2.5s ease-in-out infinite;
+}
+@keyframes frame-team-champion {
+  0%, 100% { box-shadow: 0 0 10px 3px rgba(217, 70, 239, 0.4), 0 0 20px 6px rgba(192, 38, 211, 0.2); }
+  50% { box-shadow: 0 0 16px 6px rgba(217, 70, 239, 0.6), 0 0 28px 10px rgba(192, 38, 211, 0.35); }
+}
+
 .animate-coin-sparkle { animation: coin-sparkle 2s ease-in-out infinite; }
 @keyframes coin-sparkle {
   0%, 100% { filter: drop-shadow(0 0 2px currentColor); transform: scale(1); }

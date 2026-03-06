@@ -53,6 +53,9 @@ const FRAME_STYLES: Record<string, { border: string; shadow: string; animation?:
   "frame-golden": { border: "ring-[4px] ring-double ring-amber-400 rounded-lg", shadow: "shadow-xl shadow-amber-400/50", animation: "animate-frame-golden" },
   "frame-void": { border: "ring-[3px] ring-violet-600 rounded-sm", shadow: "shadow-2xl shadow-violet-600/60", animation: "animate-frame-void" },
   "frame-world-conqueror": { border: "ring-[3px] ring-emerald-500", shadow: "shadow-2xl shadow-emerald-500/50", animation: "animate-frame-conqueror" },
+  "frame-supreme-champion": { border: "ring-[4px] ring-yellow-400", shadow: "shadow-2xl shadow-yellow-400/60", animation: "animate-frame-supreme-champion" },
+  "frame-clan-champion": { border: "ring-[3px] ring-sky-400", shadow: "shadow-xl shadow-sky-400/50", animation: "animate-frame-clan-champion" },
+  "frame-team-champion": { border: "ring-[3px] ring-fuchsia-500", shadow: "shadow-xl shadow-fuchsia-500/50", animation: "animate-frame-team-champion" },
   "reward-tournament-frame": { border: "ring-[3px] ring-yellow-400", shadow: "shadow-xl shadow-yellow-400/40", animation: "animate-frame-golden" },
 };
 
@@ -66,6 +69,9 @@ const COIN_STYLE_COLORS: Record<string, { icon: string; text: string }> = {
   "coin-style-champion": { icon: "text-amber-500", text: "text-amber-600 dark:text-amber-400" },
   "coin-style-toxic": { icon: "text-lime-500", text: "text-lime-600 dark:text-lime-400" },
   "coin-style-nebula": { icon: "text-indigo-600", text: "text-indigo-700 dark:text-indigo-400" },
+  "coin-style-supreme-champion": { icon: "text-yellow-400", text: "text-yellow-500 dark:text-yellow-300" },
+  "coin-style-clan-champion": { icon: "text-sky-400", text: "text-sky-500 dark:text-sky-400" },
+  "coin-style-team-champion": { icon: "text-fuchsia-500", text: "text-fuchsia-600 dark:text-fuchsia-400" },
 };
 
 const GEM_STYLE_COLORS: Record<string, { icon: string; text: string }> = {
@@ -78,6 +84,9 @@ const GEM_STYLE_COLORS: Record<string, { icon: string; text: string }> = {
   "gem-style-champion": { icon: "text-orange-400", text: "text-orange-500 dark:text-orange-300" },
   "gem-style-frost": { icon: "text-teal-400", text: "text-teal-500 dark:text-teal-400" },
   "gem-style-magma": { icon: "text-red-700", text: "text-red-800 dark:text-red-500" },
+  "gem-style-supreme-champion": { icon: "text-yellow-400", text: "text-yellow-500 dark:text-yellow-300" },
+  "gem-style-clan-champion": { icon: "text-sky-400", text: "text-sky-500 dark:text-sky-400" },
+  "gem-style-team-champion": { icon: "text-fuchsia-500", text: "text-fuchsia-600 dark:text-fuchsia-400" },
 };
 
 const AVATAR_ICONS: Record<string, any> = {

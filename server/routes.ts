@@ -171,6 +171,21 @@ export async function registerRoutes(
           { id: "deco-clan-champion", name: "Clan Champion Aura", description: "A subtle steel-blue border glow for members of the #1 ranked clan. Yours only while your clan holds the top spot.", category: "decoration", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:clan" },
           { id: "deco-team-champion", name: "Team Champion Aura", description: "A pulsing purple shimmer for members of the #1 ranked team. Yours only while your team holds the top spot.", category: "decoration", price: 0, icon: "Star", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:team" },
           { id: "deco-supreme-champion", name: "Supreme Champion Aura", description: "A blazing golden plasma border for the #1 ranked player. The most epic decoration in the game.", category: "decoration", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
+          { id: "frame-supreme-champion", name: "Supreme Champion Frame", description: "A blazing golden animated frame exclusive to the #1 ranked player.", category: "frame", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
+          { id: "follower-supreme-champion", name: "Supreme Champion Follower", description: "A golden crown orbits your cursor - exclusive to the #1 ranked player.", category: "follower", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
+          { id: "badge-style-supreme-champion", name: "Supreme Champion Badges", description: "Your badges glow with blazing golden fire - exclusive to the #1 ranked player.", category: "badge_style", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
+          { id: "coin-style-supreme-champion", name: "Supreme Champion Coins", description: "Your coins radiate with champion gold energy - exclusive to the #1 ranked player.", category: "coin_style", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
+          { id: "gem-style-supreme-champion", name: "Supreme Champion Gems", description: "Your gems blaze with golden champion light - exclusive to the #1 ranked player.", category: "gem_style", price: 0, icon: "Crown", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:individual" },
+          { id: "frame-clan-champion", name: "Clan Champion Frame", description: "A steel-blue animated frame for members of the #1 ranked clan.", category: "frame", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:clan" },
+          { id: "follower-clan-champion", name: "Clan Champion Follower", description: "A tiny shield orbits your cursor - for members of the #1 ranked clan.", category: "follower", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:clan" },
+          { id: "badge-style-clan-champion", name: "Clan Champion Badges", description: "Your badges shimmer with steel-blue energy - for members of the #1 ranked clan.", category: "badge_style", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:clan" },
+          { id: "coin-style-clan-champion", name: "Clan Champion Coins", description: "Your coins glow with clan steel-blue energy - for members of the #1 ranked clan.", category: "coin_style", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:clan" },
+          { id: "gem-style-clan-champion", name: "Clan Champion Gems", description: "Your gems shimmer with steel-blue clan energy - for members of the #1 ranked clan.", category: "gem_style", price: 0, icon: "Shield", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:clan" },
+          { id: "frame-team-champion", name: "Team Champion Frame", description: "A vibrant purple animated frame for members of the #1 ranked team.", category: "frame", price: 0, icon: "Star", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:team" },
+          { id: "follower-team-champion", name: "Team Champion Follower", description: "A glowing star orbits your cursor - for members of the #1 ranked team.", category: "follower", price: 0, icon: "Star", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:team" },
+          { id: "badge-style-team-champion", name: "Team Champion Badges", description: "Your badges pulse with vibrant purple energy - for members of the #1 ranked team.", category: "badge_style", price: 0, icon: "Star", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:team" },
+          { id: "coin-style-team-champion", name: "Team Champion Coins", description: "Your coins glow with team purple energy - for members of the #1 ranked team.", category: "coin_style", price: 0, icon: "Star", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:team" },
+          { id: "gem-style-team-champion", name: "Team Champion Gems", description: "Your gems pulse with team purple energy - for members of the #1 ranked team.", category: "gem_style", price: 0, icon: "Star", rarity: "legendary", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "leaderboard:team" },
           { id: "reward-tournament-champion", name: "Tournament Champion Aura", description: "A golden glow for winning a tournament - decoration that shows your champion status", category: "decoration", price: 0, icon: "Trophy", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "tournament:winner" },
           { id: "reward-tournament-title", name: "Tournament Champion", description: "Awarded for winning 1st place in any tournament", category: "title", price: 0, icon: "Trophy", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "tournament:winner" },
           { id: "reward-tournament-avatar", name: "Tournament Victor", description: "A golden trophy-wielding avatar for tournament winners", category: "avatar", price: 0, icon: "Trophy", rarity: "epic", requiredLevel: 1, requiredRebirth: 0, requiredXp: 0, rewardSource: "tournament:winner" },
@@ -1223,13 +1238,23 @@ export async function registerRoutes(
         const THEME_ID = "theme-supreme-champion";
         const AVATAR_ID = "avatar-supreme-champion";
         const DECO_ID = "deco-supreme-champion";
-        const itemsToGrant = [TITLE_ID, THEME_ID, AVATAR_ID, DECO_ID];
+        const FRAME_ID = "frame-supreme-champion";
+        const FOLLOWER_ID = "follower-supreme-champion";
+        const BADGE_STYLE_ID = "badge-style-supreme-champion";
+        const COIN_STYLE_ID = "coin-style-supreme-champion";
+        const GEM_STYLE_ID = "gem-style-supreme-champion";
+        const itemsToGrant = [TITLE_ID, THEME_ID, AVATAR_ID, DECO_ID, FRAME_ID, FOLLOWER_ID, BADGE_STYLE_ID, COIN_STYLE_ID, GEM_STYLE_ID];
         for (const item of itemsToGrant) {
           if (!top.inventory.includes(item)) {
             top.inventory = [...top.inventory, item];
           }
         }
-        await storage.updateUser(top.id, { inventory: top.inventory } as any);
+        const topBadges = top.badges || [];
+        if (!topBadges.includes("leaderboard-first")) {
+          await storage.updateUser(top.id, { inventory: top.inventory, badges: [...topBadges, "leaderboard-first"] } as any);
+        } else {
+          await storage.updateUser(top.id, { inventory: top.inventory } as any);
+        }
 
         const allUsers = await storage.getLeaderboard(9999);
         for (const u of allUsers) {
@@ -1244,6 +1269,11 @@ export async function registerRoutes(
             if (cosmetics.title === TITLE_ID) cosmeticUpdates.title = null;
             if (cosmetics.theme === THEME_ID) cosmeticUpdates.theme = null;
             if (cosmetics.decoration === DECO_ID) cosmeticUpdates.decoration = null;
+            if (cosmetics.frame === FRAME_ID) cosmeticUpdates.frame = null;
+            if (cosmetics.follower === FOLLOWER_ID) cosmeticUpdates.follower = null;
+            if (cosmetics.badge_style === BADGE_STYLE_ID) cosmeticUpdates.badge_style = null;
+            if (cosmetics.coin_style === COIN_STYLE_ID) cosmeticUpdates.coin_style = null;
+            if (cosmetics.gem_style === GEM_STYLE_ID) cosmeticUpdates.gem_style = null;
             if (Object.keys(cosmeticUpdates).length > 0) {
               const newCosmetics = { ...cosmetics, ...cosmeticUpdates };
               await storage.updateUser(u.id, { equippedCosmetics: newCosmetics } as any);
@@ -1265,7 +1295,12 @@ export async function registerRoutes(
         const CLAN_THEME = "theme-clan-champion";
         const CLAN_AVATAR = "avatar-clan-champion";
         const CLAN_DECO = "deco-clan-champion";
-        const clanItems = [CLAN_TITLE, CLAN_THEME, CLAN_AVATAR, CLAN_DECO];
+        const CLAN_FRAME = "frame-clan-champion";
+        const CLAN_FOLLOWER = "follower-clan-champion";
+        const CLAN_BADGE_STYLE = "badge-style-clan-champion";
+        const CLAN_COIN_STYLE = "coin-style-clan-champion";
+        const CLAN_GEM_STYLE = "gem-style-clan-champion";
+        const clanItems = [CLAN_TITLE, CLAN_THEME, CLAN_AVATAR, CLAN_DECO, CLAN_FRAME, CLAN_FOLLOWER, CLAN_BADGE_STYLE, CLAN_COIN_STYLE, CLAN_GEM_STYLE];
         for (const m of topClanMembers) {
           let inv = [...m.inventory];
           let changed = false;
@@ -1288,6 +1323,11 @@ export async function registerRoutes(
               if (cosmetics.title === CLAN_TITLE) updates.title = null;
               if (cosmetics.theme === CLAN_THEME) updates.theme = null;
               if (cosmetics.decoration === CLAN_DECO) updates.decoration = null;
+              if (cosmetics.frame === CLAN_FRAME) updates.frame = null;
+              if (cosmetics.follower === CLAN_FOLLOWER) updates.follower = null;
+              if (cosmetics.badge_style === CLAN_BADGE_STYLE) updates.badge_style = null;
+              if (cosmetics.coin_style === CLAN_COIN_STYLE) updates.coin_style = null;
+              if (cosmetics.gem_style === CLAN_GEM_STYLE) updates.gem_style = null;
               if (Object.keys(updates).length > 0) {
                 await storage.updateUser(m.id, { equippedCosmetics: { ...cosmetics, ...updates } } as any);
                 if (updates.theme) await storage.updateUser(m.id, { equippedTheme: null } as any);
@@ -1307,7 +1347,12 @@ export async function registerRoutes(
         const TEAM_THEME = "theme-team-champion";
         const TEAM_AVATAR = "avatar-team-champion";
         const TEAM_DECO = "deco-team-champion";
-        const teamItems = [TEAM_TITLE, TEAM_THEME, TEAM_AVATAR, TEAM_DECO];
+        const TEAM_FRAME = "frame-team-champion";
+        const TEAM_FOLLOWER = "follower-team-champion";
+        const TEAM_BADGE_STYLE = "badge-style-team-champion";
+        const TEAM_COIN_STYLE = "coin-style-team-champion";
+        const TEAM_GEM_STYLE = "gem-style-team-champion";
+        const teamItems = [TEAM_TITLE, TEAM_THEME, TEAM_AVATAR, TEAM_DECO, TEAM_FRAME, TEAM_FOLLOWER, TEAM_BADGE_STYLE, TEAM_COIN_STYLE, TEAM_GEM_STYLE];
         for (const m of topTeamMembers) {
           let inv = [...m.inventory];
           let changed = false;
@@ -1330,6 +1375,11 @@ export async function registerRoutes(
               if (cosmetics.title === TEAM_TITLE) updates.title = null;
               if (cosmetics.theme === TEAM_THEME) updates.theme = null;
               if (cosmetics.decoration === TEAM_DECO) updates.decoration = null;
+              if (cosmetics.frame === TEAM_FRAME) updates.frame = null;
+              if (cosmetics.follower === TEAM_FOLLOWER) updates.follower = null;
+              if (cosmetics.badge_style === TEAM_BADGE_STYLE) updates.badge_style = null;
+              if (cosmetics.coin_style === TEAM_COIN_STYLE) updates.coin_style = null;
+              if (cosmetics.gem_style === TEAM_GEM_STYLE) updates.gem_style = null;
               if (Object.keys(updates).length > 0) {
                 await storage.updateUser(m.id, { equippedCosmetics: { ...cosmetics, ...updates } } as any);
                 if (updates.theme) await storage.updateUser(m.id, { equippedTheme: null } as any);
@@ -1414,7 +1464,12 @@ export async function registerRoutes(
         createdAt: new Date().toISOString(),
       });
 
-      await storage.updateUser(user.id, { clanId: clan.id } as any);
+      const clanBadges = user.badges || [];
+      const clanUserUpdates: any = { clanId: clan.id };
+      if (!clanBadges.includes("clan-joiner")) {
+        clanUserUpdates.badges = [...clanBadges, "clan-joiner"];
+      }
+      await storage.updateUser(user.id, clanUserUpdates);
       res.json(clan);
     } catch (error: any) {
       if (error?.constraint) return res.status(400).json({ message: "Clan name or tag already taken" });
@@ -1487,7 +1542,12 @@ export async function registerRoutes(
         }
       }
 
-      await storage.updateUser(user.id, { clanId } as any);
+      const userUpdates: any = { clanId };
+      const badges = user.badges || [];
+      if (!badges.includes("clan-joiner")) {
+        userUpdates.badges = [...badges, "clan-joiner"];
+      }
+      await storage.updateUser(user.id, userUpdates);
       await storage.updateClan(clanId, {
         memberCount: clan.memberCount + 1,
         totalXP: clan.totalXP + user.xp,
@@ -1713,7 +1773,12 @@ export async function registerRoutes(
         createdAt: new Date().toISOString(),
       });
 
-      await storage.updateUser(user.id, { teamId: team.id } as any);
+      const teamBadges = user.badges || [];
+      const teamUserUpdates: any = { teamId: team.id };
+      if (!teamBadges.includes("team-joiner")) {
+        teamUserUpdates.badges = [...teamBadges, "team-joiner"];
+      }
+      await storage.updateUser(user.id, teamUserUpdates);
       res.json(team);
     } catch (error) {
       res.status(500).json({ message: "Failed to create team" });
@@ -1755,7 +1820,12 @@ export async function registerRoutes(
       if (!team) return res.status(404).json({ message: "Invalid invite code" });
       if (team.memberCount >= 5) return res.status(400).json({ message: "This team is full! (max 5 members)" });
 
-      await storage.updateUser(user.id, { teamId: team.id } as any);
+      const teamUpdates: any = { teamId: team.id };
+      const badges = user.badges || [];
+      if (!badges.includes("team-joiner")) {
+        teamUpdates.badges = [...badges, "team-joiner"];
+      }
+      await storage.updateUser(user.id, teamUpdates);
       await storage.updateTeam(team.id, {
         memberCount: team.memberCount + 1,
         totalXP: team.totalXP + user.xp,
@@ -3840,6 +3910,11 @@ export async function registerRoutes(
 
       const entries = await storage.getTournamentEntries(tournamentId);
       if (entries.length >= tournament.maxTeams) return res.status(400).json({ message: "Tournament is full" });
+
+      const userBadges = user.badges || [];
+      if (!userBadges.includes("tournament-competitor")) {
+        await storage.updateUser(user.id, { badges: [...userBadges, "tournament-competitor"] } as any);
+      }
 
       if (tournament.scope === "individual") {
         const existing = await storage.getTournamentEntryByUser(tournamentId, user.id);
