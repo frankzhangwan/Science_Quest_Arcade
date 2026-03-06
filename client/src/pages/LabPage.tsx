@@ -26,7 +26,7 @@ interface LabPageProps {
   onEarnBadge: (badgeId: string) => void;
 }
 
-function ExperimentSimulator({ experiment, onComplete }: { experiment: LabExperiment; onComplete: () => void }) {
+export function ExperimentSimulator({ experiment, onComplete }: { experiment: LabExperiment; onComplete: () => void }) {
   const [values, setValues] = useState(
     experiment.variables.map((v) => v.default)
   );
@@ -1038,13 +1038,13 @@ function ExperimentSimulator({ experiment, onComplete }: { experiment: LabExperi
 
 export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
   const [selectedExperiment, setSelectedExperiment] = useState<LabExperiment | null>(null);
-  const [worldFilter, setWorldFilter] = useState<string | null>(null);
   const { user } = useAuth();
   const { toast } = useToast();
 
   const completedExperiments = ((user?.gameScores as Record<string, any>)?._experiments || []) as string[];
 
-  const regularExperiments = LAB_EXPERIMENTS.filter(e => !e.isSecret);
+  const nonWorldExperiments = LAB_EXPERIMENTS.filter(e => !e.worldId);
+  const regularExperiments = nonWorldExperiments.filter(e => !e.isSecret);
 
   const rebirthLevel = user?.rebirthLevel || 0;
 
@@ -1105,7 +1105,7 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
         </p>
         <div className="mt-2 flex items-center gap-2 flex-wrap">
           <Badge variant="secondary" className="text-xs font-bold" data-testid="text-experiments-progress">
-            <CheckCircle className="w-3 h-3 mr-1" /> {completedExperiments.length}/{LAB_EXPERIMENTS.length} completed
+            <CheckCircle className="w-3 h-3 mr-1" /> {completedExperiments.filter(id => nonWorldExperiments.some(e => e.id === id)).length}/{nonWorldExperiments.length} completed
           </Badge>
           {completedExperiments.filter(id => regularExperiments.some(e => e.id === id)).length === regularExperiments.length && (
             <Badge variant="default" className="text-xs font-bold gap-1">
@@ -1114,44 +1114,13 @@ export default function LabPage({ onAddXP, onEarnBadge }: LabPageProps) {
           )}
         </div>
 
-        <div className="mt-4 flex items-center gap-2 flex-wrap">
-          <Button
-            size="sm"
-            variant={worldFilter === null ? "default" : "outline"}
-            className="text-xs font-bold gap-1"
-            onClick={() => setWorldFilter(null)}
-            data-testid="button-filter-all"
-          >
-            <FlaskConical className="w-3.5 h-3.5" /> All Labs
-          </Button>
-          {WORLDS.map(w => {
-            const worldExps = LAB_EXPERIMENTS.filter(e => e.worldId === w.id);
-            if (worldExps.length === 0) return null;
-            const completedCount = worldExps.filter(e => completedExperiments.includes(e.id)).length;
-            return (
-              <Button
-                key={w.id}
-                size="sm"
-                variant={worldFilter === w.id ? "default" : "outline"}
-                className="text-xs font-bold gap-1"
-                onClick={() => setWorldFilter(worldFilter === w.id ? null : w.id)}
-                data-testid={`button-filter-world-${w.id}`}
-              >
-                <Globe className="w-3.5 h-3.5" /> {w.name}
-                <Badge variant="secondary" className="text-[10px] px-1 py-0 ml-0.5">{completedCount}/{worldExps.length}</Badge>
-              </Button>
-            );
-          })}
-        </div>
+        <p className="mt-3 text-xs text-muted-foreground">
+          World-exclusive labs can be found inside their respective worlds.
+        </p>
       </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
-        {[...LAB_EXPERIMENTS].filter(exp => {
-          if (worldFilter) return exp.worldId === worldFilter;
-          return true;
-        }).sort((a, b) => {
-          if (a.worldId && !b.worldId) return 1;
-          if (!a.worldId && b.worldId) return -1;
+        {[...nonWorldExperiments].sort((a, b) => {
           if (a.isSecret !== b.isSecret) return a.isSecret ? 1 : -1;
           return 0;
         }).map((exp, i) => {

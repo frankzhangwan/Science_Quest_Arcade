@@ -22,7 +22,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import GamePlayer from "@/components/GamePlayer";
-import type { WorldInfo, BossBattle, BossMutation, GameMode } from "@shared/schema";
+import type { WorldInfo, BossBattle, BossMutation, GameMode, LabExperiment } from "@shared/schema";
+import { ExperimentSimulator } from "@/pages/LabPage";
 
 const WORLD_ICONS: Record<string, LucideIcon> = {
   Waves, Flame, Snowflake, TreePine, Orbit,
@@ -671,6 +672,7 @@ export default function WorldsPage() {
   const { toast } = useToast();
   const [activeWorld, setActiveWorld] = useState<string | null>(null);
   const [playingGame, setPlayingGame] = useState<GameMode | null>(null);
+  const [activeLabExperiment, setActiveLabExperiment] = useState<LabExperiment | null>(null);
   const [fightingBoss, setFightingBoss] = useState<BossBattle | null>(null);
   const [fightingForm, setFightingForm] = useState<ReturnType<typeof getBossForm> | null>(null);
   const [worldChallengeFee, setWorldChallengeFee] = useState(0);
@@ -849,6 +851,38 @@ export default function WorldsPage() {
     );
   }
 
+  if (activeLabExperiment && currentWorld) {
+    return (
+      <div className={`min-h-screen bg-gradient-to-b ${currentWorld.gradient}`}>
+        <div className="max-w-5xl mx-auto px-4 py-6">
+          <Button variant="ghost" onClick={() => setActiveLabExperiment(null)} className="gap-2 font-bold text-white/80 hover:text-white hover:bg-white/10 mb-4" data-testid="button-back-from-lab">
+            <ArrowLeft className="w-4 h-4" /> Back to {currentWorld.name}
+          </Button>
+          <ExperimentSimulator
+            experiment={activeLabExperiment}
+            onComplete={async () => {
+              try {
+                const gemUpgradesDisabled = localStorage.getItem("cosmetic-gem-upgrades") === "false";
+                const res = await apiRequest("POST", "/api/experiment/complete", { experimentId: activeLabExperiment.id, gemUpgradesDisabled });
+                const data = await res.json();
+                queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+                let desc = `You earned ${data.rewards.xp} XP and ${data.rewards.coins} coins!`;
+                if (data.rewards.badgesEarned?.length > 0) {
+                  desc += ` New badge: ${data.rewards.badgesEarned.join(", ")}!`;
+                }
+                toast({ title: "Experiment Complete!", description: desc });
+                apiRequest("POST", "/api/daily-challenge/complete", { challengeType: "lab-experiment" }).catch(() => {});
+              } catch {
+                toast({ title: "Experiment Complete!", description: "Results recorded." });
+              }
+              setActiveLabExperiment(null);
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
   const gemUpgradesEnabled = localStorage.getItem("cosmetic-gem-upgrades") !== "false";
   const upgradeUses = (user as any)?.upgradeExpirations as Record<string, number> | undefined;
   const isUpActive = (id: string) => {
@@ -1014,9 +1048,7 @@ export default function WorldsPage() {
                       <motion.div key={lab.id} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
                         <Card
                           className="p-5 bg-black/30 border-white/10 hover:border-white/30 transition-all cursor-pointer backdrop-blur-sm group"
-                          onClick={() => {
-                            window.location.href = "/lab";
-                          }}
+                          onClick={() => setActiveLabExperiment(lab)}
                           data-testid={`world-lab-${lab.id}`}
                         >
                           <div className="flex items-center gap-3 mb-3">
