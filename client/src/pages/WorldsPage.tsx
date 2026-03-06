@@ -108,16 +108,19 @@ const WORLD_BOSS_SKILLS: Record<string, BossSkill> = {
 
 function getWorldBossAvailableSkills(mutationLevel: number): string[] {
   if (mutationLevel >= 2) return ["shieldBurst", "mindWarp", "powerDrain", "doubleStrike"];
-  if (mutationLevel === 1) return ["shieldBurst", "powerDrain"];
-  return [];
+  if (mutationLevel === 1) return ["shieldBurst", "mindWarp", "powerDrain"];
+  return ["shieldBurst", "powerDrain"];
 }
 
 function shouldWorldBossActivateSkill(questionIndex: number, mutationLevel: number): boolean {
-  if (mutationLevel === 0 || questionIndex === 0) return false;
+  if (questionIndex === 0) return false;
   if (mutationLevel >= 2) {
     return questionIndex % 2 === 0 || (questionIndex % 3 === 0 && Math.random() > 0.3);
   }
-  return questionIndex % 3 === 0 && Math.random() > 0.4;
+  if (mutationLevel === 1) {
+    return questionIndex % 3 === 0 && Math.random() > 0.4;
+  }
+  return questionIndex % 3 === 0 && Math.random() > 0.5;
 }
 
 function pickWorldBossRandomSkill(mutationLevel: number): BossSkill | null {
