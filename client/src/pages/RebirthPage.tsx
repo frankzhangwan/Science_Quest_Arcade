@@ -141,11 +141,15 @@ export default function RebirthPage() {
                     <ul className="text-muted-foreground list-disc list-inside space-y-0.5">
                       <li>Coins</li>
                       <li>Game scores and win counts</li>
+                      <li>Tournament wins and rankings</li>
+                      <li>Common and Uncommon shop items</li>
+                      <li>Lab experiment progress</li>
+                      <li>Boss battle progress</li>
                     </ul>
                     <p className="text-green-300 font-semibold mt-2">You will keep:</p>
                     <ul className="text-muted-foreground list-disc list-inside">
                       <li>XP, Level, and Gems</li>
-                      <li>All shop items and inventory</li>
+                      <li>Rare, Epic, and Legendary shop items</li>
                       <li>All earned badges</li>
                       <li>Unlocked worlds</li>
                       <li>Rebirth level and multiplier</li>

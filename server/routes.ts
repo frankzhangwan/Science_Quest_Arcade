@@ -4027,9 +4027,12 @@ export async function registerRoutes(
                 itemsAwarded.push(ri.id);
               }
             }
+            const badgeUpdates: any = {};
             if (!user.badges.includes("tournament-champion")) {
-              await storage.updateUser(user.id, { badges: [...user.badges, "tournament-champion"] } as any);
+              badgeUpdates.badges = [...user.badges, "tournament-champion"];
             }
+            badgeUpdates.tournamentWins = (user.tournamentWins || 0) + 1;
+            await storage.updateUser(user.id, badgeUpdates);
           }
         }
 
@@ -4089,6 +4092,7 @@ export async function registerRoutes(
                   gems: (memberUser.gems || 0) + (gemsEarned || 0),
                   inventory: [...memberUser.inventory, ...memberItems],
                   badges: memberBadges,
+                  tournamentWins: (memberUser.tournamentWins || 0) + 1,
                 } as any);
               }
             }
@@ -4147,6 +4151,7 @@ export async function registerRoutes(
                 }
                 if (items.length > 0) updates.inventory = [...entryUser.inventory, ...items];
                 if (!entryUser.badges.includes("tournament-champion")) updates.badges = [...entryUser.badges, "tournament-champion"];
+                updates.tournamentWins = (entryUser.tournamentWins || 0) + 1;
               }
               await storage.updateUser(entryUser.id, updates);
             }
@@ -4287,6 +4292,16 @@ export async function registerRoutes(
       if (newRebirthLevel >= 1 && !currentInv.includes("avatar-rebirth-phoenix")) rebirthAvatars.push("avatar-rebirth-phoenix");
       if (newRebirthLevel >= 5 && !currentInv.includes("avatar-rebirth-titan")) rebirthAvatars.push("avatar-rebirth-titan");
 
+      const allShopItems = await storage.getShopItems();
+      const commonUncommonIds = new Set(
+        allShopItems
+          .filter(item => item.rarity === "common" || item.rarity === "uncommon")
+          .map(item => item.id)
+      );
+      const filteredInv = currentInv.filter(itemId => !commonUncommonIds.has(itemId));
+
+      await storage.deleteTournamentEntriesByUser(user.id);
+
       const updated = await storage.updateUser(user.id, {
         rebirthLevel: newRebirthLevel,
         rebirthMultiplier: newMultiplier,
@@ -4294,11 +4309,13 @@ export async function registerRoutes(
         coins: 0,
         gems: user.gems,
         level: currentLevel,
-        inventory: [...new Set([...currentInv, ...rebirthAvatars])],
+        inventory: [...new Set([...filteredInv, ...rebirthAvatars])],
         gameScores: {},
         gamesWon: 0,
         totalGamesPlayed: 0,
         badges: [...currentBadges, ...rebirthBadges],
+        bossesDefeated: {},
+        tournamentWins: 0,
       });
 
       const { password: _, ...safeUser } = updated as any;

@@ -87,6 +87,7 @@ export interface IStorage {
   updateTrade(id: number, updates: Partial<InsertTrade>): Promise<Trade | undefined>;
   deleteTrade(id: number): Promise<boolean>;
   getTournamentEntryByUser(tournamentId: number, userId: number): Promise<TournamentEntry | undefined>;
+  deleteTournamentEntriesByUser(userId: number): Promise<void>;
   getClanBattles(): Promise<ClanBattle[]>;
   getClanBattle(id: number): Promise<ClanBattle | undefined>;
   createClanBattle(battle: InsertClanBattle): Promise<ClanBattle>;
@@ -489,6 +490,10 @@ export class DatabaseStorage implements IStorage {
   async getTournamentEntryByUser(tournamentId: number, userId: number): Promise<TournamentEntry | undefined> {
     const [entry] = await db.select().from(tournamentEntries).where(and(eq(tournamentEntries.tournamentId, tournamentId), eq(tournamentEntries.userId, userId)));
     return entry;
+  }
+
+  async deleteTournamentEntriesByUser(userId: number): Promise<void> {
+    await db.delete(tournamentEntries).where(eq(tournamentEntries.userId, userId));
   }
 
   async getClanBattles(): Promise<ClanBattle[]> {

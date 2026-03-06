@@ -33,6 +33,7 @@ export const users = pgTable("users", {
   teamId: integer("team_id"),
   rebirthLevel: integer("rebirth_level").notNull().default(0),
   rebirthMultiplier: integer("rebirth_multiplier").notNull().default(100),
+  tournamentWins: integer("tournament_wins").notNull().default(0),
   potions: text("potions").array().notNull().default(sql`ARRAY[]::text[]`),
   activePotions: jsonb("active_potions").notNull().default(sql`'[]'::jsonb`),
   potionsUsed: integer("potions_used").notNull().default(0),

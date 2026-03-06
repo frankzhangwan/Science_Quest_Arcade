@@ -467,9 +467,18 @@ export default function TournamentsPage() {
       </div>
 
       <Card className="p-4 bg-gradient-to-r from-yellow-500/5 to-orange-500/5 border-yellow-500/20">
-        <p className="text-sm text-muted-foreground">
-          <span className="font-bold text-foreground">Tournaments</span> are timed science competitions. Enroll before the countdown ends, then compete when it starts! Compete solo or with your team in different game modes for XP, coins, and gems!
-        </p>
+        <div className="flex items-center justify-between gap-4">
+          <div className="text-sm text-muted-foreground flex-1">
+            <span className="font-bold text-foreground">Tournaments</span> are timed science competitions. Enroll before the countdown ends, then compete when it starts! Compete solo or with your team in different game modes for XP, coins, and gems!
+          </div>
+          <div className="flex items-center gap-2 bg-yellow-500/10 rounded-lg px-3 py-2 border border-yellow-500/20 shrink-0">
+            <Crown className="w-4 h-4 text-yellow-400" />
+            <div className="text-center">
+              <span className="text-lg font-black text-yellow-400" data-testid="text-tournament-wins">{(user as any)?.tournamentWins || 0}</span>
+              <div className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">Wins</div>
+            </div>
+          </div>
+        </div>
       </Card>
 
       <div className="flex gap-2">

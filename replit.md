@@ -26,7 +26,7 @@ The design features a vibrant arcade aesthetic with a primary color palette of p
 -   **Game Modes**: A variety of standard, secret, and world-exclusive game modes with adjustable difficulty.
 -   **Boss Battles**: Includes regular, secret, and world bosses with multi-phase combat and mutation systems, offering unique rewards.
 -   **Lab Experiments**: Interactive science experiments with live visualizations.
--   **Progression System**: XP/level progression, a coin/XP economy, and collectible badges.
+-   **Progression System**: XP/level progression, a coin/XP economy, and collectible badges. Rebirth system resets coins, game scores, tournament wins/rankings, common/uncommon shop items, lab progress, and boss progress in exchange for permanent multiplier boosts. Tournament wins are tracked per user.
 -   **In-Game Shop**: Offers a wide array of cosmetic items (avatars, decorations, themes, frames, mouse followers, etc.), power-ups, and currency upgrades.
 -   **Daily Rewards & Mystery Boxes**: Systems for rewarding daily engagement and providing random item drops.
 -   **Currencies**: Coins and Gems used for in-game purchases.
