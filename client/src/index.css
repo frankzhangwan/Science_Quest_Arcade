@@ -1114,6 +1114,15 @@ body {
   50% { box-shadow: 0 0 20px 8px rgba(124, 58, 237, 0.6), 0 0 36px 14px rgba(91, 33, 182, 0.35), inset 0 0 12px 4px rgba(124, 58, 237, 0.2); }
 }
 
+.animate-frame-conqueror {
+  animation: frame-conqueror 3s ease-in-out infinite;
+}
+@keyframes frame-conqueror {
+  0%, 100% { box-shadow: 0 0 10px 3px rgba(239, 68, 68, 0.4), 0 0 20px 6px rgba(220, 38, 38, 0.2); }
+  33% { box-shadow: 0 0 16px 6px rgba(239, 68, 68, 0.6), 0 0 28px 10px rgba(249, 115, 22, 0.3); }
+  66% { box-shadow: 0 0 14px 5px rgba(220, 38, 38, 0.5), 0 0 24px 8px rgba(239, 68, 68, 0.25); }
+}
+
 .animate-coin-sparkle { animation: coin-sparkle 2s ease-in-out infinite; }
 @keyframes coin-sparkle {
   0%, 100% { filter: drop-shadow(0 0 2px currentColor); transform: scale(1); }

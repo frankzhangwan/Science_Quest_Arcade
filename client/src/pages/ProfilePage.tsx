@@ -47,12 +47,12 @@ const FRAME_STYLES: Record<string, { border: string; shadow: string; animation?:
   "frame-science": { border: "ring-2 ring-dashed ring-emerald-400", shadow: "shadow-lg shadow-emerald-400/30", animation: "animate-pulse-slow" },
   "frame-fire": { border: "ring-[3px] ring-orange-500", shadow: "shadow-lg shadow-orange-500/40", animation: "animate-frame-fire" },
   "frame-ice": { border: "ring-[3px] ring-cyan-400", shadow: "shadow-lg shadow-cyan-400/40", animation: "animate-frame-ice" },
-  "frame-lightning": { border: "ring-[3px] ring-yellow-400", shadow: "shadow-lg shadow-yellow-400/50", animation: "animate-frame-lightning" },
+  "frame-lightning": { border: "ring-[3px] ring-yellow-300", shadow: "shadow-lg shadow-yellow-300/50", animation: "animate-frame-lightning" },
   "frame-rainbow": { border: "ring-[3px] ring-pink-500", shadow: "shadow-xl shadow-pink-500/30", animation: "animate-frame-rainbow" },
   "frame-galaxy": { border: "ring-[3px] ring-purple-500 rounded-xl", shadow: "shadow-xl shadow-purple-500/40", animation: "animate-frame-galaxy" },
-  "frame-golden": { border: "ring-[3px] ring-yellow-500", shadow: "shadow-xl shadow-yellow-500/50", animation: "animate-frame-golden" },
+  "frame-golden": { border: "ring-[4px] ring-double ring-amber-400 rounded-lg", shadow: "shadow-xl shadow-amber-400/50", animation: "animate-frame-golden" },
   "frame-void": { border: "ring-[3px] ring-violet-600 rounded-sm", shadow: "shadow-2xl shadow-violet-600/60", animation: "animate-frame-void" },
-  "frame-world-conqueror": { border: "ring-[3px] ring-amber-500", shadow: "shadow-2xl shadow-amber-500/50", animation: "animate-frame-golden" },
+  "frame-world-conqueror": { border: "ring-[3px] ring-red-500", shadow: "shadow-2xl shadow-red-500/50", animation: "animate-frame-conqueror" },
   "reward-tournament-frame": { border: "ring-[3px] ring-yellow-400", shadow: "shadow-xl shadow-yellow-400/40", animation: "animate-frame-golden" },
 };
 
