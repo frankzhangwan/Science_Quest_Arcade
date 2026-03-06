@@ -4294,12 +4294,10 @@ export async function registerRoutes(
         coins: 0,
         gems: user.gems,
         level: currentLevel,
-        inventory: [...rebirthAvatars],
+        inventory: [...new Set([...currentInv, ...rebirthAvatars])],
         gameScores: {},
         gamesWon: 0,
         totalGamesPlayed: 0,
-        equippedTheme: "default",
-        equippedCosmetics: {},
         badges: [...currentBadges, ...rebirthBadges],
       });
 

@@ -140,12 +140,12 @@ export default function RebirthPage() {
                     <p className="text-red-300 font-semibold">Rebirth will reset:</p>
                     <ul className="text-muted-foreground list-disc list-inside space-y-0.5">
                       <li>Coins</li>
-                      <li>All shop items and inventory</li>
                       <li>Game scores and win counts</li>
                     </ul>
                     <p className="text-green-300 font-semibold mt-2">You will keep:</p>
                     <ul className="text-muted-foreground list-disc list-inside">
                       <li>XP, Level, and Gems</li>
+                      <li>All shop items and inventory</li>
                       <li>All earned badges</li>
                       <li>Unlocked worlds</li>
                       <li>Rebirth level and multiplier</li>
