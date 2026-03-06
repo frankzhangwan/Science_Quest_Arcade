@@ -1067,11 +1067,13 @@ export default function WorldsPage() {
                           toast({ title: "Error", description: err.message || "Failed to start challenge.", variant: "destructive" });
                           return;
                         }
+                        const data = await r.json();
+                        setWorldChallengeFee(data.fee || 0);
+                        queryClient.invalidateQueries({ queryKey: ["/api/user"] });
                       } catch {
                         toast({ title: "Error", description: "Failed to start challenge.", variant: "destructive" });
                         return;
                       }
-                      setWorldChallengeFee(0);
                       setFightingBoss(worldBoss);
                       setFightingForm(form);
                     }}
@@ -1080,8 +1082,8 @@ export default function WorldsPage() {
                     <Swords className="w-4 h-4" />
                     {defeatCount === 0 ? " Challenge Boss" : mutLevel > 0 && !isMaxed ? ` Fight ${mutLabel}` : " Fight Again"}
                   </Button>
-                  <span className="text-xs text-green-300 font-bold flex items-center gap-1">
-                    Free to Challenge
+                  <span className="text-xs text-yellow-300 font-bold flex items-center gap-1">
+                    <Coins className="w-3 h-3" /> {10 + ((defeatCount > 0 ? Math.min(defeatCount, (worldBoss as any).mutations?.length || 0) : 0) * 5)} coins
                   </span>
                 </div>
               </Card>

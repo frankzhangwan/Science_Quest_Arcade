@@ -732,7 +732,14 @@ export async function registerRoutes(
       }
       const user = await storage.getUser(req.user!.id);
       if (!user) return res.status(404).json({ message: "User not found" });
-      res.json({ fee: 0, remainingCoins: user.coins });
+
+      const baseFee = 10;
+      const fee = baseFee + (mutationLevel * 5);
+      if (user.coins < fee) {
+        return res.status(400).json({ message: `Not enough coins! You need ${fee} coins to challenge this boss.` });
+      }
+      await storage.updateUser(user.id, { coins: user.coins - fee } as any);
+      res.json({ fee, remainingCoins: user.coins - fee });
     } catch (error) {
       res.status(500).json({ message: "Failed to start boss challenge" });
     }

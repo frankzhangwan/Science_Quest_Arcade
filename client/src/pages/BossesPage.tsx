@@ -749,20 +749,20 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
     const isReplayFight = replayLevel !== undefined;
 
     try {
-      if (!isReplayFight) {
-        const r = await apiRequest("POST", "/api/boss/challenge", { bossId: boss.id, mutationLevel: mutLevel });
-        if (!r.ok) {
-          const err = await r.json();
-          toast({ title: "Error", description: err.message || "Failed to start challenge.", variant: "destructive" });
-          return;
-        }
+      const r = await apiRequest("POST", "/api/boss/challenge", { bossId: boss.id, mutationLevel: mutLevel });
+      if (!r.ok) {
+        const err = await r.json();
+        toast({ title: "Error", description: err.message || "Failed to start challenge.", variant: "destructive" });
+        return;
       }
+      const data = await r.json();
+      setChallengeFee(data.fee || 0);
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
     } catch {
       toast({ title: "Error", description: "Failed to start challenge.", variant: "destructive" });
       return;
     }
 
-    setChallengeFee(0);
     if (replayLevel !== undefined) {
       const form = getBossForm(boss, replayLevel);
       setFightingBoss(boss);
@@ -807,7 +807,7 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
               })
               .catch(() => {});
           } else if (!won) {
-            toast({ title: "Defeated!", description: "Train harder and try again!", variant: "destructive" });
+            toast({ title: "Defeated!", description: challengeFee > 0 ? `You lost ${challengeFee} coins! Train harder and try again!` : "Train harder and try again!", variant: "destructive" });
           }
           setFightingBoss(null);
           setFightingForm(null);
@@ -977,14 +977,19 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
                       </div>
                     </div>
                   ) : (
-                    <Button
-                      variant="secondary"
-                      className="w-full gap-2 font-bold bg-white/20 text-white border-white/20"
-                      onClick={() => startFight(boss)}
-                      data-testid={`button-fight-${boss.id}`}
-                    >
-                      <Swords className="w-4 h-4" /> {defeatCount > 0 ? "Challenge Again" : "Challenge Boss"}
-                    </Button>
+                    <div className="flex flex-col items-center gap-1 w-full">
+                      <Button
+                        variant="secondary"
+                        className="w-full gap-2 font-bold bg-white/20 text-white border-white/20"
+                        onClick={() => startFight(boss)}
+                        data-testid={`button-fight-${boss.id}`}
+                      >
+                        <Swords className="w-4 h-4" /> {defeatCount > 0 ? "Challenge Again" : "Challenge Boss"}
+                      </Button>
+                      <span className="text-xs text-yellow-300 font-bold flex items-center gap-1">
+                        <Coins className="w-3 h-3" /> {10 + (Math.min(defeatCount, boss.mutations.length) * 5)} coins
+                      </span>
+                    </div>
                   )}
                 </div>
               </Card>
