@@ -92,26 +92,6 @@ export const MATCHING_THEMES: Record<string, MatchingTheme> = {
     prompt: "Match the arctic specimen:",
     options: ["Polar Bear", "Seal", "Penguin", "Snowflake"],
   },
-  "crystal-match": {
-    pairs: [
-      { base: "💎", match: "Diamond", color: "#a78bfa" },
-      { base: "🟣", match: "Amethyst", color: "#7c3aed" },
-      { base: "🔴", match: "Ruby", color: "#ef4444" },
-      { base: "🟢", match: "Emerald", color: "#22c55e" },
-    ],
-    prompt: "Match the crystal to its mineral:",
-    options: ["Diamond", "Amethyst", "Ruby", "Emerald"],
-  },
-  "binary-blitz": {
-    pairs: [
-      { base: "0001", match: "1", color: "#22c55e" },
-      { base: "0010", match: "2", color: "#06b6d4" },
-      { base: "0100", match: "4", color: "#8b5cf6" },
-      { base: "1000", match: "8", color: "#f59e0b" },
-    ],
-    prompt: "Match binary to decimal:",
-    options: ["1", "2", "4", "8"],
-  },
   "particle-pairs": {
     pairs: [
       { base: "e⁻", match: "Electron", color: "#3b82f6" },
@@ -200,18 +180,6 @@ export const RUNNER_THEMES: Record<string, RunnerTheme> = {
     collectibleName: "minerals",
     obstacleName: "lava flows",
   },
-  "storm-runner": {
-    bgGradient: ["#1e293b", "#374151"],
-    groundColor: "#4b5563",
-    playerColor: "#fbbf24",
-    obstacleColor: "#60a5fa",
-    obstacleAccent: "#3b82f6",
-    collectibleColor: "#facc15",
-    collectibleAccent: "#fef9c3",
-    label: "⛈️ Storm Runner",
-    collectibleName: "instruments",
-    obstacleName: "hail",
-  },
   "extinction-escape": {
     bgGradient: ["#451a03", "#1c1917"],
     groundColor: "#78350f",
@@ -223,42 +191,6 @@ export const RUNNER_THEMES: Record<string, RunnerTheme> = {
     label: "☄️ Extinction Escape",
     collectibleName: "DNA samples",
     obstacleName: "meteors",
-  },
-  "wave-rider": {
-    bgGradient: ["#1e1b4b", "#312e81"],
-    groundColor: "#4c1d95",
-    playerColor: "#c084fc",
-    obstacleColor: "#818cf8",
-    obstacleAccent: "#6366f1",
-    collectibleColor: "#e879f9",
-    collectibleAccent: "#f5d0fe",
-    label: "🌊 Wave Rider",
-    collectibleName: "quanta",
-    obstacleName: "collapsed waves",
-  },
-  "blizzard-runner": {
-    bgGradient: ["#e0f2fe", "#bae6fd"],
-    groundColor: "#cbd5e1",
-    playerColor: "#0284c7",
-    obstacleColor: "#94a3b8",
-    obstacleAccent: "#64748b",
-    collectibleColor: "#06b6d4",
-    collectibleAccent: "#a5f3fc",
-    label: "🌨️ Blizzard Runner",
-    collectibleName: "thermometers",
-    obstacleName: "ice walls",
-  },
-  "asteroid-dodge": {
-    bgGradient: ["#0f172a", "#1e1b4b"],
-    groundColor: "#1e293b",
-    playerColor: "#a78bfa",
-    obstacleColor: "#6b7280",
-    obstacleAccent: "#4b5563",
-    collectibleColor: "#c084fc",
-    collectibleAccent: "#e9d5ff",
-    label: "🚀 Asteroid Dodge",
-    collectibleName: "cosmic samples",
-    obstacleName: "asteroids",
   },
 };
 
@@ -349,6 +281,22 @@ export const REACTION_TAP_THEMES: Record<string, ReactionTapTheme> = {
     instruction: "Tap weather phenomena in sequence!",
     bgGradient: "from-slate-900 to-yellow-950",
   },
+  "binary-blitz": {
+    items: [
+      { num: 1, sym: "0️⃣", name: "Zero (0)", color: "#22c55e" },
+      { num: 2, sym: "1️⃣", name: "One (1)", color: "#06b6d4" },
+      { num: 3, sym: "🔟", name: "Two (10)", color: "#8b5cf6" },
+      { num: 4, sym: "💻", name: "Three (11)", color: "#f59e0b" },
+      { num: 5, sym: "📟", name: "Four (100)", color: "#ec4899" },
+      { num: 6, sym: "🖥️", name: "Five (101)", color: "#14b8a6" },
+      { num: 7, sym: "⌨️", name: "Six (110)", color: "#f97316" },
+      { num: 8, sym: "🔌", name: "Seven (111)", color: "#6366f1" },
+      { num: 9, sym: "💾", name: "Eight (1000)", color: "#ef4444" },
+      { num: 10, sym: "🧮", name: "Nine (1001)", color: "#a855f7" },
+    ],
+    instruction: "Tap binary conversions in order!",
+    bgGradient: "from-green-950 to-teal-950",
+  },
 };
 
 export const CLICKER_THEMES: Record<string, ClickerTheme> = {
@@ -383,6 +331,16 @@ export const CATCH_FALLING_THEMES: Record<string, CatchFallingTheme> = {
     catcherLabel: "Basket",
     instruction: "Move to catch jungle specimens! Avoid wrong items!",
   },
+  "storm-runner": {
+    categories: [
+      { label: "Catch barometers!", items: ["🌡️", "🧭", "📡", "🔬", "📊", "🧪"], bad: ["⚡", "🌩️", "💥", "🔥"] },
+      { label: "Catch anemometers!", items: ["💨", "🌬️", "🎐", "🪁", "📏", "⏱️"], bad: ["⚡", "🧊", "🌪️", "☄️"] },
+      { label: "Catch rain gauges!", items: ["💧", "🪣", "🫗", "🧫", "📐", "🔭"], bad: ["⚡", "❄️", "🌊", "🪨"] },
+    ],
+    bgGradient: "from-slate-900 to-yellow-950",
+    catcherLabel: "Collector",
+    instruction: "Catch falling weather instruments! Avoid lightning and debris!",
+  },
 };
 
 export const DEFENSE_THEMES: Record<string, DefenseTheme> = {
@@ -399,6 +357,94 @@ export const DEFENSE_THEMES: Record<string, DefenseTheme> = {
     bgGradient: "from-blue-200 to-indigo-200",
     bgGradientDark: "from-blue-950 to-indigo-950",
     instruction: "Click deep-sea creatures before they reach your submarine!",
+  },
+  "blizzard-runner": {
+    enemies: ["🧊", "❄️", "🌨️", "⛄"],
+    centerEmoji: "🏠",
+    bgGradient: "from-sky-100 to-blue-100",
+    bgGradientDark: "from-sky-950 to-blue-950",
+    instruction: "Click icy hazards before they breach your arctic base!",
+  },
+};
+
+export type LauncherTheme = {
+  bgGradient: [string, string];
+  groundColor: string;
+  projectileColor: string;
+  projectileAccent: string;
+  targetColor: string;
+  targetAccent: string;
+  label: string;
+  projectileName: string;
+  targetName: string;
+};
+
+export type MazeTheme = {
+  wallColor: string;
+  pathColor: string;
+  playerEmoji: string;
+  exitEmoji: string;
+  collectibleEmoji: string;
+  bgGradient: string;
+  label: string;
+  instruction: string;
+};
+
+export type GravityMazeTheme = {
+  wallColor: string;
+  pathColor: string;
+  playerEmoji: string;
+  exitEmoji: string;
+  bgGradient: string;
+  label: string;
+  facts: string[];
+};
+
+export const LAUNCHER_THEMES: Record<string, LauncherTheme> = {
+  "asteroid-dodge": {
+    bgGradient: ["#0f172a", "#1e1b4b"],
+    groundColor: "#1e293b",
+    projectileColor: "#a78bfa",
+    projectileAccent: "#7c3aed",
+    targetColor: "#6b7280",
+    targetAccent: "#4b5563",
+    label: "🚀 Asteroid Interceptor",
+    projectileName: "probes",
+    targetName: "asteroids",
+  },
+};
+
+export const MAZE_THEMES: Record<string, MazeTheme> = {
+  "crystal-match": {
+    wallColor: "#7c3aed",
+    pathColor: "#1e1b4b",
+    playerEmoji: "💎",
+    exitEmoji: "🏆",
+    collectibleEmoji: "✨",
+    bgGradient: "from-purple-950 to-pink-950",
+    label: "💎 Crystal Cavern Maze",
+    instruction: "Navigate through glittering crystal tunnels!",
+  },
+};
+
+export const GRAVITY_MAZE_THEMES: Record<string, GravityMazeTheme> = {
+  "wave-rider": {
+    wallColor: "#4c1d95",
+    pathColor: "#1e1b4b",
+    playerEmoji: "⚛️",
+    exitEmoji: "🌀",
+    bgGradient: "from-violet-950 to-indigo-950",
+    label: "⚛️ Quantum Wave Maze",
+    facts: [
+      "Particles can exist in multiple states at once (superposition)",
+      "Measuring a quantum particle changes its state",
+      "Entangled particles affect each other instantly across any distance",
+      "Light behaves as both a wave and a particle",
+      "Electrons orbit in probability clouds, not fixed paths",
+      "Quantum tunneling lets particles pass through barriers",
+      "The Heisenberg principle: you can't know position and speed exactly",
+      "Schrödinger's cat is both alive and dead until observed",
+    ],
   },
 };
 

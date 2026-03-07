@@ -14,6 +14,7 @@ import {
   MATCHING_THEMES, SORTING_THEMES, RUNNER_THEMES, MEMORY_THEMES,
   WORD_SCRAMBLE_THEMES, REACTION_TAP_THEMES, CLICKER_THEMES,
   CATCH_FALLING_THEMES, DEFENSE_THEMES, SLIDER_MATCH_THEMES,
+  LAUNCHER_THEMES, MAZE_THEMES, GRAVITY_MAZE_THEMES,
 } from "@/lib/worldGameThemes";
 import { WORLDS } from "@/lib/gameData";
 
@@ -2302,6 +2303,7 @@ function ClickerGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: M
 }
 
 function LauncherGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+  const lt = gameId ? LAUNCHER_THEMES[gameId] : null;
   const launcherShots = { easy: 8, medium: 5, hard: 3 };
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [angle, setAngle] = useState(45);
@@ -2342,28 +2344,28 @@ function LauncherGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: 
       ctx.clearRect(0, 0, 600, 400);
 
       const bg = ctx.createLinearGradient(0, 0, 0, 400);
-      bg.addColorStop(0, "#87ceeb");
-      bg.addColorStop(1, "#90ee90");
+      bg.addColorStop(0, lt?.bgGradient?.[0] || "#87ceeb");
+      bg.addColorStop(1, lt?.bgGradient?.[1] || "#90ee90");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 600, 400);
 
-      ctx.fillStyle = "#654321";
+      ctx.fillStyle = lt?.groundColor || "#654321";
       ctx.fillRect(0, 350, 600, 50);
 
       ctx.save();
       ctx.translate(50, 340);
       ctx.rotate(-angle * Math.PI / 180);
-      ctx.fillStyle = "#333";
+      ctx.fillStyle = lt?.projectileAccent || "#333";
       ctx.fillRect(0, -5, 40, 10);
       ctx.restore();
-      ctx.fillStyle = "#555";
+      ctx.fillStyle = lt?.projectileColor || "#555";
       ctx.beginPath();
       ctx.arc(50, 340, 15, 0, Math.PI * 2);
       ctx.fill();
 
       for (const t of targets) {
         if (!t.hit) {
-          ctx.fillStyle = "#ef4444";
+          ctx.fillStyle = lt?.targetColor || "#ef4444";
           ctx.beginPath();
           ctx.arc(t.x, t.y, 15, 0, Math.PI * 2);
           ctx.fill();
@@ -2371,7 +2373,7 @@ function LauncherGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: 
           ctx.beginPath();
           ctx.arc(t.x, t.y, 8, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = "#ef4444";
+          ctx.fillStyle = lt?.targetAccent || "#ef4444";
           ctx.beginPath();
           ctx.arc(t.x, t.y, 3, 0, Math.PI * 2);
           ctx.fill();
@@ -2379,7 +2381,7 @@ function LauncherGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: 
       }
 
       if (projectile) {
-        ctx.fillStyle = "#333";
+        ctx.fillStyle = lt?.projectileColor || "#333";
         ctx.beginPath();
         ctx.arc(projectile.x, projectile.y, 5, 0, Math.PI * 2);
         ctx.fill();
@@ -2468,11 +2470,14 @@ function LauncherGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: 
 
   return (
     <div className="max-w-[600px] mx-auto">
+      {lt?.label && (
+        <p className="text-center text-sm font-bold text-purple-400 mb-2" data-testid="text-launcher-label">{lt.label}</p>
+      )}
       <div className="flex justify-between items-center mb-3">
-        <Badge variant="secondary" className="font-bold">Shots: {shots}</Badge>
+        <Badge variant="secondary" className="font-bold">{lt?.projectileName ? `${lt.projectileName}: ${shots}` : `Shots: ${shots}`}</Badge>
         <Badge className="font-bold bg-purple-600 text-white border-0">Round {round}</Badge>
         <Badge variant="outline" className="font-bold">
-          Targets: {targets.filter((t) => t.hit).length}/{targets.length}
+          {lt?.targetName || "Targets"}: {targets.filter((t) => t.hit).length}/{targets.length}
         </Badge>
       </div>
       {bonusMsg && (
@@ -2927,6 +2932,7 @@ function SpaceBuilderGame({ gameId, onScore, onEnd, score, difficulty, extraTime
 }
 
 function MazeGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+  const mzt = gameId ? MAZE_THEMES[gameId] : null;
   const mazeTime = { easy: 60, medium: 45, hard: 30 };
   const SIZE = 7;
   const [playerPos, setPlayerPos] = useState({ x: 0, y: 0 });
@@ -3050,7 +3056,10 @@ function MazeGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: Mini
   };
 
   return (
-    <Card className="p-6 max-w-md mx-auto border-border">
+    <Card className={`p-6 max-w-md mx-auto border-border ${mzt ? `bg-gradient-to-br ${mzt.bgGradient}` : ""}`}>
+      {mzt?.label && (
+        <p className="text-center text-sm font-bold text-purple-300 mb-2" data-testid="text-maze-label">{mzt.label}</p>
+      )}
       <div className="flex justify-between items-center mb-4">
         <Badge variant="secondary" className="font-bold"><Timer className="w-3 h-3 mr-1" /> {timeLeft}s</Badge>
         <Badge variant="outline" className="font-bold">Level {level}</Badge>
@@ -3058,7 +3067,7 @@ function MazeGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: Mini
 
       {shifting && !celebrating && (
         <div className="text-center text-xs font-bold text-cyan-400 mb-1 animate-pulse">
-          ⚡ QUANTUM SHIFT ⚡
+          ⚡ WALLS SHIFTING ⚡
         </div>
       )}
 
@@ -3069,7 +3078,7 @@ function MazeGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: Mini
           className="text-center py-4 mb-3 bg-gradient-to-r from-green-500/20 via-cyan-500/20 to-green-500/20 rounded-xl border-2 border-green-400/50"
         >
           <p className="text-3xl font-black text-green-400 mb-1">🎉 LEVEL COMPLETE! 🎉</p>
-          <p className="text-lg font-bold text-cyan-300">+50 Quantum Points!</p>
+          <p className="text-lg font-bold text-cyan-300">+50 Points!</p>
           <p className="text-sm text-muted-foreground mt-1">Entering Level {level + 1}...</p>
         </motion.div>
       )}
@@ -3088,17 +3097,21 @@ function MazeGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: Mini
                     shifting ? "opacity-70" : ""
                   } ${
                     isWall
-                      ? "bg-purple-700 border-2 border-purple-500 shadow-[inset_0_0_8px_rgba(168,85,247,0.5)]"
+                      ? "border-2 shadow-[inset_0_0_8px_rgba(168,85,247,0.5)]"
                       : isExit
                       ? "bg-green-500/30 border-2 border-green-400 shadow-[0_0_8px_rgba(74,222,128,0.4)]"
                       : "bg-slate-800/60 border border-slate-700/50"
                   }`}
-                  style={isWall ? { transition: "all 0.3s ease" } : { transition: "all 0.3s ease" }}
+                  style={{
+                    transition: "all 0.3s ease",
+                    ...(isWall ? { backgroundColor: mzt?.wallColor || "#7e22ce", borderColor: mzt?.wallColor || "#a855f7" } : {}),
+                    ...(!isWall && !isExit ? { backgroundColor: mzt?.pathColor ? `${mzt.pathColor}99` : undefined } : {}),
+                  }}
                 >
                   {isWall && "🧱"}
-                  {isPlayer && (celebrating ? "🎉" : "🚀")}
-                  {hasStar && !isPlayer && !isWall && "⭐"}
-                  {isExit && !isPlayer && !isWall && "🚪"}
+                  {isPlayer && (celebrating ? "🎉" : (mzt?.playerEmoji || "🚀"))}
+                  {hasStar && !isPlayer && !isWall && (mzt?.collectibleEmoji || "⭐")}
+                  {isExit && !isPlayer && !isWall && (mzt?.exitEmoji || "🚪")}
                 </div>
               );
             })
@@ -3116,7 +3129,7 @@ function MazeGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: Mini
       </div>
 
       <p className="text-xs text-muted-foreground text-center mt-3 font-medium">
-        Walls shift every few seconds! Use arrow keys or buttons to navigate.
+        {mzt?.instruction || "Walls shift every few seconds! Use arrow keys or buttons to navigate."}
       </p>
     </Card>
   );
@@ -3945,6 +3958,7 @@ function CatchFallingGame({ gameId, onScore, onEnd, score, difficulty, extraTime
 }
 
 function GravityMazeGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+  const gmt = gameId ? GRAVITY_MAZE_THEMES[gameId] : null;
   const ds = {
     easy: { time: 70, levels: 5, gridSize: 6, starCount: 3, wallCount: 4 },
     medium: { time: 55, levels: 7, gridSize: 7, starCount: 4, wallCount: 6 },
@@ -3971,7 +3985,7 @@ function GravityMazeGame({ gameId, onScore, onEnd, score, difficulty, extraTime 
   const levelRef = useRef(level);
   levelRef.current = level;
 
-  const FACTS = [
+  const DEFAULT_FACTS = [
     "Gravity pulls everything toward the center of mass!",
     "On the Moon, gravity is 1/6th of Earth's!",
     "Astronauts float because they're in free-fall!",
@@ -3981,6 +3995,7 @@ function GravityMazeGame({ gameId, onScore, onEnd, score, difficulty, extraTime 
     "Black holes have the strongest gravity in the universe!",
     "You weigh less at the equator due to Earth's spin!",
   ];
+  const FACTS = gmt?.facts || DEFAULT_FACTS;
 
   const generateLevel = useCallback((lvl: number) => {
     const g = ds.gridSize;
@@ -4179,7 +4194,10 @@ function GravityMazeGame({ gameId, onScore, onEnd, score, difficulty, extraTime 
   const dirArrow: Record<Dir, string> = { up: "^", down: "v", left: "<", right: ">" };
 
   return (
-    <Card className="p-4 max-w-md mx-auto border-border">
+    <Card className={`p-4 max-w-md mx-auto border-border ${gmt ? `bg-gradient-to-br ${gmt.bgGradient}` : ""}`}>
+      {gmt?.label && (
+        <p className="text-center text-sm font-bold text-violet-300 mb-2" data-testid="text-gravity-maze-label">{gmt.label}</p>
+      )}
       <div className="flex justify-between items-center mb-2">
         <Badge variant={timeLeft < 10 ? "destructive" : "secondary"} className="font-bold">
           <Timer className="w-3 h-3 mr-1" /> {timeLeft}s
@@ -4205,8 +4223,8 @@ function GravityMazeGame({ gameId, onScore, onEnd, score, difficulty, extraTime 
       )}
 
       <div
-        className="relative mx-auto rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-900 border-2 border-border mb-3"
-        style={{ width: ds.gridSize * CELL, height: ds.gridSize * CELL }}
+        className="relative mx-auto rounded-xl overflow-hidden border-2 border-border mb-3"
+        style={{ width: ds.gridSize * CELL, height: ds.gridSize * CELL, backgroundColor: gmt?.pathColor || undefined }}
         data-testid="gravity-maze"
       >
         {Array.from({ length: ds.gridSize }).map((_, r) =>
@@ -4222,8 +4240,8 @@ function GravityMazeGame({ gameId, onScore, onEnd, score, difficulty, extraTime 
         {walls.map((w, i) => (
           <div
             key={`wall-${i}`}
-            className="absolute bg-gray-600 dark:bg-gray-400 rounded-sm"
-            style={{ left: w.col * CELL + 2, top: w.row * CELL + 2, width: CELL - 4, height: CELL - 4 }}
+            className="absolute rounded-sm"
+            style={{ left: w.col * CELL + 2, top: w.row * CELL + 2, width: CELL - 4, height: CELL - 4, backgroundColor: gmt?.wallColor || "#4b5563" }}
           />
         ))}
 
@@ -4235,16 +4253,18 @@ function GravityMazeGame({ gameId, onScore, onEnd, score, difficulty, extraTime 
             animate={{ scale: [1, 1.2, 1], rotate: [0, 15, -15, 0] }}
             transition={{ duration: 2, repeat: Infinity, delay: i * 0.3 }}
           >
-            <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
+            {gmt?.exitEmoji ? <span className="text-lg">{gmt.exitEmoji}</span> : <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />}
           </motion.div>
         ))}
 
         <motion.div
-          className="absolute bg-gradient-to-br from-blue-400 to-blue-600 rounded-full border-2 border-blue-300 shadow-lg"
+          className="absolute rounded-full border-2 shadow-lg flex items-center justify-center bg-gradient-to-br from-blue-400 to-blue-600 border-blue-300"
           style={{ width: CELL - 6, height: CELL - 6 }}
           animate={{ left: ball.col * CELL + 3, top: ball.row * CELL + 3 }}
           transition={{ type: "spring", stiffness: 300, damping: 25 }}
-        />
+        >
+          {gmt?.playerEmoji && <span className="text-sm">{gmt.playerEmoji}</span>}
+        </motion.div>
       </div>
 
       <div className="flex justify-center items-center gap-4">
