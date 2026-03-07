@@ -986,8 +986,8 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
                       >
                         <Swords className="w-4 h-4" /> {defeatCount > 0 ? "Challenge Again" : "Challenge Boss"}
                       </Button>
-                      <span className="text-xs text-yellow-300 font-bold flex items-center gap-1">
-                        <Coins className="w-3 h-3" /> {10 + (Math.min(defeatCount, boss.mutations.length) * 5)} coins
+                      <span className="text-xs text-green-300 font-bold flex items-center gap-1">
+                        Free to challenge!
                       </span>
                     </div>
                   )}
@@ -1212,7 +1212,7 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
           </li>
           <li className="flex items-start gap-2">
             <Coins className="w-4 h-4 flex-shrink-0 mt-0.5 text-yellow-500" />
-            <span>Boss challenges cost coins to enter (50/150/400 by mutation level). If you lose, the coins are gone! Win to earn big rewards.</span>
+            <span>Boss challenges are free to enter! Win to earn big rewards like XP, coins, gems, and exclusive items.</span>
           </li>
         </ul>
       </Card>
