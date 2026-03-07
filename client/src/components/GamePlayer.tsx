@@ -323,6 +323,9 @@ function GameEngine({ gameType, gameId, onScore, onEnd, score, yearLevel, diffic
     case "word_scramble": return <WordScrambleGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
     case "catch_falling": return <CatchFallingGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
     case "gravity_maze": return <GravityMazeGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "space_invaders": return <SpaceInvadersGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "sequence": return <SequenceGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
+    case "chain_reaction": return <ChainReactionGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
     default: return <RunnerGame gameId={gameId} onScore={onScore} onEnd={onEnd} score={score} difficulty={difficulty} extraTime={extraTime} />;
   }
 }
@@ -2505,6 +2508,264 @@ function LauncherGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: 
   );
 }
 
+function SpaceInvadersGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+  const ds = {
+    easy: { shipSpeed: 8, enemyCols: 5, enemyRows: 3, enemySpeed: 0.4, fireRate: 0.003, bulletSpeed: 4 },
+    medium: { shipSpeed: 7, enemyCols: 6, enemyRows: 4, enemySpeed: 0.6, fireRate: 0.006, bulletSpeed: 5 },
+    hard: { shipSpeed: 6, enemyCols: 7, enemyRows: 4, enemySpeed: 0.8, fireRate: 0.01, bulletSpeed: 6 },
+  }[difficulty];
+
+  const W = 600, H = 400;
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const animRef = useRef<number>();
+  const stateRef = useRef({
+    shipX: W / 2,
+    bullets: [] as { x: number; y: number }[],
+    enemyBullets: [] as { x: number; y: number }[],
+    enemies: [] as { x: number; y: number; alive: boolean; type: number }[],
+    enemyDir: 1,
+    enemyOffsetX: 0,
+    enemyOffsetY: 0,
+    wave: 1,
+    lives: 3,
+    keys: {} as Record<string, boolean>,
+    lastShot: 0,
+    ended: false,
+    score: score,
+    waveCleared: false,
+    waveClearTimer: 0,
+  });
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
+
+  const spawnEnemies = useCallback((wave: number) => {
+    const s = stateRef.current;
+    const rows = Math.min(ds.enemyRows + Math.floor((wave - 1) / 3), 6);
+    const cols = Math.min(ds.enemyCols + Math.floor((wave - 1) / 2), 9);
+    const enemies: typeof s.enemies = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        enemies.push({ x: 60 + c * 55, y: 30 + r * 40, alive: true, type: r % 3 });
+      }
+    }
+    s.enemies = enemies;
+    s.enemyDir = 1;
+    s.enemyOffsetX = 0;
+    s.enemyOffsetY = 0;
+    s.enemyBullets = [];
+    s.waveCleared = false;
+  }, [ds]);
+
+  useEffect(() => {
+    spawnEnemies(1);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      stateRef.current.keys[e.key] = true;
+      if (["ArrowLeft", "ArrowRight", " ", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
+    };
+    const handleKeyUp = (e: KeyboardEvent) => { stateRef.current.keys[e.key] = false; };
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      if (animRef.current) cancelAnimationFrame(animRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d")!;
+
+    const gameLoop = () => {
+      const s = stateRef.current;
+      if (s.ended) return;
+
+      if (s.keys["ArrowLeft"] || s.keys["a"]) s.shipX = Math.max(20, s.shipX - ds.shipSpeed);
+      if (s.keys["ArrowRight"] || s.keys["d"]) s.shipX = Math.min(W - 20, s.shipX + ds.shipSpeed);
+
+      const now = Date.now();
+      if ((s.keys[" "] || s.keys["ArrowUp"]) && now - s.lastShot > 250) {
+        s.bullets.push({ x: s.shipX, y: H - 50 });
+        s.lastShot = now;
+      }
+
+      s.bullets = s.bullets.filter(b => { b.y -= ds.bulletSpeed; return b.y > 0; });
+
+      if (!s.waveCleared) {
+        s.enemyOffsetX += ds.enemySpeed * s.enemyDir * (1 + (s.wave - 1) * 0.15);
+        const rightmost = Math.max(...s.enemies.filter(e => e.alive).map(e => e.x + s.enemyOffsetX));
+        const leftmost = Math.min(...s.enemies.filter(e => e.alive).map(e => e.x + s.enemyOffsetX));
+        if (rightmost > W - 30 || leftmost < 30) {
+          s.enemyDir *= -1;
+          s.enemyOffsetY += 12;
+        }
+
+        for (const e of s.enemies) {
+          if (!e.alive) continue;
+          if (Math.random() < ds.fireRate * (1 + (s.wave - 1) * 0.1)) {
+            s.enemyBullets.push({ x: e.x + s.enemyOffsetX, y: e.y + s.enemyOffsetY + 15 });
+          }
+        }
+      }
+
+      s.enemyBullets = s.enemyBullets.filter(b => { b.y += 3; return b.y < H; });
+
+      for (const b of s.bullets) {
+        for (const e of s.enemies) {
+          if (!e.alive) continue;
+          const ex = e.x + s.enemyOffsetX;
+          const ey = e.y + s.enemyOffsetY;
+          if (Math.abs(b.x - ex) < 18 && Math.abs(b.y - ey) < 15) {
+            e.alive = false;
+            b.y = -100;
+            const pts = (e.type === 0 ? 30 : e.type === 1 ? 20 : 10);
+            s.score += pts;
+            onScore(pts);
+          }
+        }
+      }
+
+      for (const b of s.enemyBullets) {
+        if (Math.abs(b.x - s.shipX) < 18 && Math.abs(b.y - (H - 40)) < 15) {
+          s.lives--;
+          b.y = H + 100;
+          if (s.lives <= 0) {
+            s.ended = true;
+            onEnd(s.score);
+            return;
+          }
+        }
+      }
+
+      const bottomEnemy = Math.max(...s.enemies.filter(e => e.alive).map(e => e.y + s.enemyOffsetY), 0);
+      if (bottomEnemy > H - 70) {
+        s.ended = true;
+        onEnd(s.score);
+        return;
+      }
+
+      if (!s.waveCleared && s.enemies.every(e => !e.alive)) {
+        s.waveCleared = true;
+        s.waveClearTimer = now;
+        const waveBonus = s.wave * 50;
+        s.score += waveBonus;
+        onScore(waveBonus);
+      }
+
+      if (s.waveCleared && now - s.waveClearTimer > 2000) {
+        s.wave++;
+        spawnEnemies(s.wave);
+      }
+
+      ctx.fillStyle = "#0a0a2e";
+      ctx.fillRect(0, 0, W, H);
+
+      for (let i = 0; i < 40; i++) {
+        ctx.fillStyle = `rgba(255,255,255,${0.3 + Math.random() * 0.5})`;
+        const sx = (i * 97 + s.wave * 13) % W;
+        const sy = (i * 53 + s.wave * 7) % H;
+        ctx.fillRect(sx, sy, 1.5, 1.5);
+      }
+
+      const shipColors = ["#00ff88", "#00ccff", "#ff6600"];
+      ctx.fillStyle = shipColors[(s.wave - 1) % 3];
+      ctx.beginPath();
+      ctx.moveTo(s.shipX, H - 50);
+      ctx.lineTo(s.shipX - 18, H - 30);
+      ctx.lineTo(s.shipX + 18, H - 30);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(s.shipX - 2, H - 55, 4, 8);
+
+      ctx.shadowBlur = 6;
+      ctx.shadowColor = "#00ff88";
+      for (const b of s.bullets) {
+        ctx.fillStyle = "#00ff88";
+        ctx.fillRect(b.x - 1.5, b.y, 3, 10);
+      }
+      ctx.shadowBlur = 0;
+
+      ctx.shadowBlur = 4;
+      ctx.shadowColor = "#ff4444";
+      for (const b of s.enemyBullets) {
+        ctx.fillStyle = "#ff4444";
+        ctx.fillRect(b.x - 1.5, b.y, 3, 8);
+      }
+      ctx.shadowBlur = 0;
+
+      const enemyEmojis = ["#ff3333", "#ff9900", "#cc66ff"];
+      for (const e of s.enemies) {
+        if (!e.alive) continue;
+        const ex = e.x + s.enemyOffsetX;
+        const ey = e.y + s.enemyOffsetY;
+        ctx.fillStyle = enemyEmojis[e.type];
+        ctx.beginPath();
+        ctx.moveTo(ex, ey - 12);
+        ctx.lineTo(ex - 15, ey + 8);
+        ctx.lineTo(ex - 8, ey + 4);
+        ctx.lineTo(ex - 12, ey + 12);
+        ctx.lineTo(ex - 4, ey + 6);
+        ctx.lineTo(ex, ey + 10);
+        ctx.lineTo(ex + 4, ey + 6);
+        ctx.lineTo(ex + 12, ey + 12);
+        ctx.lineTo(ex + 8, ey + 4);
+        ctx.lineTo(ex + 15, ey + 8);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      if (s.waveCleared) {
+        ctx.fillStyle = "rgba(0,255,136,0.9)";
+        ctx.font = "bold 28px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`WAVE ${s.wave} CLEARED! +${s.wave * 50}`, W / 2, H / 2);
+        ctx.font = "16px sans-serif";
+        ctx.fillText("Next wave incoming...", W / 2, H / 2 + 30);
+      }
+
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 14px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`Wave ${s.wave}`, 10, 20);
+      ctx.textAlign = "right";
+      ctx.fillText(`Lives: ${"<3 ".repeat(s.lives)}`, W - 10, 20);
+
+      animRef.current = requestAnimationFrame(gameLoop);
+    };
+
+    animRef.current = requestAnimationFrame(gameLoop);
+    return () => { if (animRef.current) cancelAnimationFrame(animRef.current); };
+  }, []);
+
+  const handleMove = (dir: "left" | "right" | "shoot") => {
+    const s = stateRef.current;
+    if (dir === "left") s.shipX = Math.max(20, s.shipX - 30);
+    else if (dir === "right") s.shipX = Math.min(W - 20, s.shipX + 30);
+    else {
+      const now = Date.now();
+      if (now - s.lastShot > 200) {
+        s.bullets.push({ x: s.shipX, y: H - 50 });
+        s.lastShot = now;
+      }
+    }
+  };
+
+  return (
+    <div className="max-w-[600px] mx-auto">
+      <p className="text-center text-sm font-bold text-green-400 mb-2" data-testid="text-space-invaders-label">Asteroid Defense Force</p>
+      <canvas ref={canvasRef} width={W} height={H} className="rounded-xl border-2 border-border w-full" data-testid="space-invaders-canvas" />
+      <div className="grid grid-cols-3 gap-2 mt-3 max-w-[250px] mx-auto">
+        <Button size="sm" variant="outline" onClick={() => handleMove("left")} data-testid="button-move-left">◀</Button>
+        <Button size="sm" variant="default" onClick={() => handleMove("shoot")} data-testid="button-shoot">FIRE</Button>
+        <Button size="sm" variant="outline" onClick={() => handleMove("right")} data-testid="button-move-right">▶</Button>
+      </div>
+      <p className="text-xs text-muted-foreground text-center mt-2">Arrow keys to move, Space to fire</p>
+    </div>
+  );
+}
+
 function SliderMatchGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
   const smt = gameId ? SLIDER_MATCH_THEMES[gameId] : null;
   const weatherTypes = smt ? smt.targets.map(t => ({ name: t.name, temp: t.val1, humidity: t.val2, pressure: t.val3, emoji: t.emoji })) : [
@@ -4289,6 +4550,371 @@ function GravityMazeGame({ gameId, onScore, onEnd, score, difficulty, extraTime 
         </Button>
       </div>
       <p className="text-xs text-muted-foreground text-center mt-2 font-medium">Tap arrows or use keyboard to flip gravity! Press Reset to restart the level.</p>
+    </Card>
+  );
+}
+
+function SequenceGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+  const ds = {
+    easy: { startLen: 3, maxLen: 8, showTime: 800, lives: 3 },
+    medium: { startLen: 4, maxLen: 10, showTime: 600, lives: 2 },
+    hard: { startLen: 5, maxLen: 12, showTime: 450, lives: 2 },
+  }[difficulty];
+
+  const PADS = [
+    { id: 0, label: "Fossil", color: "bg-amber-600", activeColor: "bg-amber-400", borderColor: "border-amber-500" },
+    { id: 1, label: "Bone", color: "bg-gray-500", activeColor: "bg-gray-300", borderColor: "border-gray-400" },
+    { id: 2, label: "Shell", color: "bg-cyan-600", activeColor: "bg-cyan-400", borderColor: "border-cyan-500" },
+    { id: 3, label: "Leaf", color: "bg-green-600", activeColor: "bg-green-400", borderColor: "border-green-500" },
+    { id: 4, label: "Tooth", color: "bg-red-600", activeColor: "bg-red-400", borderColor: "border-red-500" },
+    { id: 5, label: "Amber", color: "bg-yellow-600", activeColor: "bg-yellow-400", borderColor: "border-yellow-500" },
+  ];
+
+  const [sequence, setSequence] = useState<number[]>([]);
+  const [playerInput, setPlayerInput] = useState<number[]>([]);
+  const [phase, setPhase] = useState<"showing" | "input" | "success" | "fail">("showing");
+  const [activePad, setActivePad] = useState<number | null>(null);
+  const [round, setRound] = useState(1);
+  const [lives, setLives] = useState(ds.lives);
+  const [seqLength, setSeqLength] = useState(ds.startLen);
+  const scoreRef = useRef(score);
+  scoreRef.current = score;
+
+  const generateSequence = useCallback((len: number) => {
+    const padCount = Math.min(4 + Math.floor(len / 3), PADS.length);
+    const seq: number[] = [];
+    for (let i = 0; i < len; i++) {
+      seq.push(Math.floor(Math.random() * padCount));
+    }
+    return seq;
+  }, []);
+
+  const showSequence = useCallback((seq: number[]) => {
+    setPhase("showing");
+    setPlayerInput([]);
+    let i = 0;
+    const showNext = () => {
+      if (i < seq.length) {
+        setActivePad(seq[i]);
+        setTimeout(() => {
+          setActivePad(null);
+          i++;
+          setTimeout(showNext, 200);
+        }, ds.showTime);
+      } else {
+        setPhase("input");
+      }
+    };
+    setTimeout(showNext, 500);
+  }, [ds.showTime]);
+
+  useEffect(() => {
+    const seq = generateSequence(seqLength);
+    setSequence(seq);
+    showSequence(seq);
+  }, []);
+
+  const handlePadClick = (padId: number) => {
+    if (phase !== "input") return;
+    const newInput = [...playerInput, padId];
+    setPlayerInput(newInput);
+    setActivePad(padId);
+    setTimeout(() => setActivePad(null), 200);
+
+    const idx = newInput.length - 1;
+    if (newInput[idx] !== sequence[idx]) {
+      const newLives = lives - 1;
+      setLives(newLives);
+      if (newLives <= 0) {
+        setPhase("fail");
+        onEnd(scoreRef.current);
+      } else {
+        setPhase("fail");
+        setTimeout(() => {
+          showSequence(sequence);
+          setPlayerInput([]);
+        }, 1000);
+      }
+      return;
+    }
+
+    if (newInput.length === sequence.length) {
+      const pts = sequence.length * 15;
+      onScore(pts);
+      setPhase("success");
+      setTimeout(() => {
+        const nextLen = Math.min(seqLength + 1, ds.maxLen);
+        setSeqLength(nextLen);
+        setRound(r => r + 1);
+        const newSeq = generateSequence(nextLen);
+        setSequence(newSeq);
+        showSequence(newSeq);
+      }, 1200);
+    }
+  };
+
+  return (
+    <Card className="p-6 max-w-md mx-auto border-border">
+      <p className="text-center text-sm font-bold text-amber-400 mb-2" data-testid="text-sequence-label">Fossil Memory Sequence</p>
+      <div className="flex justify-between items-center mb-4">
+        <Badge variant="secondary" className="font-bold">Round {round}</Badge>
+        <Badge variant="outline" className="font-bold">Length: {seqLength}</Badge>
+        <Badge variant={lives <= 1 ? "destructive" : "secondary"} className="font-bold">Lives: {lives}</Badge>
+      </div>
+
+      {phase === "showing" && (
+        <div className="text-center py-3 mb-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+          <p className="text-sm font-bold text-blue-400 animate-pulse" data-testid="text-sequence-watch">Watch the sequence...</p>
+        </div>
+      )}
+      {phase === "success" && (
+        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-center py-3 mb-3 bg-green-500/10 border border-green-500/20 rounded-lg">
+          <p className="text-lg font-black text-green-400" data-testid="text-sequence-success">Correct! +{sequence.length * 15} pts</p>
+        </motion.div>
+      )}
+      {phase === "fail" && lives > 0 && (
+        <div className="text-center py-3 mb-3 bg-red-500/10 border border-red-500/20 rounded-lg">
+          <p className="text-sm font-bold text-red-400" data-testid="text-sequence-fail">Wrong! Try again...</p>
+        </div>
+      )}
+      {phase === "input" && (
+        <div className="text-center py-2 mb-3">
+          <p className="text-sm font-bold text-muted-foreground" data-testid="text-sequence-input">
+            Your turn! {playerInput.length}/{sequence.length}
+          </p>
+        </div>
+      )}
+
+      <div className="grid grid-cols-3 gap-3 mb-4">
+        {PADS.slice(0, Math.min(4 + Math.floor(seqLength / 3), PADS.length)).map((pad) => (
+          <motion.button
+            key={pad.id}
+            whileTap={{ scale: 0.9 }}
+            className={`h-20 rounded-xl border-2 ${pad.borderColor} font-bold text-white text-sm transition-all ${
+              activePad === pad.id ? `${pad.activeColor} shadow-lg scale-105` : pad.color
+            } ${phase !== "input" ? "opacity-60" : "cursor-pointer hover:brightness-110"}`}
+            onClick={() => handlePadClick(pad.id)}
+            disabled={phase !== "input"}
+            data-testid={`button-pad-${pad.id}`}
+          >
+            {pad.label}
+          </motion.button>
+        ))}
+      </div>
+
+      <p className="text-xs text-muted-foreground text-center font-medium">
+        Watch the pattern, then repeat it! Sequences get longer each round.
+      </p>
+    </Card>
+  );
+}
+
+function ChainReactionGame({ gameId, onScore, onEnd, score, difficulty, extraTime }: MiniGameProps) {
+  const ds = {
+    easy: { time: 60, chainLen: 4, options: 3 },
+    medium: { time: 50, chainLen: 5, options: 4 },
+    hard: { time: 40, chainLen: 6, options: 4 },
+  }[difficulty];
+
+  type ChainLink = { question: string; answer: string; options: string[]; hint: string };
+
+  const CHAINS: ChainLink[][] = [
+    [
+      { question: "What do plants absorb from sunlight?", answer: "Energy", options: ["Water", "Soil", "Energy"], hint: "Photosynthesis starts with..." },
+      { question: "Plants use energy to convert CO2 and water into...", answer: "Glucose", options: ["Protein", "Glucose", "Salt"], hint: "A type of sugar" },
+      { question: "Glucose is used by cells in what process?", answer: "Respiration", options: ["Digestion", "Respiration", "Circulation"], hint: "Breathing at cell level" },
+      { question: "Respiration releases energy and what gas?", answer: "CO2", options: ["O2", "CO2", "N2"], hint: "Plants absorb this" },
+      { question: "CO2 is taken in by plants again during...", answer: "Photosynthesis", options: ["Photosynthesis", "Osmosis", "Mitosis"], hint: "The cycle repeats!" },
+      { question: "Photosynthesis mainly occurs in which organelle?", answer: "Chloroplast", options: ["Nucleus", "Chloroplast", "Ribosome"], hint: "Contains chlorophyll" },
+    ],
+    [
+      { question: "The Sun heats water in the ocean. What happens?", answer: "Evaporation", options: ["Freezing", "Evaporation", "Condensation"], hint: "Liquid to gas" },
+      { question: "Water vapor rises and cools, forming...", answer: "Clouds", options: ["Clouds", "Rivers", "Ice caps"], hint: "Visible in the sky" },
+      { question: "Water drops in clouds fall as...", answer: "Precipitation", options: ["Evaporation", "Precipitation", "Transpiration"], hint: "Rain, snow, etc." },
+      { question: "Precipitation collects in rivers and flows to...", answer: "Ocean", options: ["Space", "Mountains", "Ocean"], hint: "The largest water body" },
+      { question: "Water also returns to air from plants through...", answer: "Transpiration", options: ["Transpiration", "Absorption", "Filtration"], hint: "Through leaf pores" },
+      { question: "This entire process is called the...", answer: "Water Cycle", options: ["Food Chain", "Water Cycle", "Rock Cycle"], hint: "Endless loop of H2O" },
+    ],
+    [
+      { question: "Igneous rock is broken down by weather into...", answer: "Sediment", options: ["Magma", "Sediment", "Crystal"], hint: "Tiny particles" },
+      { question: "Sediment layers compress over time to form...", answer: "Sedimentary Rock", options: ["Sedimentary Rock", "Metamorphic Rock", "Lava"], hint: "Layered rock type" },
+      { question: "Heat and pressure transform sedimentary rock into...", answer: "Metamorphic Rock", options: ["Igneous Rock", "Metamorphic Rock", "Sand"], hint: "Changed by pressure" },
+      { question: "When metamorphic rock melts deep underground it becomes...", answer: "Magma", options: ["Magma", "Soil", "Mineral"], hint: "Molten rock" },
+      { question: "When magma cools and solidifies it forms...", answer: "Igneous Rock", options: ["Igneous Rock", "Fossil", "Sandstone"], hint: "From cooling lava" },
+      { question: "This entire process is called the...", answer: "Rock Cycle", options: ["Water Cycle", "Rock Cycle", "Carbon Cycle"], hint: "Rocks transform endlessly" },
+    ],
+    [
+      { question: "The food chain starts with which organisms?", answer: "Producers", options: ["Predators", "Producers", "Decomposers"], hint: "They make their own food" },
+      { question: "Producers are eaten by...", answer: "Primary Consumers", options: ["Primary Consumers", "Apex Predators", "Fungi"], hint: "Herbivores" },
+      { question: "Primary consumers are eaten by...", answer: "Secondary Consumers", options: ["Producers", "Secondary Consumers", "Decomposers"], hint: "Small predators" },
+      { question: "Secondary consumers are eaten by...", answer: "Tertiary Consumers", options: ["Tertiary Consumers", "Plants", "Bacteria"], hint: "Top predators" },
+      { question: "When organisms die, they are broken down by...", answer: "Decomposers", options: ["Consumers", "Producers", "Decomposers"], hint: "Fungi and bacteria" },
+      { question: "Decomposers return nutrients to the soil for...", answer: "Producers", options: ["Producers", "Predators", "Parasites"], hint: "The cycle restarts" },
+    ],
+  ];
+
+  const [currentChain, setCurrentChain] = useState<ChainLink[]>([]);
+  const [linkIndex, setLinkIndex] = useState(0);
+  const [chainCount, setChainCount] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(ds.time + extraTime);
+  const [streak, setStreak] = useState(0);
+  const [feedback, setFeedback] = useState<{ text: string; correct: boolean } | null>(null);
+  const [showHint, setShowHint] = useState(false);
+  const [completed, setCompleted] = useState<number[]>([]);
+  const scoreRef = useRef(score);
+  const endedRef = useRef(false);
+  scoreRef.current = score;
+
+  const startNewChain = useCallback(() => {
+    const available = CHAINS.filter((_, i) => !completed.includes(i));
+    if (available.length === 0) {
+      if (!endedRef.current) { endedRef.current = true; onEnd(scoreRef.current); }
+      return;
+    }
+    const idx = CHAINS.indexOf(available[Math.floor(Math.random() * available.length)]);
+    const chain = CHAINS[idx].slice(0, ds.chainLen);
+    chain.forEach(link => {
+      while (link.options.length < ds.options) {
+        link.options.push("Unknown");
+      }
+      link.options.sort(() => Math.random() - 0.5);
+    });
+    setCurrentChain(chain);
+    setLinkIndex(0);
+    setShowHint(false);
+    setCompleted(prev => [...prev, idx]);
+  }, [completed, ds]);
+
+  useEffect(() => {
+    startNewChain();
+  }, []);
+
+  useEffect(() => {
+    if (timeLeft <= 0 && !endedRef.current) {
+      endedRef.current = true;
+      onEnd(scoreRef.current);
+      return;
+    }
+    const t = setTimeout(() => setTimeLeft(s => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [timeLeft]);
+
+  const handleAnswer = (answer: string) => {
+    const link = currentChain[linkIndex];
+    if (!link) return;
+
+    if (answer === link.answer) {
+      const pts = 20 + streak * 5;
+      onScore(pts);
+      setStreak(s => s + 1);
+      setFeedback({ text: `Correct! +${pts}`, correct: true });
+      setShowHint(false);
+
+      if (linkIndex + 1 >= currentChain.length) {
+        const chainBonus = 40;
+        onScore(chainBonus);
+        setChainCount(c => c + 1);
+        setTimeout(() => {
+          setFeedback({ text: `Chain Complete! +${chainBonus} bonus!`, correct: true });
+          setTimeout(() => {
+            setFeedback(null);
+            startNewChain();
+          }, 1000);
+        }, 600);
+      } else {
+        setTimeout(() => {
+          setFeedback(null);
+          setLinkIndex(i => i + 1);
+        }, 600);
+      }
+    } else {
+      setStreak(0);
+      setFeedback({ text: `Wrong! The answer was: ${link.answer}`, correct: false });
+      setTimeout(() => {
+        setFeedback(null);
+        if (linkIndex + 1 >= currentChain.length) {
+          startNewChain();
+        } else {
+          setLinkIndex(i => i + 1);
+        }
+      }, 1200);
+    }
+  };
+
+  const link = currentChain[linkIndex];
+
+  return (
+    <Card className="p-6 max-w-md mx-auto border-border">
+      <p className="text-center text-sm font-bold text-cyan-400 mb-2" data-testid="text-chain-label">Science Chain Reaction</p>
+      <div className="flex justify-between items-center mb-3">
+        <Badge variant={timeLeft < 10 ? "destructive" : "secondary"} className="font-bold">
+          <Timer className="w-3 h-3 mr-1" /> {timeLeft}s
+        </Badge>
+        <Badge variant="outline" className="font-bold">Chain {chainCount + 1}</Badge>
+        <Badge className="bg-orange-500/20 text-orange-400 border-orange-500/30 font-bold">Streak: {streak}</Badge>
+      </div>
+
+      <div className="flex gap-1 mb-4">
+        {currentChain.map((_, i) => (
+          <div
+            key={i}
+            className={`h-2 flex-1 rounded-full transition-all ${
+              i < linkIndex ? "bg-green-500" : i === linkIndex ? "bg-cyan-400 animate-pulse" : "bg-gray-700"
+            }`}
+            data-testid={`chain-progress-${i}`}
+          />
+        ))}
+      </div>
+
+      {feedback && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className={`text-center py-2 mb-3 rounded-lg border ${
+            feedback.correct ? "bg-green-500/10 border-green-500/30" : "bg-red-500/10 border-red-500/30"
+          }`}
+        >
+          <p className={`text-sm font-bold ${feedback.correct ? "text-green-400" : "text-red-400"}`} data-testid="text-chain-feedback">
+            {feedback.text}
+          </p>
+        </motion.div>
+      )}
+
+      {link && !feedback && (
+        <div className="mb-4">
+          <div className="bg-slate-800/60 border border-slate-700/50 rounded-lg p-4 mb-3">
+            <p className="text-sm text-muted-foreground mb-1">Link {linkIndex + 1} of {currentChain.length}</p>
+            <p className="text-base font-bold" data-testid="text-chain-question">{link.question}</p>
+          </div>
+
+          <div className="grid gap-2">
+            {link.options.map((opt, i) => (
+              <Button
+                key={i}
+                variant="outline"
+                className="w-full text-left justify-start font-bold h-auto py-3"
+                onClick={() => handleAnswer(opt)}
+                data-testid={`button-chain-option-${i}`}
+              >
+                {opt}
+              </Button>
+            ))}
+          </div>
+
+          {!showHint && (
+            <Button variant="ghost" size="sm" className="mt-2 w-full text-muted-foreground" onClick={() => { setShowHint(true); onScore(-5); }} data-testid="button-show-hint">
+              Show Hint (-5 pts)
+            </Button>
+          )}
+          {showHint && (
+            <p className="text-xs text-yellow-400 text-center mt-2 font-medium" data-testid="text-chain-hint">Hint: {link.hint}</p>
+          )}
+        </div>
+      )}
+
+      <p className="text-xs text-muted-foreground text-center font-medium">
+        Answer each link correctly to complete the science chain!
+      </p>
     </Card>
   );
 }

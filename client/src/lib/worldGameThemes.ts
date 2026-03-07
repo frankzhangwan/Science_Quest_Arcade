@@ -105,21 +105,6 @@ export const MATCHING_THEMES: Record<string, MatchingTheme> = {
 };
 
 export const SORTING_THEMES: Record<string, SortingTheme> = {
-  "ocean-layers": {
-    events: [
-      { text: "Sunlight Zone (0-200m)", year: 1 },
-      { text: "Twilight Zone (200-1000m)", year: 2 },
-      { text: "Midnight Zone (1000-4000m)", year: 3 },
-      { text: "Abyssal Zone (4000-6000m)", year: 4 },
-      { text: "Hadal Zone (6000m+)", year: 5 },
-      { text: "Epipelagic (surface)", year: 0 },
-      { text: "Mesopelagic (mid-water)", year: 2 },
-      { text: "Bathypelagic (deep)", year: 3 },
-      { text: "Abyssopelagic (abyss)", year: 4 },
-      { text: "Hadalpelagic (trench)", year: 5 },
-    ],
-    instruction: "Sort ocean zones from shallowest to deepest!",
-  },
   "species-sort": {
     events: [
       { text: "🐒 Spider Monkey (Mammal)", year: 1 },
@@ -149,21 +134,6 @@ export const SORTING_THEMES: Record<string, SortingTheme> = {
       { text: "Diamond (Hardness 10)", year: 10 },
     ],
     instruction: "Sort minerals by Mohs hardness scale (softest to hardest)!",
-  },
-  "dino-sort": {
-    events: [
-      { text: "🦕 Coelophysis (Triassic)", year: 1 },
-      { text: "🦎 Plateosaurus (Triassic)", year: 1 },
-      { text: "🦕 Brachiosaurus (Jurassic)", year: 2 },
-      { text: "🦖 Allosaurus (Jurassic)", year: 2 },
-      { text: "🦕 Stegosaurus (Jurassic)", year: 2 },
-      { text: "🦖 T-Rex (Cretaceous)", year: 3 },
-      { text: "🦕 Triceratops (Cretaceous)", year: 3 },
-      { text: "🦖 Velociraptor (Cretaceous)", year: 3 },
-      { text: "🦕 Ankylosaurus (Cretaceous)", year: 3 },
-      { text: "🦖 Spinosaurus (Cretaceous)", year: 3 },
-    ],
-    instruction: "Sort dinosaurs by era: Triassic → Jurassic → Cretaceous!",
   },
 };
 
@@ -400,19 +370,7 @@ export type GravityMazeTheme = {
   facts: string[];
 };
 
-export const LAUNCHER_THEMES: Record<string, LauncherTheme> = {
-  "asteroid-dodge": {
-    bgGradient: ["#0f172a", "#1e1b4b"],
-    groundColor: "#1e293b",
-    projectileColor: "#a78bfa",
-    projectileAccent: "#7c3aed",
-    targetColor: "#6b7280",
-    targetAccent: "#4b5563",
-    label: "🚀 Asteroid Interceptor",
-    projectileName: "probes",
-    targetName: "asteroids",
-  },
-};
+export const LAUNCHER_THEMES: Record<string, LauncherTheme> = {};
 
 export const MAZE_THEMES: Record<string, MazeTheme> = {
   "crystal-match": {

@@ -23,7 +23,7 @@ The design features a vibrant arcade aesthetic with a primary color palette of p
 
 ### Core Features
 -   **Worlds**: 10 themed exploration worlds, each with unique games, bosses, shop items, and badges. Worlds unlock progressively based on player achievements.
--   **Game Modes**: A variety of standard, secret, and world-exclusive game modes with adjustable difficulty.
+-   **Game Modes**: 25+ game types including runner, matching, sorting, memory, defense, clicker, launcher, maze, gravity_maze, space_invaders, sequence, chain_reaction, reaction_tap, word_scramble, catch_falling, pipe_puzzle, slider_match, and more. No single game type appears more than 4 times across all worlds.
 -   **Boss Battles**: Includes regular, secret, and world bosses with multi-phase combat and mutation systems, offering unique rewards.
 -   **Lab Experiments**: Interactive science experiments with live visualizations.
 -   **Progression System**: XP/level progression, a coin/XP economy, and collectible badges. Rebirth system resets coins, game scores, tournament wins/rankings, common/uncommon shop items, lab progress, and boss progress in exchange for permanent multiplier boosts. Tournament wins are tracked per user. Higher rebirths progressively require more varied conditions: bosses defeated (rebirth 3+), longest streak (rebirth 4+), total XP (rebirth 5+), daily challenges completed (rebirth 6+), and coins on hand (rebirth 8+).
