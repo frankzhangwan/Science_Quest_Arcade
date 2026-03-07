@@ -406,7 +406,7 @@ function BossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, isReplay
         setWon(false);
         setGameOver(true);
       } else if (currentQ + 1 >= questions.length) {
-        setWon(nextBossHP <= 50 && nextPlayerHP > 0);
+        setWon(nextPlayerHP > nextBossHP);
         setGameOver(true);
       } else {
         setCurrentQ((q) => q + 1);

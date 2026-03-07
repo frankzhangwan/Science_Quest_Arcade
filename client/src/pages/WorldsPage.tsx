@@ -403,7 +403,7 @@ function WorldBossFight({ boss, bossForm, onComplete, onBack, yearLevel = 7, has
       setQuickDrawTime(null);
       if (nextBossHP <= 0) { setWon(true); setGameOver(true); }
       else if (nextPlayerHP <= 0) { setWon(false); setGameOver(true); }
-      else if (currentQ + 1 >= questions.length) { setWon(nextBossHP <= 50 && nextPlayerHP > 0); setGameOver(true); }
+      else if (currentQ + 1 >= questions.length) { setWon(nextPlayerHP > nextBossHP); setGameOver(true); }
       else { setCurrentQ(q => q + 1); }
     }, 2000);
   };
