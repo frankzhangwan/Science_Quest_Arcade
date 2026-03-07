@@ -744,11 +744,11 @@ export async function registerRoutes(
 
       const baseFee = 10;
       const fee = baseFee + (mutationLevel * 5);
-      const actualFee = Math.min(fee, user.coins);
-      if (actualFee > 0) {
-        await storage.updateUser(user.id, { coins: user.coins - actualFee } as any);
+      if (user.coins < fee) {
+        return res.status(400).json({ message: `Not enough coins! You need ${fee} coins to challenge this boss.` });
       }
-      res.json({ fee: actualFee, remainingCoins: user.coins - actualFee });
+      await storage.updateUser(user.id, { coins: user.coins - fee } as any);
+      res.json({ fee, remainingCoins: user.coins - fee });
     } catch (error) {
       res.status(500).json({ message: "Failed to start boss challenge" });
     }

@@ -1212,7 +1212,7 @@ export default function BossesPage({ onAddXP, onAddCoins, onEarnBadge, onDefeatB
           </li>
           <li className="flex items-start gap-2">
             <Coins className="w-4 h-4 flex-shrink-0 mt-0.5 text-yellow-500" />
-            <span>Boss challenges cost coins to enter. If you don't have enough, the fight costs whatever you can afford (even free if you're broke!). Win to earn big rewards.</span>
+            <span>Boss challenges cost coins to enter (10 + 5 per mutation level). If you lose, the coins are gone! Win to earn big rewards.</span>
           </li>
         </ul>
       </Card>
