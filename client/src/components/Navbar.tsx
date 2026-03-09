@@ -31,6 +31,7 @@ const NAV_ITEMS = [
   { path: "/teams", label: "Teams", icon: UsersRound },
   { path: "/clan-battles", label: "Clan Wars", icon: Swords },
   { path: "/tournaments", label: "Tournaments", icon: Medal },
+  { path: "/grand-tournament", label: "Grand Tournament", icon: Trophy },
   { path: "/rebirth", label: "Rebirth", icon: RefreshCw },
   { path: "/potions", label: "Potions", icon: Beaker },
   { path: "/trade", label: "Trade", icon: ArrowLeftRight },

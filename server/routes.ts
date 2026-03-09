@@ -4999,6 +4999,320 @@ export async function registerRoutes(
     } catch { res.status(500).json({ message: "Failed to decline battle" }); }
   });
 
+  // === GRAND TOURNAMENT ===
+  function getCurrentMonth() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  const GRAND_DISTRICTS = ["year-3", "year-4", "year-5", "year-6", "year-7", "year-8"];
+  const GRAND_EVENTS_ALL = [
+    { id: "solo-quiz-championship", scope: "individual", gameMode: "quiz" },
+    { id: "speed-science-sprint", scope: "individual", gameMode: "speed-round" },
+    { id: "survival-showdown", scope: "individual", gameMode: "survival" },
+    { id: "team-science-bowl", scope: "team", gameMode: "quiz" },
+    { id: "lab-challenge-relay", scope: "team", gameMode: "lab-challenge" },
+    { id: "boss-rush-relay", scope: "team", gameMode: "boss-rush" },
+  ];
+
+  const GRAND_PRIZES = {
+    first: { coins: 5000, gems: 50, xp: 500 },
+    second: { coins: 3000, gems: 30, xp: 300 },
+    third: { coins: 1500, gems: 15, xp: 150 },
+    participation: { coins: 200, gems: 0, xp: 50 },
+  };
+
+  async function ensureGrandTournamentsExist(month: string) {
+    const existing = await storage.getGrandTournaments(month);
+    if (existing.length > 0) return;
+    for (const district of GRAND_DISTRICTS) {
+      for (const event of GRAND_EVENTS_ALL) {
+        await storage.createGrandTournament({
+          month,
+          status: "registration",
+          phase: "group",
+          district,
+          eventType: event.id,
+          scope: event.scope,
+          groups: [],
+          knockoutBracket: [],
+          standings: [],
+          currentRound: 0,
+          totalGroupRounds: 5,
+          prizes: GRAND_PRIZES,
+          createdAt: new Date().toISOString(),
+        });
+      }
+    }
+  }
+
+  function getUserDistrict(user: any): string | null {
+    const yl = user.yearLevel;
+    if (yl >= 3 && yl <= 8) return `year-${yl}`;
+    return null;
+  }
+
+  app.get("/api/grand-tournament", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const month = getCurrentMonth();
+      await ensureGrandTournamentsExist(month);
+      const tournaments = await storage.getGrandTournaments(month);
+      const user = await storage.getUser(req.user!.id);
+      const userDistrict = user ? getUserDistrict(user) : null;
+      const result: any[] = [];
+      for (const t of tournaments) {
+        const entries = await storage.getGrandTournamentEntries(t.id);
+        result.push({ ...t, entries, participantCount: entries.length });
+      }
+      res.json({ tournaments: result, currentMonth: month, userDistrict });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch grand tournament" });
+    }
+  });
+
+  app.get("/api/grand-tournament/standings", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const month = getCurrentMonth();
+      const district = req.query.district as string;
+      const eventType = req.query.eventType as string;
+      if (!district || !eventType) return res.status(400).json({ message: "district and eventType required" });
+
+      const t = await storage.getGrandTournamentByKey(month, district, eventType);
+      if (!t) return res.status(404).json({ message: "Tournament not found" });
+      const entries = await storage.getGrandTournamentEntries(t.id);
+      res.json({ tournament: t, entries });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch standings" });
+    }
+  });
+
+  app.post("/api/grand-tournament/register", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { eventType } = req.body;
+      if (!eventType) return res.status(400).json({ message: "eventType required" });
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const district = getUserDistrict(user);
+      if (!district) return res.status(400).json({ message: "Your year level (3-8) is required to join a district tournament" });
+
+      const month = getCurrentMonth();
+      await ensureGrandTournamentsExist(month);
+
+      const eventDef = GRAND_EVENTS_ALL.find(e => e.id === eventType);
+      if (!eventDef) return res.status(400).json({ message: "Invalid event type" });
+
+      const t = await storage.getGrandTournamentByKey(month, district, eventType);
+      if (!t) return res.status(404).json({ message: "Tournament not found for your district" });
+
+      if (t.status !== "registration" && t.status !== "active") {
+        return res.status(400).json({ message: "Registration is closed for this event" });
+      }
+
+      const existingEntry = await storage.getGrandTournamentEntryByUser(t.id, user.id);
+      if (existingEntry) return res.status(400).json({ message: "Already registered for this event" });
+
+      if (eventDef.scope === "team") {
+        if (!user.teamId) return res.status(400).json({ message: "You must be in a team to enter team events" });
+      }
+
+      const entry = await storage.createGrandTournamentEntry({
+        tournamentId: t.id,
+        userId: user.id,
+        username: user.username,
+        teamId: eventDef.scope === "team" ? user.teamId : null,
+        teamName: eventDef.scope === "team" ? (user as any).teamName || "Team" : null,
+        groupIndex: 0,
+        wins: 0,
+        losses: 0,
+        draws: 0,
+        points: 0,
+        totalScore: 0,
+        matchesPlayed: 0,
+        eliminated: false,
+        knockoutSeed: null,
+        finalRank: null,
+      });
+
+      res.json({ entry, message: "Registered for " + eventType });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to register" });
+    }
+  });
+
+  app.post("/api/grand-tournament/submit", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { eventType, score, opponentEntryId } = req.body;
+      if (!eventType || score === undefined) return res.status(400).json({ message: "eventType and score required" });
+
+      const numScore = Math.max(0, Math.min(Number(score) || 0, 500));
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+
+      const district = getUserDistrict(user);
+      if (!district) return res.status(400).json({ message: "No district assigned" });
+
+      const month = getCurrentMonth();
+      const t = await storage.getGrandTournamentByKey(month, district, eventType);
+      if (!t) return res.status(404).json({ message: "Tournament not found" });
+      if (t.status === "completed") return res.status(400).json({ message: "Tournament is completed" });
+      if (t.phase === "knockout") return res.status(400).json({ message: "Group stage has ended. Knockout matches are managed separately." });
+
+      const entry = await storage.getGrandTournamentEntryByUser(t.id, user.id);
+      if (!entry) return res.status(400).json({ message: "Not registered for this event" });
+      if (entry.matchesPlayed >= t.totalGroupRounds) return res.status(400).json({ message: "You have completed all group matches!" });
+      if (entry.eliminated) return res.status(400).json({ message: "You have been eliminated" });
+
+      const newTotalScore = entry.totalScore + numScore;
+      const newMatchesPlayed = entry.matchesPlayed + 1;
+
+      let wins = entry.wins;
+      let losses = entry.losses;
+      let draws = entry.draws;
+
+      const allEntries = await storage.getGrandTournamentEntries(t.id);
+      const otherEntries = allEntries.filter(e => e.id !== entry.id && e.matchesPlayed > 0);
+      if (otherEntries.length > 0) {
+        const avgOtherScore = otherEntries.reduce((s, e) => s + (e.matchesPlayed > 0 ? e.totalScore / e.matchesPlayed : 0), 0) / otherEntries.length;
+        if (numScore > avgOtherScore) wins++;
+        else if (numScore < avgOtherScore) losses++;
+        else draws++;
+      } else {
+        wins++;
+      }
+
+      const points = (wins * 3) + draws;
+
+      await storage.updateGrandTournamentEntry(entry.id, {
+        totalScore: newTotalScore,
+        matchesPlayed: newMatchesPlayed,
+        wins,
+        losses,
+        draws,
+        points,
+      } as any);
+
+      const xpGain = Math.floor(numScore / 5) + 20;
+      const coinGain = Math.floor(numScore / 10) + 10;
+      await storage.updateUser(user.id, {
+        xp: user.xp + xpGain,
+        coins: user.coins + coinGain,
+        level: computeLevel(user.xp + xpGain),
+      } as any);
+
+      if (newMatchesPlayed >= t.totalGroupRounds) {
+        const allEntriesFinal = await storage.getGrandTournamentEntries(t.id);
+        const allDone = allEntriesFinal.every(e => e.matchesPlayed >= t.totalGroupRounds);
+        if (allDone && t.phase === "group") {
+          const sorted = [...allEntriesFinal].sort((a, b) => b.points - a.points || b.totalScore - a.totalScore);
+          let topCount = Math.min(Math.max(Math.floor(sorted.length / 2), 2), 8);
+          if (topCount % 2 !== 0 && topCount > 2) topCount--;
+          if (topCount > sorted.length) topCount = sorted.length;
+          const advancing = sorted.slice(0, topCount);
+          const eliminated = sorted.slice(topCount);
+
+          for (const e of eliminated) {
+            await storage.updateGrandTournamentEntry(e.id, { eliminated: true, finalRank: topCount + 1 } as any);
+          }
+          for (let i = 0; i < advancing.length; i++) {
+            await storage.updateGrandTournamentEntry(advancing[i].id, { knockoutSeed: i + 1 } as any);
+          }
+
+          function getRoundName(matchCount: number): string {
+            if (matchCount <= 1) return "final";
+            if (matchCount <= 2) return "semifinal";
+            return "quarterfinal";
+          }
+
+          const bracket: any[] = [];
+          const matchCount = Math.floor(advancing.length / 2);
+          const roundName = getRoundName(matchCount);
+          for (let i = 0; i < matchCount; i++) {
+            bracket.push({
+              round: roundName,
+              match: i + 1,
+              player1: { entryId: advancing[i].id, name: advancing[i].username, score: 0 },
+              player2: { entryId: advancing[advancing.length - 1 - i].id, name: advancing[advancing.length - 1 - i].username, score: 0 },
+              winner: null,
+            });
+          }
+
+          await storage.updateGrandTournament(t.id, {
+            phase: "knockout",
+            knockoutBracket: bracket,
+            status: "active",
+          } as any);
+        }
+      }
+
+      res.json({
+        message: `Match recorded! +${xpGain} XP, +${coinGain} coins`,
+        entry: { ...entry, totalScore: newTotalScore, matchesPlayed: newMatchesPlayed, wins, losses, draws, points },
+        xpGain,
+        coinGain,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to submit score" });
+    }
+  });
+
+  app.post("/api/grand-tournament/advance-knockout", requireAdmin, async (req, res) => {
+    try {
+      const { tournamentId } = req.body;
+      const t = await storage.getGrandTournament(tournamentId);
+      if (!t) return res.status(404).json({ message: "Tournament not found" });
+      if (t.phase !== "knockout") return res.status(400).json({ message: "Not in knockout phase" });
+
+      const bracket = t.knockoutBracket as any[];
+      const currentMatches = bracket.filter((m: any) => !m.winner);
+
+      if (currentMatches.length === 0) {
+        await storage.updateGrandTournament(t.id, { status: "completed" } as any);
+
+        const entries = await storage.getGrandTournamentEntries(t.id);
+        const sorted = [...entries].sort((a, b) => b.points - a.points || b.totalScore - a.totalScore);
+        const prizes = [GRAND_PRIZES.first, GRAND_PRIZES.second, GRAND_PRIZES.third];
+        for (let i = 0; i < Math.min(3, sorted.length); i++) {
+          const e = sorted[i];
+          if (e.userId) {
+            const u = await storage.getUser(e.userId);
+            if (u) {
+              await storage.updateUser(u.id, {
+                coins: u.coins + prizes[i].coins,
+                gems: u.gems + prizes[i].gems,
+                xp: u.xp + prizes[i].xp,
+                tournamentWins: i === 0 ? u.tournamentWins + 1 : u.tournamentWins,
+              } as any);
+            }
+          }
+          await storage.updateGrandTournamentEntry(e.id, { finalRank: i + 1 } as any);
+        }
+        for (let i = 3; i < sorted.length; i++) {
+          const e = sorted[i];
+          if (e.userId) {
+            const u = await storage.getUser(e.userId);
+            if (u) {
+              await storage.updateUser(u.id, {
+                coins: u.coins + GRAND_PRIZES.participation.coins,
+                xp: u.xp + GRAND_PRIZES.participation.xp,
+              } as any);
+            }
+          }
+        }
+        return res.json({ message: "Tournament completed! Prizes awarded." });
+      }
+
+      res.json({ message: "Knockout matches pending", pendingMatches: currentMatches.length });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to advance knockout" });
+    }
+  });
+
   // === AUTO-SEED TOURNAMENTS ===
   async function seedTournaments() {
     const existing = await storage.getTournaments();

@@ -1,5 +1,34 @@
 import type { GameMode, BossBattle, BossMutation, LabExperiment, BadgeInfo, AvatarInfo, WorldInfo } from "@shared/schema";
 
+export const DISTRICTS = [
+  { id: "year-3", name: "Year 3", yearLevel: 3, emoji: "🌱", color: "from-green-400 to-emerald-500" },
+  { id: "year-4", name: "Year 4", yearLevel: 4, emoji: "🌿", color: "from-teal-400 to-cyan-500" },
+  { id: "year-5", name: "Year 5", yearLevel: 5, emoji: "🔬", color: "from-blue-400 to-indigo-500" },
+  { id: "year-6", name: "Year 6", yearLevel: 6, emoji: "⚡", color: "from-purple-400 to-violet-500" },
+  { id: "year-7", name: "Year 7", yearLevel: 7, emoji: "🔥", color: "from-orange-400 to-red-500" },
+  { id: "year-8", name: "Year 8", yearLevel: 8, emoji: "💎", color: "from-pink-400 to-rose-500" },
+];
+
+export const GRAND_TOURNAMENT_EVENTS = {
+  individual: [
+    { id: "solo-quiz-championship", name: "Solo Quiz Championship", gameMode: "quiz", description: "Classic science quiz - answer correctly to score big!", icon: "Brain", scope: "individual" as const },
+    { id: "speed-science-sprint", name: "Speed Science Sprint", gameMode: "speed-round", description: "Race against the clock! Faster answers = more points!", icon: "Zap", scope: "individual" as const },
+    { id: "survival-showdown", name: "Survival Showdown", gameMode: "survival", description: "One wrong answer and you're out! Last scientist standing wins!", icon: "Shield", scope: "individual" as const },
+  ],
+  team: [
+    { id: "team-science-bowl", name: "Team Science Bowl", gameMode: "quiz", description: "Your whole team contributes to the score! Teamwork makes the dream work!", icon: "Users", scope: "team" as const },
+    { id: "lab-challenge-relay", name: "Lab Challenge Relay", gameMode: "lab-challenge", description: "Use lab hints wisely! Each team member takes a turn!", icon: "FlaskConical", scope: "team" as const },
+    { id: "boss-rush-relay", name: "Boss Rush Relay", gameMode: "boss-rush", description: "3 lives shared across the team - survive the boss rush together!", icon: "Swords", scope: "team" as const },
+  ],
+};
+
+export const GRAND_TOURNAMENT_PRIZES = {
+  first: { coins: 5000, gems: 50, xp: 500, title: "Grand Champion" },
+  second: { coins: 3000, gems: 30, xp: 300, title: "Silver Medalist" },
+  third: { coins: 1500, gems: 15, xp: 150, title: "Bronze Medalist" },
+  participation: { coins: 200, gems: 0, xp: 50, title: "" },
+};
+
 export const GAME_MODES: GameMode[] = [
   {
     id: "gravity-dash",

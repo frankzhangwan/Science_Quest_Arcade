@@ -40,6 +40,7 @@ The design features a vibrant arcade aesthetic with a primary color palette of p
     -   **Leaderboards**: Displays user rankings.
     -   **Multiplayer Lobby**: Supports multiplayer gameplay with bot integration.
     -   **Tournaments**: Individual and team-based tournaments with various game modes and formats, offering significant rewards.
+    -   **Grand Tournament**: Monthly round-robin championship with districts for Year 3-8. Features group stages (W/D/L soccer scoring), knockout brackets, 6 events (3 individual + 3 team), and massive prizes (5000 coins + 50 gems + 500 XP for champions). Auto-generates each month. Stored in `grand_tournaments` and `grand_tournament_entries` tables.
     -   **Clan Battles**: Clan-versus-clan matchup system featuring mini science quizzes.
     -   **Leader Elections**: In-game election system for clans and teams.
 -   **Advanced Boss Mechanics**:

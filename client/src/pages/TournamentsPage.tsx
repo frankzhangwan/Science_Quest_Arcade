@@ -481,6 +481,24 @@ export default function TournamentsPage() {
         </div>
       </Card>
 
+      <a href="/grand-tournament" className="block">
+        <Card className="p-4 bg-gradient-to-r from-yellow-900/30 via-amber-900/30 to-orange-900/30 border-yellow-500/30 hover:border-yellow-400/50 cursor-pointer transition-all" data-testid="banner-grand-tournament">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-500/20 to-amber-500/20 flex items-center justify-center shrink-0">
+              <Crown className="w-6 h-6 text-yellow-400" />
+            </div>
+            <div className="flex-1">
+              <div className="flex items-center gap-2">
+                <span className="font-black text-yellow-400">Grand Tournament</span>
+                <Badge className="bg-red-500/20 text-red-400 border-red-500/30 text-xs">NEW</Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">Monthly round-robin championship with massive prizes! 5,000 coins + 50 gems for champions! Districts for Year 3-8.</p>
+            </div>
+            <ChevronRight className="w-5 h-5 text-yellow-500 shrink-0" />
+          </div>
+        </Card>
+      </a>
+
       <div className="flex gap-2">
         {(["all", "individual", "team"] as const).map(tab => (
           <Button

@@ -443,3 +443,47 @@ export const chatMessages = pgTable("chat_messages", {
 export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({ id: true });
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 export type ChatMessage = typeof chatMessages.$inferSelect;
+
+export const grandTournaments = pgTable("grand_tournaments", {
+  id: serial("id").primaryKey(),
+  month: text("month").notNull(),
+  status: text("status").notNull().default("registration"),
+  phase: text("phase").notNull().default("group"),
+  district: text("district").notNull(),
+  eventType: text("event_type").notNull(),
+  scope: text("scope").notNull().default("individual"),
+  groups: jsonb("groups").notNull().default([]),
+  knockoutBracket: jsonb("knockout_bracket").notNull().default([]),
+  standings: jsonb("standings").notNull().default([]),
+  currentRound: integer("current_round").notNull().default(0),
+  totalGroupRounds: integer("total_group_rounds").notNull().default(5),
+  prizes: jsonb("prizes").notNull().default({}),
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertGrandTournamentSchema = createInsertSchema(grandTournaments).omit({ id: true });
+export type InsertGrandTournament = z.infer<typeof insertGrandTournamentSchema>;
+export type GrandTournament = typeof grandTournaments.$inferSelect;
+
+export const grandTournamentEntries = pgTable("grand_tournament_entries", {
+  id: serial("id").primaryKey(),
+  tournamentId: integer("tournament_id").notNull(),
+  userId: integer("user_id"),
+  username: text("username").notNull(),
+  teamId: integer("team_id"),
+  teamName: text("team_name"),
+  groupIndex: integer("group_index").notNull().default(0),
+  wins: integer("wins").notNull().default(0),
+  losses: integer("losses").notNull().default(0),
+  draws: integer("draws").notNull().default(0),
+  points: integer("points").notNull().default(0),
+  totalScore: integer("total_score").notNull().default(0),
+  matchesPlayed: integer("matches_played").notNull().default(0),
+  eliminated: boolean("eliminated").notNull().default(false),
+  knockoutSeed: integer("knockout_seed"),
+  finalRank: integer("final_rank"),
+});
+
+export const insertGrandTournamentEntrySchema = createInsertSchema(grandTournamentEntries).omit({ id: true });
+export type InsertGrandTournamentEntry = z.infer<typeof insertGrandTournamentEntrySchema>;
+export type GrandTournamentEntry = typeof grandTournamentEntries.$inferSelect;

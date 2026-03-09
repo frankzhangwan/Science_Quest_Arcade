@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, type Team, type InsertTeam, type NewsPost, type InsertNewsPost, type NewsComment, type InsertNewsComment, type NewsReaction, type ChatMessage, type InsertChatMessage, type Tournament, type InsertTournament, type TournamentEntry, type InsertTournamentEntry, type Trade, type InsertTrade, type ClanBattle, type InsertClanBattle, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans, teams, newsPosts, newsComments, newsReactions, chatMessages, tournaments, tournamentEntries, trades, clanBattles } from "@shared/schema";
+import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, type Team, type InsertTeam, type NewsPost, type InsertNewsPost, type NewsComment, type InsertNewsComment, type NewsReaction, type ChatMessage, type InsertChatMessage, type Tournament, type InsertTournament, type TournamentEntry, type InsertTournamentEntry, type Trade, type InsertTrade, type ClanBattle, type InsertClanBattle, type GrandTournament, type InsertGrandTournament, type GrandTournamentEntry, type InsertGrandTournamentEntry, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans, teams, newsPosts, newsComments, newsReactions, chatMessages, tournaments, tournamentEntries, trades, clanBattles, grandTournaments, grandTournamentEntries } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq, desc, and, sql } from "drizzle-orm";
 import pg from "pg";
@@ -93,6 +93,15 @@ export interface IStorage {
   createClanBattle(battle: InsertClanBattle): Promise<ClanBattle>;
   updateClanBattle(id: number, updates: Partial<InsertClanBattle>): Promise<ClanBattle | undefined>;
   getClanBattlesByClan(clanId: number): Promise<ClanBattle[]>;
+  getGrandTournaments(month: string): Promise<GrandTournament[]>;
+  getGrandTournament(id: number): Promise<GrandTournament | undefined>;
+  getGrandTournamentByKey(month: string, district: string, eventType: string): Promise<GrandTournament | undefined>;
+  createGrandTournament(t: InsertGrandTournament): Promise<GrandTournament>;
+  updateGrandTournament(id: number, updates: Partial<InsertGrandTournament>): Promise<GrandTournament | undefined>;
+  getGrandTournamentEntries(tournamentId: number): Promise<GrandTournamentEntry[]>;
+  getGrandTournamentEntryByUser(tournamentId: number, userId: number): Promise<GrandTournamentEntry | undefined>;
+  createGrandTournamentEntry(entry: InsertGrandTournamentEntry): Promise<GrandTournamentEntry>;
+  updateGrandTournamentEntry(id: number, updates: Partial<InsertGrandTournamentEntry>): Promise<GrandTournamentEntry | undefined>;
   sessionStore: session.Store;
 }
 
@@ -518,6 +527,53 @@ export class DatabaseStorage implements IStorage {
   async getClanBattlesByClan(clanId: number): Promise<ClanBattle[]> {
     const all = await db.select().from(clanBattles).orderBy(desc(clanBattles.id));
     return all.filter(b => b.challengerClanId === clanId || b.defenderClanId === clanId);
+  }
+
+  async getGrandTournaments(month: string): Promise<GrandTournament[]> {
+    return db.select().from(grandTournaments).where(eq(grandTournaments.month, month)).orderBy(desc(grandTournaments.id));
+  }
+
+  async getGrandTournament(id: number): Promise<GrandTournament | undefined> {
+    const [t] = await db.select().from(grandTournaments).where(eq(grandTournaments.id, id));
+    return t;
+  }
+
+  async getGrandTournamentByKey(month: string, district: string, eventType: string): Promise<GrandTournament | undefined> {
+    const [t] = await db.select().from(grandTournaments).where(
+      and(eq(grandTournaments.month, month), eq(grandTournaments.district, district), eq(grandTournaments.eventType, eventType))
+    );
+    return t;
+  }
+
+  async createGrandTournament(t: InsertGrandTournament): Promise<GrandTournament> {
+    const [created] = await db.insert(grandTournaments).values(t).returning();
+    return created;
+  }
+
+  async updateGrandTournament(id: number, updates: Partial<InsertGrandTournament>): Promise<GrandTournament | undefined> {
+    const [updated] = await db.update(grandTournaments).set(updates).where(eq(grandTournaments.id, id)).returning();
+    return updated;
+  }
+
+  async getGrandTournamentEntries(tournamentId: number): Promise<GrandTournamentEntry[]> {
+    return db.select().from(grandTournamentEntries).where(eq(grandTournamentEntries.tournamentId, tournamentId)).orderBy(desc(grandTournamentEntries.points));
+  }
+
+  async getGrandTournamentEntryByUser(tournamentId: number, userId: number): Promise<GrandTournamentEntry | undefined> {
+    const [entry] = await db.select().from(grandTournamentEntries).where(
+      and(eq(grandTournamentEntries.tournamentId, tournamentId), eq(grandTournamentEntries.userId, userId))
+    );
+    return entry;
+  }
+
+  async createGrandTournamentEntry(entry: InsertGrandTournamentEntry): Promise<GrandTournamentEntry> {
+    const [created] = await db.insert(grandTournamentEntries).values(entry).returning();
+    return created;
+  }
+
+  async updateGrandTournamentEntry(id: number, updates: Partial<InsertGrandTournamentEntry>): Promise<GrandTournamentEntry | undefined> {
+    const [updated] = await db.update(grandTournamentEntries).set(updates).where(eq(grandTournamentEntries.id, id)).returning();
+    return updated;
   }
 }
 
