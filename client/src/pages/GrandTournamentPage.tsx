@@ -702,7 +702,15 @@ function EventDetailView({
           </Card>
         )}
 
-        {isRegistered && tournament.status !== "completed" && userEntry && userEntry.matchesPlayed < tournament.totalGroupRounds && (
+        {isRegistered && tournament.status === "registration" && (
+          <Card className="bg-amber-900/20 border-amber-500/30 p-4 text-center">
+            <Clock className="w-6 h-6 text-amber-400 mx-auto mb-2" />
+            <p className="text-amber-400 font-medium">Tournament hasn't started yet!</p>
+            <p className="text-gray-400 text-sm mt-1">You're registered. Come back when the tournament begins to play your matches.</p>
+          </Card>
+        )}
+
+        {isRegistered && tournament.status === "active" && userEntry && userEntry.matchesPlayed < tournament.totalGroupRounds && tournament.phase !== "knockout" && (
           <Card className="bg-purple-900/20 border-purple-500/30 p-6 text-center">
             <h3 className="text-lg font-bold text-purple-400 mb-2">Play a Match!</h3>
             <p className="text-gray-400 mb-4 text-sm">

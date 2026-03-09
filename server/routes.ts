@@ -5192,6 +5192,7 @@ export async function registerRoutes(
       const month = getCurrentMonth();
       const t = await storage.getGrandTournamentByKey(month, district, eventType);
       if (!t) return res.status(404).json({ message: "Tournament not found" });
+      if (t.status === "registration") return res.status(400).json({ message: "Tournament hasn't started yet! Wait for the next tournament to begin." });
       if (t.status === "completed") return res.status(400).json({ message: "Tournament is completed" });
       if (t.phase === "knockout") return res.status(400).json({ message: "Group stage has ended. Knockout matches are managed separately." });
 
