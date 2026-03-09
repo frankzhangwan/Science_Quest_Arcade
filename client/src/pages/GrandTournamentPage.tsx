@@ -4,14 +4,15 @@ import { Button } from "@/components/ui/button";
 import {
   Trophy, Users, Loader2, ArrowLeft, Zap, Coins, Clock,
   Swords, Star, Medal, Crown, Gem, User, Shield, Flame,
-  FlaskConical, Brain, ChevronRight, Target, Award, MapPin
+  FlaskConical, Brain, ChevronRight, Target, Award, MapPin,
+  MessageCircle, Send, Timer, TrendingUp
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { DISTRICTS, GRAND_TOURNAMENT_EVENTS, GRAND_TOURNAMENT_PRIZES } from "@/lib/gameData";
 
 const EVENT_ICONS: Record<string, any> = {
@@ -60,19 +61,52 @@ interface GrandTournamentData {
   participantCount: number;
 }
 
+interface DistrictBattleData {
+  totalScore: number;
+  playerCount: number;
+  avgScore: number;
+}
+
+type MainTab = "events" | "district-chat" | "year-battle";
+
+function useCountdownTimer(endTimeIso: string | undefined) {
+  const [timeStr, setTimeStr] = useState("");
+  useEffect(() => {
+    if (!endTimeIso) return;
+    const update = () => {
+      const diff = new Date(endTimeIso).getTime() - Date.now();
+      if (diff <= 0) { setTimeStr("Tournament Ended!"); return; }
+      const days = Math.floor(diff / 86400000);
+      const hours = Math.floor((diff % 86400000) / 3600000);
+      const mins = Math.floor((diff % 3600000) / 60000);
+      const secs = Math.floor((diff % 60000) / 1000);
+      setTimeStr(`${days}d ${hours}h ${mins}m ${secs}s`);
+    };
+    update();
+    const interval = setInterval(update, 1000);
+    return () => clearInterval(interval);
+  }, [endTimeIso]);
+  return timeStr;
+}
+
 export default function GrandTournamentPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [selectedDistrict, setSelectedDistrict] = useState<string | null>(null);
   const [selectedScope, setSelectedScope] = useState<"individual" | "team">("individual");
   const [selectedEvent, setSelectedEvent] = useState<string | null>(null);
+  const [mainTab, setMainTab] = useState<MainTab>("events");
 
   const { data, isLoading } = useQuery<{
     tournaments: GrandTournamentData[];
     currentMonth: string;
     userDistrict: string | null;
+    timeLeftMs: number;
+    endOfMonth: string;
+    districtBattle: Record<string, DistrictBattleData>;
   }>({
     queryKey: ["/api/grand-tournament"],
+    refetchInterval: 30000,
   });
 
   const registerMutation = useMutation({
@@ -103,6 +137,8 @@ export default function GrandTournamentPage() {
     },
   });
 
+  const countdown = useCountdownTimer(data?.endOfMonth);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen" data-testid="loading-grand-tournament">
@@ -115,6 +151,7 @@ export default function GrandTournamentPage() {
   const userDistrict = selectedDistrict || data?.userDistrict || "year-7";
   const currentMonth = data?.currentMonth || "";
   const monthLabel = currentMonth ? new Date(currentMonth + "-01").toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "This Month";
+  const districtBattle = data?.districtBattle || {};
 
   const events = selectedScope === "individual" ? GRAND_TOURNAMENT_EVENTS.individual : GRAND_TOURNAMENT_EVENTS.team;
   const districtTournaments = tournaments.filter(t => t.district === userDistrict);
@@ -168,12 +205,25 @@ export default function GrandTournamentPage() {
           <p className="text-gray-400 text-lg">{monthLabel} - Monthly Round-Robin Championship</p>
         </div>
 
+        <Card className="bg-gradient-to-r from-red-900/30 via-orange-900/30 to-yellow-900/30 border-orange-500/30 p-4">
+          <div className="flex items-center justify-center gap-4 flex-wrap">
+            <Timer className="w-6 h-6 text-orange-400 animate-pulse" />
+            <div className="text-center">
+              <p className="text-xs text-gray-400 uppercase font-medium tracking-wider">Time Remaining This Month</p>
+              <p className="text-2xl font-black text-orange-300 font-mono tracking-wide" data-testid="text-countdown-timer">
+                {countdown || "Loading..."}
+              </p>
+            </div>
+            <Timer className="w-6 h-6 text-orange-400 animate-pulse" />
+          </div>
+        </Card>
+
         <Card className="bg-gradient-to-r from-yellow-900/40 via-amber-900/40 to-orange-900/40 border-yellow-500/30 p-6">
           <div className="text-center space-y-3">
             <h2 className="text-2xl font-bold text-yellow-300 flex items-center justify-center gap-2">
               <Crown className="w-6 h-6" /> Total Prize Pool <Crown className="w-6 h-6" />
             </h2>
-            <div className="flex items-center justify-center gap-8 text-lg">
+            <div className="flex items-center justify-center gap-8 text-lg flex-wrap">
               <span className="flex items-center gap-1 text-yellow-400 font-bold" data-testid="text-prize-coins">
                 <Coins className="w-5 h-5" /> {totalPrizePool.coins.toLocaleString()} Coins
               </span>
@@ -217,103 +267,345 @@ export default function GrandTournamentPage() {
           )}
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Button
-            variant={selectedScope === "individual" ? "default" : "outline"}
-            className={selectedScope === "individual" ? "bg-blue-600 hover:bg-blue-700" : "border-gray-600 text-gray-300"}
-            onClick={() => { setSelectedScope("individual"); setSelectedEvent(null); }}
-            data-testid="button-scope-individual"
+            variant={mainTab === "events" ? "default" : "outline"}
+            className={mainTab === "events" ? "bg-yellow-600 hover:bg-yellow-700" : "border-gray-600 text-gray-300"}
+            onClick={() => setMainTab("events")}
+            data-testid="button-tab-events"
           >
-            <User className="w-4 h-4 mr-2" /> Individual Events
+            <Trophy className="w-4 h-4 mr-2" /> Events
           </Button>
           <Button
-            variant={selectedScope === "team" ? "default" : "outline"}
-            className={selectedScope === "team" ? "bg-green-600 hover:bg-green-700" : "border-gray-600 text-gray-300"}
-            onClick={() => { setSelectedScope("team"); setSelectedEvent(null); }}
-            data-testid="button-scope-team"
+            variant={mainTab === "district-chat" ? "default" : "outline"}
+            className={mainTab === "district-chat" ? "bg-indigo-600 hover:bg-indigo-700" : "border-gray-600 text-gray-300"}
+            onClick={() => setMainTab("district-chat")}
+            data-testid="button-tab-district-chat"
           >
-            <Users className="w-4 h-4 mr-2" /> Team Events
+            <MessageCircle className="w-4 h-4 mr-2" /> District Chat
+          </Button>
+          <Button
+            variant={mainTab === "year-battle" ? "default" : "outline"}
+            className={mainTab === "year-battle" ? "bg-red-600 hover:bg-red-700" : "border-gray-600 text-gray-300"}
+            onClick={() => setMainTab("year-battle")}
+            data-testid="button-tab-year-battle"
+          >
+            <Swords className="w-4 h-4 mr-2" /> Year Level Battle
           </Button>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
-          {events.map(event => {
-            const Icon = EVENT_ICONS[event.id] || Trophy;
-            const tournament = scopeTournaments.find(t => t.eventType === event.id);
-            const participantCount = tournament?.participantCount || 0;
-            const status = tournament?.status || "registration";
-            const phase = tournament?.phase || "group";
-            const myEntry = tournament?.entries?.find((e: GrandEntry) => e.userId === (user as any)?.id);
-
-            return (
-              <motion.div key={event.id} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                <Card
-                  className="bg-gray-800/80 border-gray-700 hover:border-yellow-500/50 cursor-pointer p-5 space-y-3 transition-all"
-                  onClick={() => setSelectedEvent(event.id)}
-                  data-testid={`card-event-${event.id}`}
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-500/20 to-amber-500/20 flex items-center justify-center">
-                        <Icon className="w-6 h-6 text-yellow-400" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-white">{event.name}</h3>
-                        <p className="text-sm text-gray-400">{event.description}</p>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-5 h-5 text-gray-500" />
-                  </div>
-
-                  <div className="flex items-center gap-4 text-sm">
-                    <Badge variant="outline" className={`
-                      ${status === "registration" ? "border-green-500 text-green-400" :
-                        status === "active" ? "border-blue-500 text-blue-400" :
-                        "border-gray-500 text-gray-400"}
-                    `}>
-                      {status === "registration" ? "Open" : status === "active" ? (phase === "knockout" ? "Knockout" : "Group Stage") : "Completed"}
-                    </Badge>
-                    <span className="text-gray-400 flex items-center gap-1">
-                      <Users className="w-3 h-3" /> {participantCount} joined
-                    </span>
-                  </div>
-
-                  {myEntry && (
-                    <div className="bg-yellow-900/20 border border-yellow-500/20 rounded-lg p-2 text-sm">
-                      <span className="text-yellow-400 font-medium">Your Record:</span>
-                      <span className="text-gray-300 ml-2">
-                        {myEntry.wins}W - {myEntry.draws}D - {myEntry.losses}L ({myEntry.points} pts)
-                      </span>
-                    </div>
-                  )}
-                </Card>
-              </motion.div>
-            );
-          })}
-        </div>
-
-        <Card className="bg-gray-800/60 border-gray-700 p-5">
-          <h3 className="font-bold text-white mb-3 flex items-center gap-2">
-            <Target className="w-5 h-5 text-blue-400" /> How It Works
-          </h3>
-          <div className="grid md:grid-cols-3 gap-4 text-sm text-gray-400">
-            <div className="space-y-1">
-              <p className="text-white font-medium">1. Group Stage (Round Robin)</p>
-              <p>Play 5 rounds against other players in your district. Win = 3 pts, Draw = 1 pt, Loss = 0 pts. Top players advance!</p>
+        {mainTab === "events" && (
+          <>
+            <div className="flex gap-2">
+              <Button
+                variant={selectedScope === "individual" ? "default" : "outline"}
+                className={selectedScope === "individual" ? "bg-blue-600 hover:bg-blue-700" : "border-gray-600 text-gray-300"}
+                onClick={() => { setSelectedScope("individual"); setSelectedEvent(null); }}
+                data-testid="button-scope-individual"
+              >
+                <User className="w-4 h-4 mr-2" /> Individual Events
+              </Button>
+              <Button
+                variant={selectedScope === "team" ? "default" : "outline"}
+                className={selectedScope === "team" ? "bg-green-600 hover:bg-green-700" : "border-gray-600 text-gray-300"}
+                onClick={() => { setSelectedScope("team"); setSelectedEvent(null); }}
+                data-testid="button-scope-team"
+              >
+                <Users className="w-4 h-4 mr-2" /> Team Events
+              </Button>
             </div>
-            <div className="space-y-1">
-              <p className="text-white font-medium">2. Knockout Stage</p>
-              <p>Top players from groups face off in quarterfinals, semifinals, and the grand final!</p>
+
+            <div className="grid gap-4 md:grid-cols-3">
+              {events.map(event => {
+                const Icon = EVENT_ICONS[event.id] || Trophy;
+                const tournament = scopeTournaments.find(t => t.eventType === event.id);
+                const participantCount = tournament?.participantCount || 0;
+                const status = tournament?.status || "registration";
+                const phase = tournament?.phase || "group";
+                const myEntry = tournament?.entries?.find((e: GrandEntry) => e.userId === (user as any)?.id);
+
+                return (
+                  <motion.div key={event.id} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                    <Card
+                      className="bg-gray-800/80 border-gray-700 hover:border-yellow-500/50 cursor-pointer p-5 space-y-3 transition-all"
+                      onClick={() => setSelectedEvent(event.id)}
+                      data-testid={`card-event-${event.id}`}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-500/20 to-amber-500/20 flex items-center justify-center">
+                            <Icon className="w-6 h-6 text-yellow-400" />
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-white">{event.name}</h3>
+                            <p className="text-sm text-gray-400">{event.description}</p>
+                          </div>
+                        </div>
+                        <ChevronRight className="w-5 h-5 text-gray-500" />
+                      </div>
+
+                      <div className="flex items-center gap-4 text-sm">
+                        <Badge variant="outline" className={`
+                          ${status === "registration" ? "border-green-500 text-green-400" :
+                            status === "active" ? "border-blue-500 text-blue-400" :
+                            "border-gray-500 text-gray-400"}
+                        `}>
+                          {status === "registration" ? "Open" : status === "active" ? (phase === "knockout" ? "Knockout" : "Group Stage") : "Completed"}
+                        </Badge>
+                        <span className="text-gray-400 flex items-center gap-1">
+                          <Users className="w-3 h-3" /> {participantCount} joined
+                        </span>
+                      </div>
+
+                      {myEntry && (
+                        <div className="bg-yellow-900/20 border border-yellow-500/20 rounded-lg p-2 text-sm">
+                          <span className="text-yellow-400 font-medium">Your Record:</span>
+                          <span className="text-gray-300 ml-2">
+                            {myEntry.wins}W - {myEntry.draws}D - {myEntry.losses}L ({myEntry.points} pts)
+                          </span>
+                        </div>
+                      )}
+                    </Card>
+                  </motion.div>
+                );
+              })}
             </div>
-            <div className="space-y-1">
-              <p className="text-white font-medium">3. Massive Prizes</p>
-              <p>Champions win 5,000 coins, 50 gems, 500 XP and the exclusive Grand Champion title!</p>
+
+            <Card className="bg-gray-800/60 border-gray-700 p-5">
+              <h3 className="font-bold text-white mb-3 flex items-center gap-2">
+                <Target className="w-5 h-5 text-blue-400" /> How It Works
+              </h3>
+              <div className="grid md:grid-cols-3 gap-4 text-sm text-gray-400">
+                <div className="space-y-1">
+                  <p className="text-white font-medium">1. Group Stage (Round Robin)</p>
+                  <p>Play 5 rounds against other players in your district. Win = 3 pts, Draw = 1 pt, Loss = 0 pts. Top players advance!</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-white font-medium">2. Knockout Stage</p>
+                  <p>Top players from groups face off in quarterfinals, semifinals, and the grand final!</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-white font-medium">3. Massive Prizes</p>
+                  <p>Champions win 5,000 coins, 50 gems, 500 XP and the exclusive Grand Champion title!</p>
+                </div>
+              </div>
+            </Card>
+
+            <DistrictLeaderboard tournaments={districtTournaments} districtId={userDistrict} />
+          </>
+        )}
+
+        {mainTab === "district-chat" && (
+          <DistrictChat yearLevel={(user as any)?.yearLevel || 7} district={data?.userDistrict || `year-${(user as any)?.yearLevel || 7}`} />
+        )}
+
+        {mainTab === "year-battle" && (
+          <YearLevelBattle districtBattle={districtBattle} userDistrict={data?.userDistrict || null} />
+        )}
+      </motion.div>
+    </div>
+  );
+}
+
+function DistrictChat({ yearLevel, district }: { yearLevel: number; district: string }) {
+  const { toast } = useToast();
+  const [message, setMessage] = useState("");
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const districtInfo = DISTRICTS.find(d => d.id === district);
+
+  const { data: messages = [], isLoading } = useQuery<any[]>({
+    queryKey: ["/api/chat/district", yearLevel],
+    refetchInterval: 5000,
+  });
+
+  const sendMutation = useMutation({
+    mutationFn: async (content: string) => {
+      const res = await apiRequest("POST", `/api/chat/district/${yearLevel}`, { content });
+      return res.json();
+    },
+    onSuccess: () => {
+      setMessage("");
+      queryClient.invalidateQueries({ queryKey: ["/api/chat/district", yearLevel] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    },
+  });
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const handleSend = () => {
+    if (!message.trim()) return;
+    sendMutation.mutate(message.trim());
+  };
+
+  return (
+    <Card className="bg-gray-800/60 border-gray-700 overflow-hidden">
+      <div className={`bg-gradient-to-r ${districtInfo?.color || "from-blue-500 to-indigo-500"} p-4`}>
+        <h3 className="font-bold text-white flex items-center gap-2 text-lg">
+          <MessageCircle className="w-5 h-5" />
+          {districtInfo?.emoji} {districtInfo?.name} District Chat
+        </h3>
+        <p className="text-white/70 text-sm">Chat with other {districtInfo?.name} students in the Grand Tournament!</p>
+      </div>
+
+      <div className="h-80 overflow-y-auto p-4 space-y-3" data-testid="district-chat-messages">
+        {isLoading && (
+          <div className="flex justify-center py-8">
+            <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
+          </div>
+        )}
+        {!isLoading && messages.length === 0 && (
+          <div className="text-center py-8 text-gray-500">
+            <MessageCircle className="w-8 h-8 mx-auto mb-2 opacity-50" />
+            <p>No messages yet! Be the first to say hi to your district!</p>
+          </div>
+        )}
+        {messages.map((msg: any) => (
+          <div key={msg.id} className="flex gap-2" data-testid={`chat-message-${msg.id}`}>
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white text-xs font-bold shrink-0">
+              {msg.username?.charAt(0)?.toUpperCase() || "?"}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="font-medium text-white text-sm">{msg.username}</span>
+                <span className="text-gray-500 text-xs">
+                  {new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                </span>
+              </div>
+              <p className="text-gray-300 text-sm break-words">{msg.content}</p>
             </div>
           </div>
-        </Card>
+        ))}
+        <div ref={messagesEndRef} />
+      </div>
 
-        <DistrictLeaderboard tournaments={districtTournaments} districtId={userDistrict} />
-      </motion.div>
+      <div className="border-t border-gray-700 p-3 flex gap-2">
+        <input
+          type="text"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleSend()}
+          placeholder={`Message ${districtInfo?.name} district...`}
+          className="flex-1 bg-gray-900/50 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-indigo-500"
+          maxLength={500}
+          data-testid="input-district-chat"
+        />
+        <Button
+          size="sm"
+          className="bg-indigo-600 hover:bg-indigo-700"
+          onClick={handleSend}
+          disabled={!message.trim() || sendMutation.isPending}
+          data-testid="button-send-district-chat"
+        >
+          {sendMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function YearLevelBattle({ districtBattle, userDistrict }: { districtBattle: Record<string, DistrictBattleData>; userDistrict: string | null }) {
+  const sorted = DISTRICTS
+    .map(d => ({
+      ...d,
+      data: districtBattle[d.id] || { totalScore: 0, playerCount: 0, avgScore: 0 },
+    }))
+    .sort((a, b) => b.data.totalScore - a.data.totalScore);
+
+  const maxScore = Math.max(...sorted.map(d => d.data.totalScore), 1);
+
+  return (
+    <div className="space-y-4">
+      <Card className="bg-gradient-to-r from-red-900/30 via-purple-900/30 to-blue-900/30 border-red-500/30 p-6">
+        <div className="text-center space-y-2">
+          <h2 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-400 via-purple-400 to-blue-400 flex items-center justify-center gap-3">
+            <Swords className="w-7 h-7 text-red-400" /> Year Level Battle <Swords className="w-7 h-7 text-blue-400" />
+          </h2>
+          <p className="text-gray-400">Which year level is the smartest? Every score your district earns helps your year level climb the ranks!</p>
+          <p className="text-gray-500 text-sm">All tournament scores from every player in each year level are combined. Play more events to help your district win!</p>
+        </div>
+      </Card>
+
+      <div className="space-y-3">
+        {sorted.map((d, idx) => {
+          const barWidth = maxScore > 0 ? (d.data.totalScore / maxScore) * 100 : 0;
+          const isUser = d.id === userDistrict;
+          const rankEmoji = idx === 0 ? "🏆" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+
+          return (
+            <motion.div
+              key={d.id}
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: idx * 0.1 }}
+            >
+              <Card
+                className={`p-4 transition-all ${isUser ? "bg-gradient-to-r from-blue-900/30 to-indigo-900/30 border-blue-500/40 ring-1 ring-blue-500/20" : "bg-gray-800/60 border-gray-700"}`}
+                data-testid={`card-year-battle-${d.id}`}
+              >
+                <div className="flex items-center gap-4">
+                  <span className="text-2xl font-bold w-10 text-center">{rankEmoji}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg">{d.emoji}</span>
+                        <span className="font-bold text-white">{d.name}</span>
+                        {isUser && <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30 text-xs">YOUR DISTRICT</Badge>}
+                      </div>
+                      <div className="flex items-center gap-4 text-sm">
+                        <span className="text-gray-400 flex items-center gap-1">
+                          <Users className="w-3 h-3" /> {d.data.playerCount} players
+                        </span>
+                        <span className="text-yellow-400 font-bold flex items-center gap-1">
+                          <TrendingUp className="w-3 h-3" /> {d.data.totalScore.toLocaleString()} pts
+                        </span>
+                      </div>
+                    </div>
+                    <div className="w-full bg-gray-700/50 rounded-full h-4 overflow-hidden">
+                      <motion.div
+                        className={`h-full rounded-full bg-gradient-to-r ${d.color}`}
+                        initial={{ width: 0 }}
+                        animate={{ width: `${Math.max(barWidth, 2)}%` }}
+                        transition={{ duration: 1, delay: idx * 0.1 }}
+                      />
+                    </div>
+                    <div className="flex justify-between mt-1 text-xs text-gray-500">
+                      <span>Avg per player: {d.data.avgScore}</span>
+                      {idx === 0 && d.data.totalScore > 0 && <span className="text-yellow-400 font-bold">Leading!</span>}
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            </motion.div>
+          );
+        })}
+      </div>
+
+      <Card className="bg-gray-800/40 border-gray-700 p-4">
+        <h3 className="font-bold text-white mb-2 flex items-center gap-2">
+          <Award className="w-5 h-5 text-yellow-400" /> Year Level Battle Rewards
+        </h3>
+        <div className="grid grid-cols-3 gap-3 text-sm text-center">
+          <div className="bg-yellow-900/20 border border-yellow-500/20 rounded-lg p-3">
+            <div className="text-xl mb-1">🏆</div>
+            <div className="font-bold text-yellow-400">1st Place Year</div>
+            <div className="text-gray-400 text-xs">All players get 500 bonus coins + "District Champion" badge</div>
+          </div>
+          <div className="bg-gray-900/30 border border-gray-600 rounded-lg p-3">
+            <div className="text-xl mb-1">🥈</div>
+            <div className="font-bold text-gray-300">2nd Place Year</div>
+            <div className="text-gray-400 text-xs">All players get 250 bonus coins</div>
+          </div>
+          <div className="bg-orange-900/20 border border-orange-500/20 rounded-lg p-3">
+            <div className="text-xl mb-1">🥉</div>
+            <div className="font-bold text-orange-400">3rd Place Year</div>
+            <div className="text-gray-400 text-xs">All players get 100 bonus coins</div>
+          </div>
+        </div>
+      </Card>
     </div>
   );
 }
@@ -639,7 +931,7 @@ function QuickPlayMatch({ onSubmit, isSubmitting, gameMode }: { onSubmit: (score
       <div className="flex items-center justify-between text-sm">
         <span className="text-gray-400">Question {questionIdx + 1}/{questions.length}</span>
         <span className="text-yellow-400 font-bold">Score: {score}</span>
-        {combo > 1 && <span className="text-orange-400 font-bold">🔥 x{combo} Combo!</span>}
+        {combo > 1 && <span className="text-orange-400 font-bold">x{combo} Combo!</span>}
       </div>
       <p className="text-white font-medium text-lg">{currentQ.q}</p>
       <div className="grid grid-cols-2 gap-2">

@@ -4239,7 +4239,7 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
       const { channelType, channelId } = req.params;
-      if (!["clan", "team"].includes(channelType)) return res.status(400).json({ message: "Invalid channel type" });
+      if (!["clan", "team", "district"].includes(channelType)) return res.status(400).json({ message: "Invalid channel type" });
 
       const user = await storage.getUser(req.user!.id);
       if (!user) return res.sendStatus(401);
@@ -4247,6 +4247,7 @@ export async function registerRoutes(
       const id = Number(channelId);
       if (channelType === "clan" && user.clanId !== id) return res.status(403).json({ message: "Not in this clan" });
       if (channelType === "team" && user.teamId !== id) return res.status(403).json({ message: "Not in this team" });
+      if (channelType === "district" && user.yearLevel !== id) return res.status(403).json({ message: "Not in this district" });
 
       const messages = await storage.getChatMessages(channelType, id);
       res.json(messages.reverse());
@@ -4260,7 +4261,7 @@ export async function registerRoutes(
     try {
       const { channelType, channelId } = req.params;
       const { content } = req.body;
-      if (!["clan", "team"].includes(channelType)) return res.status(400).json({ message: "Invalid channel type" });
+      if (!["clan", "team", "district"].includes(channelType)) return res.status(400).json({ message: "Invalid channel type" });
       if (!content || typeof content !== "string" || content.trim().length === 0) return res.status(400).json({ message: "Message required" });
       if (content.length > 500) return res.status(400).json({ message: "Message too long (max 500 characters)" });
 
@@ -4270,6 +4271,7 @@ export async function registerRoutes(
       const id = Number(channelId);
       if (channelType === "clan" && user.clanId !== id) return res.status(403).json({ message: "Not in this clan" });
       if (channelType === "team" && user.teamId !== id) return res.status(403).json({ message: "Not in this team" });
+      if (channelType === "district" && user.yearLevel !== id) return res.status(403).json({ message: "Not in this district" });
 
       const msg = await storage.createChatMessage({
         channelType,
@@ -5065,7 +5067,33 @@ export async function registerRoutes(
         const entries = await storage.getGrandTournamentEntries(t.id);
         result.push({ ...t, entries, participantCount: entries.length });
       }
-      res.json({ tournaments: result, currentMonth: month, userDistrict });
+
+      const now = new Date();
+      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+      const msLeft = endOfMonth.getTime() - now.getTime();
+
+      const districtBattle: Record<string, { totalScore: number; playerCount: number; avgScore: number }> = {};
+      const districtPlayers: Record<string, Set<number>> = {};
+      for (const d of GRAND_DISTRICTS) {
+        districtBattle[d] = { totalScore: 0, playerCount: 0, avgScore: 0 };
+        districtPlayers[d] = new Set();
+      }
+      for (const t of result) {
+        for (const entry of (t.entries || [])) {
+          if (districtBattle[t.district]) {
+            districtBattle[t.district].totalScore += entry.totalScore;
+            if (entry.userId) districtPlayers[t.district].add(entry.userId);
+          }
+        }
+      }
+      for (const d of GRAND_DISTRICTS) {
+        districtBattle[d].playerCount = districtPlayers[d].size;
+        if (districtBattle[d].playerCount > 0) {
+          districtBattle[d].avgScore = Math.round(districtBattle[d].totalScore / districtBattle[d].playerCount);
+        }
+      }
+
+      res.json({ tournaments: result, currentMonth: month, userDistrict, timeLeftMs: msLeft, endOfMonth: endOfMonth.toISOString(), districtBattle });
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch grand tournament" });
     }
