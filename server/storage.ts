@@ -99,6 +99,7 @@ export interface IStorage {
   createGrandTournament(t: InsertGrandTournament): Promise<GrandTournament>;
   updateGrandTournament(id: number, updates: Partial<InsertGrandTournament>): Promise<GrandTournament | undefined>;
   getGrandTournamentEntries(tournamentId: number): Promise<GrandTournamentEntry[]>;
+  getGrandTournamentEntry(id: number): Promise<GrandTournamentEntry | undefined>;
   getGrandTournamentEntryByUser(tournamentId: number, userId: number): Promise<GrandTournamentEntry | undefined>;
   createGrandTournamentEntry(entry: InsertGrandTournamentEntry): Promise<GrandTournamentEntry>;
   updateGrandTournamentEntry(id: number, updates: Partial<InsertGrandTournamentEntry>): Promise<GrandTournamentEntry | undefined>;
@@ -557,6 +558,11 @@ export class DatabaseStorage implements IStorage {
 
   async getGrandTournamentEntries(tournamentId: number): Promise<GrandTournamentEntry[]> {
     return db.select().from(grandTournamentEntries).where(eq(grandTournamentEntries.tournamentId, tournamentId)).orderBy(desc(grandTournamentEntries.points));
+  }
+
+  async getGrandTournamentEntry(id: number): Promise<GrandTournamentEntry | undefined> {
+    const [entry] = await db.select().from(grandTournamentEntries).where(eq(grandTournamentEntries.id, id));
+    return entry;
   }
 
   async getGrandTournamentEntryByUser(tournamentId: number, userId: number): Promise<GrandTournamentEntry | undefined> {

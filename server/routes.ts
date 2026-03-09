@@ -5012,6 +5012,13 @@ export async function registerRoutes(
   }
 
   const GRAND_DISTRICTS = ["year-3", "year-4", "year-5", "year-6", "year-7", "year-8"];
+  const grandMatchLocks = new Map<number, Promise<void>>();
+  function withMatchLock<T>(tournamentId: number, fn: () => Promise<T>): Promise<T> {
+    const existing = grandMatchLocks.get(tournamentId) || Promise.resolve();
+    const next = existing.then(fn, fn);
+    grandMatchLocks.set(tournamentId, next.then(() => {}, () => {}));
+    return next;
+  }
   const GRAND_EVENTS_ALL = [
     { id: "solo-quiz-championship", scope: "individual", gameMode: "quiz" },
     { id: "speed-science-sprint", scope: "individual", gameMode: "speed-round" },
@@ -5178,7 +5185,7 @@ export async function registerRoutes(
   app.post("/api/grand-tournament/submit", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
-      const { eventType, score, opponentEntryId } = req.body;
+      const { eventType, score } = req.body;
       if (!eventType || score === undefined) return res.status(400).json({ message: "eventType and score required" });
 
       const numScore = Math.max(0, Math.min(Number(score) || 0, 500));
@@ -5200,49 +5207,107 @@ export async function registerRoutes(
       if (!entry) return res.status(400).json({ message: "Not registered for this event" });
       if (entry.matchesPlayed >= t.totalGroupRounds) return res.status(400).json({ message: "You have completed all group matches!" });
       if (entry.eliminated) return res.status(400).json({ message: "You have been eliminated" });
+      if (entry.pendingScore !== null && entry.pendingScore !== undefined) return res.status(400).json({ message: "You already have a pending match! Waiting for an opponent..." });
 
-      const newTotalScore = entry.totalScore + numScore;
-      const newMatchesPlayed = entry.matchesPlayed + 1;
+      const result = await withMatchLock(t.id, async () => {
+        const freshEntry = await storage.getGrandTournamentEntryByUser(t.id, user.id);
+        if (!freshEntry || freshEntry.pendingScore !== null && freshEntry.pendingScore !== undefined) {
+          return { error: "You already have a pending match! Waiting for an opponent..." };
+        }
 
-      let wins = entry.wins;
-      let losses = entry.losses;
-      let draws = entry.draws;
+        const allEntries = await storage.getGrandTournamentEntries(t.id);
+        const pendingOpponents = allEntries.filter(e =>
+          e.id !== freshEntry.id &&
+          e.pendingScore !== null &&
+          e.pendingScore !== undefined &&
+          !e.eliminated &&
+          e.matchesPlayed < t.totalGroupRounds
+        );
 
-      const allEntries = await storage.getGrandTournamentEntries(t.id);
-      const otherEntries = allEntries.filter(e => e.id !== entry.id && e.matchesPlayed > 0);
-      if (otherEntries.length > 0) {
-        const avgOtherScore = otherEntries.reduce((s, e) => s + (e.matchesPlayed > 0 ? e.totalScore / e.matchesPlayed : 0), 0) / otherEntries.length;
-        if (numScore > avgOtherScore) wins++;
-        else if (numScore < avgOtherScore) losses++;
-        else draws++;
-      } else {
-        wins++;
-      }
+        if (pendingOpponents.length === 0) {
+          await storage.updateGrandTournamentEntry(freshEntry.id, { pendingScore: numScore } as any);
 
-      const points = (wins * 3) + draws;
+          const xpGain = Math.floor(numScore / 5) + 10;
+          const coinGain = Math.floor(numScore / 10) + 5;
+          await storage.updateUser(user.id, {
+            xp: user.xp + xpGain,
+            coins: user.coins + coinGain,
+            level: computeLevel(user.xp + xpGain),
+          } as any);
 
-      await storage.updateGrandTournamentEntry(entry.id, {
-        totalScore: newTotalScore,
-        matchesPlayed: newMatchesPlayed,
-        wins,
-        losses,
-        draws,
-        points,
-      } as any);
+          return {
+            status: "pending",
+            message: `Score submitted! Waiting for an opponent to be matched... (+${xpGain} XP, +${coinGain} coins)`,
+            entry: { ...freshEntry, pendingScore: numScore },
+            xpGain,
+            coinGain,
+          };
+        }
 
-      const xpGain = Math.floor(numScore / 5) + 20;
-      const coinGain = Math.floor(numScore / 10) + 10;
-      await storage.updateUser(user.id, {
-        xp: user.xp + xpGain,
-        coins: user.coins + coinGain,
-        level: computeLevel(user.xp + xpGain),
-      } as any);
+        pendingOpponents.sort((a, b) => Math.abs(a.wins - freshEntry.wins) - Math.abs(b.wins - freshEntry.wins));
+        const opponent = pendingOpponents[0];
 
-      if (newMatchesPlayed >= t.totalGroupRounds) {
-        const allEntriesFinal = await storage.getGrandTournamentEntries(t.id);
-        const allDone = allEntriesFinal.every(e => e.matchesPlayed >= t.totalGroupRounds);
+        const freshOpponent = await storage.getGrandTournamentEntry(opponent.id);
+        if (!freshOpponent || freshOpponent.pendingScore === null || freshOpponent.pendingScore === undefined) {
+          await storage.updateGrandTournamentEntry(freshEntry.id, { pendingScore: numScore } as any);
+          const xpGain = Math.floor(numScore / 5) + 10;
+          const coinGain = Math.floor(numScore / 10) + 5;
+          await storage.updateUser(user.id, { xp: user.xp + xpGain, coins: user.coins + coinGain, level: computeLevel(user.xp + xpGain) } as any);
+          return { status: "pending", message: `Score submitted! Waiting for an opponent... (+${xpGain} XP, +${coinGain} coins)`, entry: { ...freshEntry, pendingScore: numScore }, xpGain, coinGain };
+        }
+
+        const opponentScore = freshOpponent.pendingScore!;
+
+        let myResult: "win" | "loss" | "draw";
+        let oppResult: "win" | "loss" | "draw";
+        if (numScore > opponentScore) { myResult = "win"; oppResult = "loss"; }
+        else if (numScore < opponentScore) { myResult = "loss"; oppResult = "win"; }
+        else { myResult = "draw"; oppResult = "draw"; }
+
+        const myWins = freshEntry.wins + (myResult === "win" ? 1 : 0);
+        const myLosses = freshEntry.losses + (myResult === "loss" ? 1 : 0);
+        const myDraws = freshEntry.draws + (myResult === "draw" ? 1 : 0);
+        const myPoints = (myWins * 3) + myDraws;
+        const myMatchesPlayed = freshEntry.matchesPlayed + 1;
+        const myTotalScore = freshEntry.totalScore + numScore;
+
+        await storage.updateGrandTournamentEntry(freshEntry.id, {
+          totalScore: myTotalScore, matchesPlayed: myMatchesPlayed, wins: myWins, losses: myLosses, draws: myDraws, points: myPoints, pendingScore: null,
+        } as any);
+
+        const oppWins = freshOpponent.wins + (oppResult === "win" ? 1 : 0);
+        const oppLosses = freshOpponent.losses + (oppResult === "loss" ? 1 : 0);
+        const oppDraws = freshOpponent.draws + (oppResult === "draw" ? 1 : 0);
+        const oppPoints = (oppWins * 3) + oppDraws;
+        const oppMatchesPlayed = freshOpponent.matchesPlayed + 1;
+        const oppTotalScore = freshOpponent.totalScore + opponentScore;
+
+        await storage.updateGrandTournamentEntry(freshOpponent.id, {
+          totalScore: oppTotalScore, matchesPlayed: oppMatchesPlayed, wins: oppWins, losses: oppLosses, draws: oppDraws, points: oppPoints, pendingScore: null,
+        } as any);
+
+        const matchRecord = {
+          round: myMatchesPlayed,
+          player1: { entryId: freshEntry.id, username: freshEntry.username, score: numScore },
+          player2: { entryId: freshOpponent.id, username: freshOpponent.username, score: opponentScore },
+          result: myResult === "draw" ? "draw" : (myResult === "win" ? freshEntry.id : freshOpponent.id),
+        };
+        const freshTournament = await storage.getGrandTournament(t.id);
+        const existingGroups = freshTournament ? (freshTournament.groups as any[]) || [] : [];
+        await storage.updateGrandTournament(t.id, { groups: [...existingGroups, matchRecord] } as any);
+
+        const xpGain = Math.floor(numScore / 5) + 20 + (myResult === "win" ? 10 : myResult === "draw" ? 5 : 0);
+        const coinGain = Math.floor(numScore / 10) + 10 + (myResult === "win" ? 5 : 0);
+        await storage.updateUser(user.id, {
+          xp: user.xp + xpGain, coins: user.coins + coinGain, level: computeLevel(user.xp + xpGain),
+        } as any);
+
+        const allEntriesNow = await storage.getGrandTournamentEntries(t.id);
+        const allDone = allEntriesNow.every(e =>
+          e.matchesPlayed >= t.totalGroupRounds && (e.pendingScore === null || e.pendingScore === undefined)
+        );
         if (allDone && t.phase === "group") {
-          const sorted = [...allEntriesFinal].sort((a, b) => b.points - a.points || b.totalScore - a.totalScore);
+          const sorted = [...allEntriesNow].sort((a, b) => b.points - a.points || b.totalScore - a.totalScore);
           let topCount = Math.min(Math.max(Math.floor(sorted.length / 2), 2), 8);
           if (topCount % 2 !== 0 && topCount > 2) topCount--;
           if (topCount > sorted.length) topCount = sorted.length;
@@ -5267,28 +5332,36 @@ export async function registerRoutes(
           const roundName = getRoundName(matchCount);
           for (let i = 0; i < matchCount; i++) {
             bracket.push({
-              round: roundName,
-              match: i + 1,
+              round: roundName, match: i + 1,
               player1: { entryId: advancing[i].id, name: advancing[i].username, score: 0 },
               player2: { entryId: advancing[advancing.length - 1 - i].id, name: advancing[advancing.length - 1 - i].username, score: 0 },
               winner: null,
             });
           }
 
-          await storage.updateGrandTournament(t.id, {
-            phase: "knockout",
-            knockoutBracket: bracket,
-            status: "active",
-          } as any);
+          await storage.updateGrandTournament(t.id, { phase: "knockout", knockoutBracket: bracket, status: "active" } as any);
         }
-      }
 
-      res.json({
-        message: `Match recorded! +${xpGain} XP, +${coinGain} coins`,
-        entry: { ...entry, totalScore: newTotalScore, matchesPlayed: newMatchesPlayed, wins, losses, draws, points },
-        xpGain,
-        coinGain,
+        const resultText = myResult === "win"
+          ? `You beat ${freshOpponent.username}! (${numScore} vs ${opponentScore})`
+          : myResult === "loss"
+            ? `${freshOpponent.username} won! (${opponentScore} vs ${numScore})`
+            : `Draw with ${freshOpponent.username}! (${numScore} vs ${opponentScore}) - Both advance!`;
+
+        return {
+          status: "matched",
+          message: `${resultText} +${xpGain} XP, +${coinGain} coins`,
+          matchResult: myResult,
+          opponent: { username: freshOpponent.username, score: opponentScore },
+          yourScore: numScore,
+          entry: { ...freshEntry, totalScore: myTotalScore, matchesPlayed: myMatchesPlayed, wins: myWins, losses: myLosses, draws: myDraws, points: myPoints },
+          xpGain,
+          coinGain,
+        };
       });
+
+      if (result.error) return res.status(400).json({ message: result.error });
+      res.json(result);
     } catch (error) {
       res.status(500).json({ message: "Failed to submit score" });
     }

@@ -41,6 +41,7 @@ interface GrandEntry {
   eliminated: boolean;
   knockoutSeed: number | null;
   finalRank: number | null;
+  pendingScore: number | null;
 }
 
 interface GrandTournamentData {
@@ -129,7 +130,14 @@ export default function GrandTournamentPage() {
       return res.json();
     },
     onSuccess: (data: any) => {
-      toast({ title: "Score Submitted!", description: data.message });
+      if (data.status === "pending") {
+        toast({ title: "Score Submitted!", description: data.message });
+      } else if (data.status === "matched") {
+        const title = data.matchResult === "win" ? "Victory!" : data.matchResult === "draw" ? "Draw!" : "Defeat";
+        toast({ title, description: data.message });
+      } else {
+        toast({ title: "Match Recorded!", description: data.message });
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/grand-tournament"] });
     },
     onError: (error: any) => {
@@ -377,8 +385,8 @@ export default function GrandTournamentPage() {
               </h3>
               <div className="grid md:grid-cols-3 gap-4 text-sm text-gray-400">
                 <div className="space-y-1">
-                  <p className="text-white font-medium">1. Group Stage (Round Robin)</p>
-                  <p>Play 5 rounds against other players in your district. Win = 3 pts, Draw = 1 pt, Loss = 0 pts. Top players advance!</p>
+                  <p className="text-white font-medium">1. Group Stage (Matchmaking)</p>
+                  <p>Play 5 rounds! You'll be paired with opponents who have similar wins. Whoever scores higher wins the match. Draws? Both go through! Win = 3 pts, Draw = 1 pt, Loss = 0 pts.</p>
                 </div>
                 <div className="space-y-1">
                   <p className="text-white font-medium">2. Knockout Stage</p>
@@ -710,12 +718,22 @@ function EventDetailView({
           </Card>
         )}
 
-        {isRegistered && tournament.status === "active" && userEntry && userEntry.matchesPlayed < tournament.totalGroupRounds && tournament.phase !== "knockout" && (
+        {isRegistered && tournament.status === "active" && userEntry && userEntry.pendingScore !== null && userEntry.pendingScore !== undefined && (
+          <Card className="bg-indigo-900/20 border-indigo-500/30 p-6 text-center">
+            <Loader2 className="w-8 h-8 text-indigo-400 mx-auto mb-3 animate-spin" />
+            <h3 className="text-lg font-bold text-indigo-400 mb-2">Waiting for Opponent...</h3>
+            <p className="text-gray-400 text-sm">Your score of <span className="text-white font-bold">{userEntry.pendingScore}</span> has been submitted.</p>
+            <p className="text-gray-500 text-xs mt-2">You'll be matched with a player who has a similar number of wins. Check back soon!</p>
+          </Card>
+        )}
+
+        {isRegistered && tournament.status === "active" && userEntry && (userEntry.pendingScore === null || userEntry.pendingScore === undefined) && userEntry.matchesPlayed < tournament.totalGroupRounds && tournament.phase !== "knockout" && (
           <Card className="bg-purple-900/20 border-purple-500/30 p-6 text-center">
             <h3 className="text-lg font-bold text-purple-400 mb-2">Play a Match!</h3>
             <p className="text-gray-400 mb-4 text-sm">
-              Round {userEntry.matchesPlayed + 1} of {tournament.totalGroupRounds} - Answer science questions to score!
+              Round {userEntry.matchesPlayed + 1} of {tournament.totalGroupRounds} - Answer science questions and get paired with an opponent!
             </p>
+            <p className="text-gray-500 text-xs mb-3">You'll be matched against a player with similar wins. Higher score wins!</p>
             <QuickPlayMatch onSubmit={onSubmitScore} isSubmitting={isSubmitting} gameMode={event.gameMode} />
           </Card>
         )}
@@ -728,6 +746,35 @@ function EventDetailView({
 
         {tournament.phase === "knockout" && tournament.knockoutBracket && (tournament.knockoutBracket as any[]).length > 0 && (
           <KnockoutBracket bracket={tournament.knockoutBracket as any[]} />
+        )}
+
+        {(tournament.groups as any[])?.length > 0 && (
+          <Card className="bg-gray-800/60 border-gray-700 p-5">
+            <h3 className="font-bold text-white mb-3 flex items-center gap-2">
+              <Swords className="w-5 h-5 text-red-400" /> Recent Match Results
+            </h3>
+            <div className="space-y-2 max-h-60 overflow-y-auto">
+              {[...(tournament.groups as any[])].reverse().map((match: any, idx: number) => (
+                <div key={idx} className="bg-gray-900/50 rounded-lg p-3 flex items-center justify-between text-sm" data-testid={`match-result-${idx}`}>
+                  <div className="flex items-center gap-2">
+                    <span className={`font-medium ${match.result === match.player1?.entryId ? "text-green-400" : match.result === "draw" ? "text-yellow-400" : "text-red-400"}`}>
+                      {match.player1?.username}
+                    </span>
+                    <span className="text-gray-500">({match.player1?.score})</span>
+                  </div>
+                  <Badge variant="outline" className={`mx-2 text-xs ${match.result === "draw" ? "border-yellow-500 text-yellow-400" : "border-gray-600 text-gray-400"}`}>
+                    {match.result === "draw" ? "DRAW" : "VS"}
+                  </Badge>
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-500">({match.player2?.score})</span>
+                    <span className={`font-medium ${match.result === match.player2?.entryId ? "text-green-400" : match.result === "draw" ? "text-yellow-400" : "text-red-400"}`}>
+                      {match.player2?.username}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
         )}
 
         <Card className="bg-gray-800/60 border-gray-700 p-5">

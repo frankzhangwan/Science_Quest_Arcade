@@ -482,6 +482,7 @@ export const grandTournamentEntries = pgTable("grand_tournament_entries", {
   eliminated: boolean("eliminated").notNull().default(false),
   knockoutSeed: integer("knockout_seed"),
   finalRank: integer("final_rank"),
+  pendingScore: integer("pending_score"),
 });
 
 export const insertGrandTournamentEntrySchema = createInsertSchema(grandTournamentEntries).omit({ id: true });
