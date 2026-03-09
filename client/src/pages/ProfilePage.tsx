@@ -325,7 +325,7 @@ export default function ProfilePage({
             <div className="mt-3 p-3 rounded-lg bg-muted/50 text-left">
               <p className="text-xs font-bold text-muted-foreground mb-2">Year Level (Question Difficulty)</p>
               <div className="flex gap-1.5">
-                {[5, 6, 7, 8, 9].map((yr) => (
+                {[3, 4, 5, 6, 7, 8].map((yr) => (
                   <Button
                     key={yr}
                     size="sm"
@@ -339,7 +339,7 @@ export default function ProfilePage({
                 ))}
               </div>
               <p className="text-[10px] text-muted-foreground mt-1.5">
-                {yearLevel <= 6 ? "Easier questions for younger players" : yearLevel >= 8 ? "Harder questions for advanced students" : "Standard difficulty"}
+                {yearLevel <= 4 ? "Easier questions for younger players" : yearLevel >= 7 ? "Harder questions for advanced students" : "Standard difficulty"}
               </p>
             </div>
 

@@ -2,7 +2,7 @@ export type BossQ = { question: string; options: string[]; correct: number; expl
 
 export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
   "chaos-storm": {
-    5: [
+    4: [
       { question: "What makes rain fall from clouds?", options: ["Wind blows it down", "Water drops get too heavy", "The Sun pushes them", "Clouds pop"], correct: 1, explanation: "When water droplets in clouds get heavy enough, gravity pulls them down as rain!" },
       { question: "What is a thunderstorm?", options: ["A loud wind", "A storm with thunder and lightning", "A snowstorm", "Heavy fog"], correct: 1, explanation: "Thunderstorms have lightning, thunder, heavy rain, and sometimes hail!" },
       { question: "What shape are most raindrops?", options: ["Star shaped", "Round like a ball", "Shaped like a hamburger bun", "Square"], correct: 2, explanation: "Raindrops are actually shaped like small hamburger buns due to air resistance!" },
@@ -10,7 +10,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Where does rain come from?", options: ["Space", "Oceans and lakes evaporating", "Underground", "Mountains"], correct: 1, explanation: "Water evaporates from oceans and lakes, forms clouds, then falls as rain!" },
       { question: "Clouds are made of tiny...", options: ["Cotton", "Water droplets", "Dust", "Ice cream"], correct: 1, explanation: "Clouds are made of billions of tiny water droplets or ice crystals!" },
     ],
-    7: [
+    6: [
       { question: "What causes thunder during a storm?", options: ["Wind speed", "Lightning heating air rapidly", "Cloud collision", "Rain impact"], correct: 1, explanation: "Lightning superheats air to 30,000K, causing rapid expansion!" },
       { question: "Low pressure systems usually bring...", options: ["Clear skies", "Stormy weather", "Dry air", "Cold only"], correct: 1, explanation: "Low pressure allows air to rise, forming clouds and storms!" },
       { question: "How do you weaken a hurricane?", options: ["Add heat", "Move it over cold water", "Increase wind", "Add rain"], correct: 1, explanation: "Hurricanes need warm water - cold water cuts their energy supply!" },
@@ -20,7 +20,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "What is the dew point?", options: ["Boiling temperature", "Temperature where air becomes saturated", "Freezing point of rain", "Air density"], correct: 1, explanation: "The dew point is when air can't hold more moisture and condensation begins!" },
       { question: "Cumulonimbus clouds produce...", options: ["Light rain", "Thunderstorms", "Snow only", "Fog"], correct: 1, explanation: "Cumulonimbus are massive storm clouds that bring thunder and lightning!" },
     ],
-    9: [
+    8: [
       { question: "The Coriolis effect causes storms to...", options: ["Stop moving", "Rotate due to Earth's spin", "Move upward", "Disappear"], correct: 1, explanation: "Earth's rotation deflects moving air, causing storm systems to rotate!" },
       { question: "What is a mesocyclone?", options: ["A small bicycle", "A rotating updraft in a supercell", "A gentle breeze", "An ocean current"], correct: 1, explanation: "Mesocyclones are rotating updrafts that can spawn tornadoes!" },
       { question: "Atmospheric pressure is measured in...", options: ["Newtons", "Hectopascals/millibars", "Watts", "Lumens"], correct: 1, explanation: "Atmospheric pressure uses hectopascals (hPa) or millibars (mb)!" },
@@ -32,7 +32,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "dr-blackout": {
-    5: [
+    4: [
       { question: "What do you need to make a light bulb work?", options: ["Just a bulb", "A battery, wires, and bulb", "Just water", "A magnet"], correct: 1, explanation: "You need a complete circuit with a battery, wires, and a bulb!" },
       { question: "Which of these conducts electricity?", options: ["Rubber", "Metal", "Plastic", "Wood"], correct: 1, explanation: "Metals like copper and iron are great conductors of electricity!" },
       { question: "A switch controls electricity by...", options: ["Making it louder", "Opening or closing a circuit", "Adding water", "Changing color"], correct: 1, explanation: "A switch opens (breaks) or closes (completes) a circuit!" },
@@ -40,7 +40,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Electricity flows through...", options: ["Air easily", "Wires in a circuit", "Glass", "Paper"], correct: 1, explanation: "Electricity flows through conductors like metal wires!" },
       { question: "What happens if a wire is broken?", options: ["More power", "Circuit stops working", "It gets brighter", "Nothing"], correct: 1, explanation: "A broken wire breaks the circuit, stopping electricity from flowing!" },
     ],
-    7: [
+    6: [
       { question: "What happens if you add more batteries in series?", options: ["Less power", "More voltage", "Less light", "Nothing"], correct: 1, explanation: "Batteries in series add their voltages together!" },
       { question: "A fuse protects a circuit by...", options: ["Adding power", "Melting to break the circuit", "Increasing speed", "Making noise"], correct: 1, explanation: "Fuses melt when too much current flows, breaking the circuit safely!" },
       { question: "Which material conducts electricity best?", options: ["Wood", "Rubber", "Copper", "Glass"], correct: 2, explanation: "Copper is an excellent conductor used in most wires!" },
@@ -50,7 +50,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Static electricity is caused by...", options: ["Moving water", "Charge buildup from friction", "Magnets", "Gravity"], correct: 1, explanation: "Rubbing materials transfers electrons, building up charge!" },
       { question: "What unit measures resistance?", options: ["Amps", "Volts", "Ohms", "Watts"], correct: 2, explanation: "Resistance is measured in Ohms (named after Georg Ohm)!" },
     ],
-    9: [
+    8: [
       { question: "In a series circuit, total resistance equals...", options: ["R1 × R2", "R1 + R2 + R3...", "R1 / R2", "1/R1 + 1/R2"], correct: 1, explanation: "Series resistances simply add together: Rtotal = R1 + R2 + R3!" },
       { question: "Kirchhoff's current law states that...", options: ["Current is constant", "Current entering a junction equals current leaving", "Voltage drops", "Power increases"], correct: 1, explanation: "At any junction, the sum of currents in equals the sum of currents out!" },
       { question: "What is the power equation?", options: ["P = V × I", "P = V + I", "P = V / I", "P = V - I"], correct: 0, explanation: "Power (Watts) = Voltage × Current (P = VI)!" },
@@ -62,7 +62,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "mutation-master": {
-    5: [
+    4: [
       { question: "What makes you look like your parents?", options: ["Food you eat", "Genes you inherit", "Your clothes", "Your school"], correct: 1, explanation: "You inherit genes from your parents that determine many of your traits!" },
       { question: "Where are genes found?", options: ["In your food", "Inside your cells", "In the air", "In water"], correct: 1, explanation: "Genes are found inside every cell in your body, on chromosomes!" },
       { question: "Animals of the same species can look...", options: ["Exactly the same", "Different from each other", "Like robots", "Like plants"], correct: 1, explanation: "Even siblings look different because of genetic variation!" },
@@ -70,7 +70,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Your eye color is decided by...", options: ["What you eat", "Your genes", "The weather", "Your age"], correct: 1, explanation: "Eye color is determined by the genes you inherited from your parents!" },
       { question: "What is DNA?", options: ["A type of food", "Instructions in your cells", "A vitamin", "A medicine"], correct: 1, explanation: "DNA contains the instructions that make you who you are!" },
     ],
-    7: [
+    6: [
       { question: "A mutation is a change in...", options: ["Weather", "DNA sequence", "Gravity", "Temperature"], correct: 1, explanation: "Mutations are changes in the DNA code!" },
       { question: "Which mutation is harmless?", options: ["All are harmful", "Silent mutations", "None exist", "All are helpful"], correct: 1, explanation: "Silent mutations don't change the protein - they're neutral!" },
       { question: "What corrects DNA copying errors?", options: ["White blood cells", "DNA repair enzymes", "Antibodies", "Red blood cells"], correct: 1, explanation: "Special enzymes proofread and fix DNA during copying!" },
@@ -80,7 +80,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "What is a dominant trait?", options: ["A weak trait", "A trait that shows when one copy is present", "A hidden trait", "A random trait"], correct: 1, explanation: "Dominant traits only need one copy of the allele to appear!" },
       { question: "DNA stands for...", options: ["Dino Nucleic Acid", "Deoxyribonucleic Acid", "Double Natural Acid", "Direct Nucleus Atom"], correct: 1, explanation: "DNA = Deoxyribonucleic Acid, the molecule of life!" },
     ],
-    9: [
+    8: [
       { question: "A frameshift mutation is caused by...", options: ["Substitution", "Insertion or deletion of bases", "Duplication", "Nothing"], correct: 1, explanation: "Insertions or deletions shift the reading frame, changing all downstream amino acids!" },
       { question: "Epigenetics involves changes in...", options: ["DNA sequence", "Gene expression without altering DNA", "Chromosome number", "Species type"], correct: 1, explanation: "Epigenetic changes modify how genes are read without changing the DNA itself!" },
       { question: "Polyploidy is...", options: ["Loss of chromosomes", "Having extra complete sets of chromosomes", "A type of protein", "Gene deletion"], correct: 1, explanation: "Polyploid organisms have more than two complete sets of chromosomes!" },
@@ -92,7 +92,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "professor-meltdown": {
-    5: [
+    4: [
       { question: "What are the three states of matter?", options: ["Hot, cold, warm", "Solid, liquid, gas", "Big, medium, small", "Red, blue, green"], correct: 1, explanation: "Everything around us is either a solid, liquid, or gas!" },
       { question: "What happens when ice melts?", options: ["It disappears", "It turns into water", "It gets bigger", "It turns to gas"], correct: 1, explanation: "When ice melts, it changes from solid to liquid water!" },
       { question: "Mixing colors is like mixing...", options: ["Sounds", "Chemicals", "Numbers", "Letters"], correct: 1, explanation: "Mixing things together can create something new - just like in chemistry!" },
@@ -100,7 +100,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Vinegar tastes...", options: ["Sweet", "Sour (acidic)", "Salty", "Spicy"], correct: 1, explanation: "Vinegar is an acid, which is why it tastes sour!" },
       { question: "What happens when you mix baking soda and vinegar?", options: ["Nothing", "It fizzes and bubbles", "It freezes", "It glows"], correct: 1, explanation: "Baking soda (a base) reacts with vinegar (an acid) to make bubbles of CO2!" },
     ],
-    7: [
+    6: [
       { question: "What happens when you mix an acid and a base?", options: ["Explosion", "Neutralization reaction", "Nothing", "It freezes"], correct: 1, explanation: "Acids + bases neutralize each other, producing salt and water!" },
       { question: "The pH scale measures...", options: ["Temperature", "How acidic or basic something is", "Weight", "Color"], correct: 1, explanation: "pH ranges from 0 (very acidic) to 14 (very basic), 7 is neutral!" },
       { question: "What state of matter has no fixed shape or volume?", options: ["Solid", "Liquid", "Gas", "Plasma"], correct: 2, explanation: "Gases expand to fill any container - no fixed shape or volume!" },
@@ -110,7 +110,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "The smallest particle of an element is...", options: ["A molecule", "An atom", "A cell", "An electron"], correct: 1, explanation: "Atoms are the building blocks of all elements!" },
       { question: "Baking soda and vinegar produce...", options: ["Oxygen", "Carbon dioxide gas", "Hydrogen", "Nothing"], correct: 1, explanation: "This classic reaction produces CO2 gas - that's the fizz!" },
     ],
-    9: [
+    8: [
       { question: "What determines the rate of a chemical reaction?", options: ["Color", "Activation energy", "Product mass", "Container shape"], correct: 1, explanation: "Activation energy is the minimum energy needed for a reaction to occur!" },
       { question: "Le Chatelier's principle describes...", options: ["Gravity", "How equilibrium shifts when disturbed", "Atomic structure", "Light refraction"], correct: 1, explanation: "When a system at equilibrium is disturbed, it shifts to counteract the change!" },
       { question: "The mole is defined as...", options: ["A small animal", "6.022 × 10²³ particles", "1 gram of substance", "1 liter of gas"], correct: 1, explanation: "One mole contains Avogadro's number (6.022 × 10²³) of particles!" },
@@ -122,7 +122,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "gravity-king": {
-    5: [
+    4: [
       { question: "What makes things fall down?", options: ["Wind", "Gravity", "Magnets", "Sound"], correct: 1, explanation: "Gravity is the force that pulls everything toward the ground!" },
       { question: "What keeps us on the Earth?", options: ["Glue", "Gravity", "Air", "The ground is sticky"], correct: 1, explanation: "Earth's gravity pulls us toward its center, keeping us on the surface!" },
       { question: "Which falls faster: a feather or a ball?", options: ["Feather", "Ball (because of air)", "They're the same", "Neither falls"], correct: 1, explanation: "A ball falls faster in air because the feather has more air resistance!" },
@@ -130,7 +130,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "If you drop a ball, it...", options: ["Flies up", "Falls down", "Stays still", "Goes sideways"], correct: 1, explanation: "Gravity pulls the ball downward toward the center of the Earth!" },
       { question: "On the Moon, you would...", options: ["Be heavier", "Float away", "Jump much higher", "Be exactly the same"], correct: 2, explanation: "The Moon has less gravity, so you could jump about 6 times higher!" },
     ],
-    7: [
+    6: [
       { question: "What keeps planets orbiting the Sun?", options: ["Magnets", "Gravity", "Wind", "Light"], correct: 1, explanation: "The Sun's gravitational pull keeps planets in their orbits!" },
       { question: "Objects fall at the same rate regardless of...", options: ["Shape", "Color", "Mass (in vacuum)", "Temperature"], correct: 2, explanation: "In a vacuum, all objects fall at the same rate regardless of mass!" },
       { question: "What is the unit of force?", options: ["Watts", "Newtons", "Ohms", "Hertz"], correct: 1, explanation: "Force is measured in Newtons, named after Sir Isaac Newton!" },
@@ -140,7 +140,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Which has more gravity?", options: ["Moon", "Mars", "Jupiter", "Mercury"], correct: 2, explanation: "Jupiter is massive - its gravity is 2.4 times Earth's!" },
       { question: "An object in free fall experiences...", options: ["No gravity", "Weightlessness", "Double weight", "Negative gravity"], correct: 1, explanation: "In free fall, everything falls together creating the sensation of weightlessness!" },
     ],
-    9: [
+    8: [
       { question: "Newton's law of gravitation: F = ...", options: ["ma", "Gm1m2/r²", "½mv²", "mgh"], correct: 1, explanation: "Gravitational force = G × m1 × m2 / r² where G is the gravitational constant!" },
       { question: "Gravitational field strength at Earth's surface is...", options: ["1 N/kg", "9.8 N/kg", "100 N/kg", "0 N/kg"], correct: 1, explanation: "g ≈ 9.8 N/kg (or m/s²) at Earth's surface!" },
       { question: "Escape velocity from Earth is approximately...", options: ["100 m/s", "1,000 m/s", "11,200 m/s", "300,000 m/s"], correct: 2, explanation: "You need about 11.2 km/s to escape Earth's gravitational pull!" },
@@ -152,7 +152,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "plague-lord": {
-    5: [
+    4: [
       { question: "What keeps you from getting sick?", options: ["Sleeping all day", "Your immune system", "Eating candy", "Staying still"], correct: 1, explanation: "Your immune system is your body's defense team against germs!" },
       { question: "Why should you wash your hands?", options: ["To look nice", "To remove germs", "To get wet", "No reason"], correct: 1, explanation: "Washing hands removes germs that can make you sick!" },
       { question: "What are germs?", options: ["Tiny pets", "Tiny living things that can make you sick", "Dust", "Seeds"], correct: 1, explanation: "Germs are tiny organisms like bacteria and viruses that can cause illness!" },
@@ -160,7 +160,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Your skin protects you by...", options: ["Being pretty", "Keeping germs out", "Making you warm", "Holding bones"], correct: 1, explanation: "Your skin is a barrier that stops most germs from getting inside your body!" },
       { question: "When you sneeze, you should...", options: ["Share it", "Cover your mouth", "Nothing", "Run away"], correct: 1, explanation: "Covering sneezes stops germs from spreading to other people!" },
     ],
-    7: [
+    6: [
       { question: "White blood cells fight...", options: ["Hunger", "Pathogens", "Gravity", "Heat"], correct: 1, explanation: "White blood cells are your immune system's warriors against germs!" },
       { question: "Vaccines work by...", options: ["Killing all germs", "Teaching your immune system to recognize threats", "Adding vitamins", "Removing blood"], correct: 1, explanation: "Vaccines train your immune system with weakened or inactive pathogens!" },
       { question: "Bacteria are ___ organisms.", options: ["Multi-celled", "Single-celled", "Not living", "Plant"], correct: 1, explanation: "Most bacteria are single-celled microorganisms!" },
@@ -170,7 +170,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Fever helps fight infection by...", options: ["Cooling the body", "Making germs grow", "Slowing pathogen growth", "Nothing useful"], correct: 2, explanation: "Higher body temperature slows down many pathogens and boosts immune response!" },
       { question: "Antibodies are shaped like...", options: ["Circles", "Y-shaped proteins", "Squares", "Triangles"], correct: 1, explanation: "Antibodies are Y-shaped proteins that lock onto specific antigens!" },
     ],
-    9: [
+    8: [
       { question: "The complement system enhances...", options: ["Digestion", "Pathogen destruction by marking them", "Bone growth", "Vision"], correct: 1, explanation: "Complement proteins mark pathogens for destruction and create pores in their membranes!" },
       { question: "T-cells mature in the...", options: ["Bone marrow", "Thymus", "Liver", "Spleen"], correct: 1, explanation: "T-cells develop in the bone marrow but mature in the thymus gland!" },
       { question: "Herd immunity requires...", options: ["Everyone vaccinated", "A high percentage of immune individuals", "No vaccines", "Isolation"], correct: 1, explanation: "When enough people are immune, the disease can't spread easily - protecting everyone!" },
@@ -182,7 +182,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "the-void": {
-    5: [
+    4: [
       { question: "Which planet is closest to the Sun?", options: ["Earth", "Mercury", "Venus", "Mars"], correct: 1, explanation: "Mercury is the closest planet to the Sun!" },
       { question: "The Sun is a...", options: ["Planet", "Star", "Moon", "Comet"], correct: 1, explanation: "Our Sun is a star - a ball of hot, glowing gas!" },
       { question: "How many planets are in our solar system?", options: ["7", "8", "9", "10"], correct: 1, explanation: "There are 8 planets in our solar system!" },
@@ -190,7 +190,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Earth spins on its...", options: ["Equator", "Axis", "Orbit", "Side"], correct: 1, explanation: "Earth rotates on an imaginary line called its axis!" },
       { question: "A year on Earth is about...", options: ["100 days", "365 days", "200 days", "500 days"], correct: 1, explanation: "It takes about 365 days for Earth to orbit the Sun!" },
     ],
-    7: [
+    6: [
       { question: "What force keeps planets orbiting the Sun?", options: ["Magnetism", "Gravity", "Friction", "Wind"], correct: 1, explanation: "Gravity from the Sun keeps all planets in their orbits!" },
       { question: "A light year measures...", options: ["Time", "Distance", "Speed", "Brightness"], correct: 1, explanation: "A light year is the distance light travels in one year - about 9.46 trillion km!" },
       { question: "Which planet has the Great Red Spot?", options: ["Mars", "Jupiter", "Saturn", "Neptune"], correct: 1, explanation: "Jupiter's Great Red Spot is a giant storm bigger than Earth!" },
@@ -200,7 +200,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "What causes tides on Earth?", options: ["Wind", "The Moon's gravity", "Earthquakes", "Temperature"], correct: 1, explanation: "The Moon's gravitational pull causes ocean tides!" },
       { question: "A supernova is...", options: ["A new star", "An exploding star", "A planet", "A comet"], correct: 1, explanation: "A supernova is a massive stellar explosion at the end of a star's life!" },
     ],
-    9: [
+    8: [
       { question: "What is the Schwarzschild radius?", options: ["A star's size", "The event horizon boundary of a black hole", "A planet's orbit", "Light speed"], correct: 1, explanation: "The Schwarzschild radius defines the event horizon - beyond which nothing escapes!" },
       { question: "Cosmic microwave background radiation is evidence of...", options: ["Aliens", "The Big Bang", "Dark matter", "Solar flares"], correct: 1, explanation: "CMB is residual radiation from the early universe, supporting the Big Bang theory!" },
       { question: "Dark energy is thought to cause...", options: ["Gravity", "Accelerating expansion of the universe", "Star formation", "Black holes"], correct: 1, explanation: "Dark energy drives the accelerating expansion of the universe!" },
@@ -212,7 +212,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "professor-paradox": {
-    5: [
+    4: [
       { question: "What makes things fall down?", options: ["Wind", "Gravity", "Magnets", "Rain"], correct: 1, explanation: "Gravity is the force that pulls everything toward the ground!" },
       { question: "Which is faster: light or sound?", options: ["Sound", "They're the same", "Light", "Neither moves"], correct: 2, explanation: "Light is much faster than sound - that's why you see lightning before hearing thunder!" },
       { question: "What do clocks measure?", options: ["Distance", "Weight", "Time", "Speed"], correct: 2, explanation: "Clocks measure time - seconds, minutes, and hours!" },
@@ -220,7 +220,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Does time pass the same for everyone?", options: ["Always yes", "Scientists say no!", "Only at night", "Only in space"], correct: 1, explanation: "Einstein discovered that time can pass differently depending on speed and gravity!" },
       { question: "Speed is measured in...", options: ["Kilograms", "Meters per second", "Liters", "Degrees"], correct: 1, explanation: "Speed tells us how far something travels in a certain amount of time!" },
     ],
-    7: [
+    6: [
       { question: "Einstein's special relativity says that as you move faster...", options: ["Time speeds up", "Time slows down", "Time stops", "Nothing changes"], correct: 1, explanation: "Time dilation means time passes slower for objects moving at very high speeds!" },
       { question: "The speed of light is approximately...", options: ["300 km/s", "300,000 km/s", "3,000 km/s", "30,000 km/s"], correct: 1, explanation: "Light travels at about 300,000 km per second - the cosmic speed limit!" },
       { question: "What is inertia?", options: ["A type of energy", "An object's resistance to change in motion", "A force", "A measurement"], correct: 1, explanation: "Inertia means objects keep doing what they're doing unless a force acts on them!" },
@@ -230,7 +230,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "E = mc² means energy equals...", options: ["Mass times speed", "Mass times speed of light squared", "Mass plus light", "Nothing"], correct: 1, explanation: "Einstein's famous equation shows mass can be converted to enormous amounts of energy!" },
       { question: "Time dilation has been proven by...", options: ["Theory only", "Atomic clocks on fast planes", "Guessing", "Magic"], correct: 1, explanation: "Atomic clocks on jets run slightly slower than identical clocks on the ground!" },
     ],
-    9: [
+    8: [
       { question: "In special relativity, what is the Lorentz factor?", options: ["A constant", "γ = 1/√(1-v²/c²)", "Mass × acceleration", "E/mc²"], correct: 1, explanation: "The Lorentz factor γ describes how much time dilation and length contraction occur at speed v!" },
       { question: "The twin paradox involves...", options: ["Identical twins aging differently due to relative motion", "Twins having same DNA", "Time travel", "Parallel universes"], correct: 0, explanation: "The twin paradox shows a traveling twin ages less than the stationary one - confirmed by relativity!" },
       { question: "Gravitational time dilation means time runs slower near...", options: ["Light sources", "Massive objects", "Magnets", "Vacuums"], correct: 1, explanation: "Stronger gravitational fields cause time to pass more slowly - GPS satellites must account for this!" },
@@ -242,7 +242,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "king-element": {
-    5: [
+    4: [
       { question: "Everything is made of tiny things called...", options: ["Bugs", "Atoms", "Stars", "Dots"], correct: 1, explanation: "Atoms are the tiny building blocks that make up everything around us!" },
       { question: "What is the symbol for water?", options: ["W", "H2O", "O2", "CO2"], correct: 1, explanation: "Water is H2O - two hydrogen atoms and one oxygen atom!" },
       { question: "Gold is a type of...", options: ["Rock", "Element", "Compound", "Liquid"], correct: 1, explanation: "Gold (Au) is a chemical element - it can't be broken down further!" },
@@ -250,7 +250,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "The air we breathe has mostly...", options: ["Oxygen", "Nitrogen", "Carbon dioxide", "Helium"], correct: 1, explanation: "About 78% of air is nitrogen, with 21% oxygen!" },
       { question: "Iron is used to make...", options: ["Water", "Steel", "Glass", "Wood"], correct: 1, explanation: "Iron is mixed with carbon to make strong steel!" },
     ],
-    7: [
+    6: [
       { question: "What determines an element's identity?", options: ["Mass", "Number of protons", "Color", "Temperature"], correct: 1, explanation: "The atomic number (number of protons) defines which element an atom is!" },
       { question: "Noble gases are special because they...", options: ["Are radioactive", "Rarely react with other elements", "Glow always", "Are liquid"], correct: 1, explanation: "Noble gases have full outer electron shells, making them very stable and unreactive!" },
       { question: "The periodic table is organized by...", options: ["Weight only", "Atomic number", "Color", "Discovery date"], correct: 1, explanation: "Elements are arranged by atomic number (number of protons) in the periodic table!" },
@@ -260,7 +260,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Which element is a liquid at room temperature?", options: ["Iron", "Mercury", "Gold", "Oxygen"], correct: 1, explanation: "Mercury (Hg) is the only metal that's liquid at room temperature!" },
       { question: "Alloys are...", options: ["Pure elements", "Mixtures of metals", "Types of gas", "Forms of light"], correct: 1, explanation: "Alloys like steel (iron + carbon) and bronze (copper + tin) are metal mixtures!" },
     ],
-    9: [
+    8: [
       { question: "Electron configuration determines...", options: ["Mass", "Chemical behavior and bonding", "Color", "Melting point only"], correct: 1, explanation: "How electrons are arranged in shells determines how an element reacts and bonds!" },
       { question: "Transition metals can form...", options: ["Only one type of ion", "Multiple oxidation states", "No bonds", "Only gases"], correct: 1, explanation: "Transition metals have variable oxidation states due to their d-orbital electrons!" },
       { question: "Lanthanides and actinides are called...", options: ["Noble metals", "Inner transition metals", "Alkaline metals", "Halogens"], correct: 1, explanation: "These f-block elements are the inner transition metals at the bottom of the periodic table!" },
@@ -272,7 +272,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "tecton-the-shaker": {
-    5: [
+    4: [
       { question: "What is the outer layer of the Earth called?", options: ["Core", "Crust", "Mantle", "Atmosphere"], correct: 1, explanation: "The crust is the thin outer layer we live on!" },
       { question: "What causes earthquakes?", options: ["Wind", "Moving tectonic plates", "Rain", "The Moon"], correct: 1, explanation: "Earthquakes happen when tectonic plates shift and release energy!" },
       { question: "A volcano erupts when...", options: ["It rains", "Hot rock (magma) rises up", "Wind blows", "The ground freezes"], correct: 1, explanation: "Volcanoes erupt when hot magma from deep underground pushes to the surface!" },
@@ -280,7 +280,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Mountains form when plates...", options: ["Separate", "Push together", "Spin around", "Disappear"], correct: 1, explanation: "When plates collide, rock is pushed upward to form mountains!" },
       { question: "The center of the Earth is called the...", options: ["Crust", "Mantle", "Core", "Surface"], correct: 2, explanation: "The core is the super-hot center of the Earth!" },
     ],
-    7: [
+    6: [
       { question: "The theory of plate tectonics explains...", options: ["Weather patterns", "How Earth's crust moves", "Star formation", "Ocean tides"], correct: 1, explanation: "Plate tectonics describes how Earth's lithospheric plates move and interact!" },
       { question: "A convergent boundary is where plates...", options: ["Move apart", "Move together", "Slide past", "Stay still"], correct: 1, explanation: "At convergent boundaries, plates collide - forming mountains or subduction zones!" },
       { question: "The Richter scale measures...", options: ["Wind speed", "Earthquake magnitude", "Temperature", "Rainfall"], correct: 1, explanation: "The Richter scale measures the energy released by earthquakes!" },
@@ -290,7 +290,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Lava is magma that has...", options: ["Cooled down", "Reached the surface", "Turned to ice", "Evaporated"], correct: 1, explanation: "Magma is called lava once it erupts onto Earth's surface!" },
       { question: "A transform boundary is where plates...", options: ["Collide head-on", "Move apart", "Slide past each other", "Stack up"], correct: 2, explanation: "Transform boundaries have plates grinding sideways past each other!" },
     ],
-    9: [
+    8: [
       { question: "P-waves are...", options: ["Surface waves", "Primary compressional waves", "Slow waves", "Water waves"], correct: 1, explanation: "P-waves (primary) are the fastest seismic waves, compressing rock as they travel!" },
       { question: "S-waves cannot travel through...", options: ["Solids", "Liquids", "Rocks", "Mountains"], correct: 1, explanation: "S-waves (secondary/shear) cannot pass through liquids like Earth's outer core!" },
       { question: "Subduction occurs when...", options: ["Plates move apart", "One plate slides under another", "Plates stop moving", "Mountains erode"], correct: 1, explanation: "Subduction happens when a denser plate dives beneath a lighter one!" },
@@ -302,7 +302,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "nebula-queen": {
-    5: [
+    4: [
       { question: "The Sun is a...", options: ["Planet", "Star", "Moon", "Comet"], correct: 1, explanation: "Our Sun is a star - a huge ball of hot, glowing gas!" },
       { question: "Stars look tiny because they are...", options: ["Actually small", "Very far away", "Made of ice", "Hiding"], correct: 1, explanation: "Stars are actually huge but look tiny because they're incredibly far away!" },
       { question: "What makes stars shine?", options: ["Electricity", "Fire", "Nuclear reactions", "Moonlight"], correct: 2, explanation: "Stars shine because of nuclear fusion reactions in their cores!" },
@@ -310,7 +310,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "The biggest stars are called...", options: ["Baby stars", "Supergiants", "Comets", "Planets"], correct: 1, explanation: "Supergiant stars are the largest stars - some are bigger than our entire solar system!" },
       { question: "Our galaxy is called the...", options: ["Andromeda", "Milky Way", "Stardust", "Big Galaxy"], correct: 1, explanation: "We live in the Milky Way galaxy with hundreds of billions of stars!" },
     ],
-    7: [
+    6: [
       { question: "A nebula is...", options: ["A planet", "A cloud of gas and dust in space", "A type of star", "An asteroid"], correct: 1, explanation: "Nebulae are massive clouds of gas and dust where stars are born!" },
       { question: "Stars are mainly made of...", options: ["Rock and metal", "Hydrogen and helium", "Water and ice", "Carbon and oxygen"], correct: 1, explanation: "Stars are primarily hydrogen and helium, fusing hydrogen into helium for energy!" },
       { question: "A red giant star is...", options: ["Very young", "An old, expanding star", "The smallest type", "A planet"], correct: 1, explanation: "Red giants are aging stars that have expanded hugely as they run low on fuel!" },
@@ -320,7 +320,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Nuclear fusion in stars combines...", options: ["Oxygen atoms", "Hydrogen into helium", "Iron into gold", "Water molecules"], correct: 1, explanation: "Stars fuse hydrogen nuclei into helium, releasing enormous energy!" },
       { question: "A white dwarf is...", options: ["A type of planet", "The remnant core of a dead star", "A young star", "A galaxy"], correct: 1, explanation: "White dwarfs are the dense, fading remnants of stars like our Sun!" },
     ],
-    9: [
+    8: [
       { question: "The Hertzsprung-Russell diagram plots stars by...", options: ["Size and color", "Luminosity and temperature", "Mass and distance", "Age and speed"], correct: 1, explanation: "The H-R diagram shows the relationship between stars' luminosity and temperature!" },
       { question: "A neutron star is formed when...", options: ["Gas clouds collapse", "A massive star's core collapses after supernova", "Two planets collide", "A black hole explodes"], correct: 1, explanation: "Neutron stars form when a supernova crushes the core into incredibly dense matter!" },
       { question: "Stellar nucleosynthesis creates...", options: ["Only hydrogen", "Elements heavier than helium", "Dark matter", "Planets"], correct: 1, explanation: "Stars forge heavier elements through fusion - we are literally made of star stuff!" },
@@ -332,7 +332,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "the-architect": {
-    5: [
+    4: [
       { question: "What holds a building up?", options: ["Glue", "A strong structure", "Wishes", "Paint"], correct: 1, explanation: "Buildings need strong structures - like beams and columns - to stand up!" },
       { question: "Bridges help us cross over...", options: ["Mountains only", "Rivers, roads, and valleys", "Clouds", "Nothing"], correct: 1, explanation: "Bridges let us safely cross water, roads, valleys and more!" },
       { question: "What shape is strongest for building?", options: ["Circle", "Triangle", "Square", "Star"], correct: 1, explanation: "Triangles are the strongest shape because they can't be pushed out of shape!" },
@@ -340,7 +340,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "A lever helps you...", options: ["Swim", "Lift heavy things more easily", "Fly", "Sleep"], correct: 1, explanation: "A lever is a simple machine that helps you lift things with less effort!" },
       { question: "Wheels help us by...", options: ["Making things heavier", "Reducing friction", "Adding weight", "Nothing"], correct: 1, explanation: "Wheels reduce friction, making it much easier to move things!" },
     ],
-    7: [
+    6: [
       { question: "Tensile strength measures...", options: ["How hot something gets", "How much pulling force a material can take", "Weight", "Color"], correct: 1, explanation: "Tensile strength is how much stretching or pulling a material can handle!" },
       { question: "A gear system can...", options: ["Only spin", "Change speed and torque", "Fly", "Create energy from nothing"], correct: 1, explanation: "Gears trade speed for torque or vice versa - bigger gear = more force, less speed!" },
       { question: "Hydraulic systems use...", options: ["Air pressure", "Liquid pressure to transmit force", "Magnets", "Springs only"], correct: 1, explanation: "Hydraulics use pressurized fluid to multiply and transmit force!" },
@@ -350,7 +350,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Mechanical advantage is...", options: ["A video game power", "The force multiplication of a machine", "A type of engine", "Weight"], correct: 1, explanation: "Mechanical advantage is how much a machine multiplies your input force!" },
       { question: "An arch distributes weight by...", options: ["Absorbing it", "Pushing forces outward and downward", "Floating", "Spinning"], correct: 1, explanation: "Arches transfer loads along their curve to the supports on each side!" },
     ],
-    9: [
+    8: [
       { question: "Young's modulus measures...", options: ["Temperature", "Stiffness of a material", "Density", "Conductivity"], correct: 1, explanation: "Young's modulus (E) relates stress to strain - higher E means stiffer material!" },
       { question: "A cantilever beam is supported at...", options: ["Both ends", "One end only", "The middle", "No point"], correct: 1, explanation: "Cantilevers are fixed at one end and free at the other - like a diving board!" },
       { question: "Stress = Force / ...", options: ["Volume", "Area", "Length", "Mass"], correct: 1, explanation: "Stress measures force per unit area (Pascals or N/m²)!" },
@@ -362,7 +362,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "dark-matter": {
-    5: [
+    4: [
       { question: "What is space made of?", options: ["Nothing", "Mostly empty with some stars and planets", "Water", "Air"], correct: 1, explanation: "Space is mostly empty but contains stars, planets, gas, and invisible dark matter!" },
       { question: "Can we see dark matter?", options: ["Yes, it's black", "No, it's invisible", "Only at night", "Yes, with glasses"], correct: 1, explanation: "Dark matter is invisible - we can only detect it by its gravitational effects!" },
       { question: "What pulls things together in space?", options: ["Magnets", "Gravity", "Ropes", "Wind"], correct: 1, explanation: "Gravity is the force that pulls everything together in the universe!" },
@@ -370,7 +370,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "A black hole is...", options: ["A hole in the ground", "A place with super strong gravity", "A dark room", "An empty box"], correct: 1, explanation: "Black holes have gravity so strong that even light can't escape!" },
       { question: "Most of the universe is made of...", options: ["Stars", "Planets", "Dark matter and dark energy", "Water"], correct: 2, explanation: "About 95% of the universe is dark matter and dark energy - we can only see 5%!" },
     ],
-    7: [
+    6: [
       { question: "Dark matter was discovered because...", options: ["We saw it", "Galaxies rotate faster than expected", "It glows", "Astronauts found it"], correct: 1, explanation: "Galaxy rotation curves showed extra mass must exist - that's dark matter!" },
       { question: "Dark energy causes the universe to...", options: ["Contract", "Accelerate its expansion", "Stay still", "Spin"], correct: 1, explanation: "Dark energy is a mysterious force making the universe expand faster and faster!" },
       { question: "A gravitational lens bends...", options: ["Sound", "Light from distant objects", "Wind", "Water"], correct: 1, explanation: "Massive objects bend light passing near them - Einstein predicted this!" },
@@ -380,7 +380,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "The cosmic microwave background is...", options: ["TV static", "Leftover radiation from the Big Bang", "Starlight", "Radio signals"], correct: 1, explanation: "The CMB is the faint afterglow of the Big Bang, filling all of space!" },
       { question: "WIMPs are theoretical...", options: ["Weak people", "Dark matter particles", "Stars", "Planets"], correct: 1, explanation: "WIMPs (Weakly Interacting Massive Particles) are a leading dark matter candidate!" },
     ],
-    9: [
+    8: [
       { question: "The cosmological constant was proposed by...", options: ["Newton", "Einstein", "Hawking", "Galileo"], correct: 1, explanation: "Einstein introduced the cosmological constant, now linked to dark energy!" },
       { question: "Gravitational lensing can create...", options: ["Sound", "Multiple images of distant galaxies", "Heat", "Magnetic fields"], correct: 1, explanation: "Strong gravitational lensing can create arcs and multiple images of background objects!" },
       { question: "The Bullet Cluster provides evidence for dark matter because...", options: ["It glows", "Mass distribution doesn't match visible matter", "It's colorful", "It spins fast"], correct: 1, explanation: "In the Bullet Cluster, the gravitational mass is separated from the visible gas!" },
@@ -392,7 +392,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "nano-swarm": {
-    5: [
+    4: [
       { question: "What does 'nano' mean?", options: ["Very big", "Very tiny", "Very loud", "Very fast"], correct: 1, explanation: "Nano means incredibly tiny - a nanometer is a billionth of a meter!" },
       { question: "Robots can be...", options: ["Only human-sized", "Any size, even microscopic", "Only in movies", "Only in space"], correct: 1, explanation: "Robots can be built at any scale, even smaller than a grain of sand!" },
       { question: "What are materials made of?", options: ["Magic", "Tiny particles called atoms", "Colors", "Feelings"], correct: 1, explanation: "Everything is made of atoms - tiny building blocks too small to see!" },
@@ -400,7 +400,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "A microscope helps us see...", options: ["Far away things", "Very small things", "In the dark", "Through walls"], correct: 1, explanation: "Microscopes magnify tiny things so we can see details invisible to our eyes!" },
       { question: "Some materials are stronger than others because of...", options: ["Their color", "How their atoms are arranged", "Magic", "Their taste"], correct: 1, explanation: "The arrangement of atoms determines a material's strength and properties!" },
     ],
-    7: [
+    6: [
       { question: "Nanotechnology works at the scale of...", options: ["Meters", "1-100 nanometers", "Kilometers", "Centimeters"], correct: 1, explanation: "Nanotechnology operates at 1-100 nanometers - the scale of molecules and atoms!" },
       { question: "Carbon nanotubes are...", options: ["Thick pipes", "Incredibly strong microscopic tubes", "Made of plastic", "Invisible gases"], correct: 1, explanation: "Carbon nanotubes are stronger than steel but incredibly thin - molecular tubes!" },
       { question: "Nanoparticles have unique properties because...", options: ["They're colored", "Their surface area to volume ratio is huge", "They're magnetic", "They glow"], correct: 1, explanation: "At nanoscale, the ratio of surface atoms is so high that materials behave differently!" },
@@ -410,7 +410,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "The scanning tunneling microscope can...", options: ["See planets", "Image individual atoms", "Cook food", "Make sounds"], correct: 1, explanation: "The STM can actually see and move individual atoms on a surface!" },
       { question: "Buckminsterfullerene (C60) is shaped like a...", options: ["Cube", "Soccer ball", "Pyramid", "Cylinder"], correct: 1, explanation: "C60 (buckyball) has 60 carbon atoms arranged in a sphere like a soccer ball!" },
     ],
-    9: [
+    8: [
       { question: "Quantum dots exhibit...", options: ["No special properties", "Size-dependent fluorescence", "Magnetism only", "Radioactivity"], correct: 1, explanation: "Quantum dots emit different colors of light depending on their size!" },
       { question: "The grey goo scenario describes...", options: ["Pollution", "Self-replicating nanobots consuming all matter", "A paint color", "A chemical reaction"], correct: 1, explanation: "The grey goo hypothesis is a theoretical scenario of uncontrolled nanobot replication!" },
       { question: "AFM (Atomic Force Microscopy) measures...", options: ["Temperature", "Surface forces at atomic resolution", "Sound", "Light intensity"], correct: 1, explanation: "AFM uses a tiny probe tip to map surface forces and topography at atomic scale!" },
@@ -422,7 +422,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "quantum-computer": {
-    5: [
+    4: [
       { question: "A computer stores information as...", options: ["Letters", "Ones and zeros", "Colors", "Sounds"], correct: 1, explanation: "Regular computers use bits - ones and zeros - to store all information!" },
       { question: "What makes computers so useful?", options: ["They're pretty", "They can calculate very fast", "They're heavy", "They glow"], correct: 1, explanation: "Computers can do billions of calculations per second!" },
       { question: "Energy can be...", options: ["Created from nothing", "Changed from one form to another", "Destroyed easily", "Only heat"], correct: 1, explanation: "Energy can't be created or destroyed, only transformed from one type to another!" },
@@ -430,7 +430,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Light travels...", options: ["Slowly", "Faster than anything else", "Only downward", "Only through glass"], correct: 1, explanation: "Light is the fastest thing in the universe - nothing travels faster!" },
       { question: "A code is...", options: ["Always secret", "A set of instructions", "A type of food", "A game"], correct: 1, explanation: "Computer code is a set of instructions telling the computer what to do!" },
     ],
-    7: [
+    6: [
       { question: "A quantum computer uses...", options: ["Regular bits", "Qubits that can be 0, 1, or both", "Paper", "Magnets only"], correct: 1, explanation: "Qubits can exist in superposition - being 0 and 1 simultaneously!" },
       { question: "Superposition means a qubit can be...", options: ["Only 0", "Only 1", "0 and 1 at the same time", "Neither"], correct: 2, explanation: "Superposition allows qubits to be in multiple states simultaneously!" },
       { question: "Entanglement links two particles so that...", options: ["They glow", "Measuring one instantly affects the other", "They merge", "Nothing happens"], correct: 1, explanation: "Entangled particles are connected - measuring one instantly determines the other's state!" },
@@ -440,7 +440,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Quantum interference helps...", options: ["Make noise", "Amplify correct answers and cancel wrong ones", "Break computers", "Create heat"], correct: 1, explanation: "Quantum algorithms use interference to boost correct solutions and suppress wrong ones!" },
       { question: "A quantum gate is similar to...", options: ["A fence gate", "A logic operation on qubits", "A door", "A wall"], correct: 1, explanation: "Quantum gates manipulate qubits, like how logic gates process regular bits!" },
     ],
-    9: [
+    8: [
       { question: "Shor's algorithm can...", options: ["Sort files", "Factor large numbers exponentially faster", "Draw graphics", "Compress video"], correct: 1, explanation: "Shor's algorithm could break RSA encryption by efficiently factoring large numbers!" },
       { question: "Quantum decoherence is...", options: ["A music term", "Loss of quantum properties from environmental interaction", "A dance move", "A type of code"], correct: 1, explanation: "Decoherence occurs when qubits interact with their environment, losing quantum behavior!" },
       { question: "Grover's algorithm provides...", options: ["No speedup", "Quadratic speedup for unstructured search", "Exponential speedup for everything", "Slower results"], correct: 1, explanation: "Grover's algorithm searches unsorted databases in √N steps instead of N!" },
@@ -452,7 +452,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "the-kraken": {
-    5: [
+    4: [
       { question: "What lives in the ocean?", options: ["Only fish", "Many types of animals and plants", "Nothing", "Just whales"], correct: 1, explanation: "The ocean is home to fish, whales, coral, jellyfish, plants, and millions of other species!" },
       { question: "Why is the ocean salty?", options: ["Someone added salt", "Minerals wash in from rivers and rocks", "Fish make it salty", "Rain is salty"], correct: 1, explanation: "Rivers carry dissolved minerals from rocks into the ocean over millions of years!" },
       { question: "What is coral made of?", options: ["Rocks", "Tiny living animals", "Plants", "Sand"], correct: 1, explanation: "Coral reefs are built by tiny animals called coral polyps!" },
@@ -460,7 +460,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Whales breathe...", options: ["Water", "Air", "Salt", "Sand"], correct: 1, explanation: "Whales are mammals and must come to the surface to breathe air!" },
       { question: "What color does water absorb first?", options: ["Blue", "Green", "Red", "White"], correct: 2, explanation: "Red light is absorbed first in water, which is why the deep ocean looks blue!" },
     ],
-    7: [
+    6: [
       { question: "Ocean pressure increases with...", options: ["Temperature", "Depth", "Saltiness", "Waves"], correct: 1, explanation: "For every 10 meters of depth, pressure increases by about 1 atmosphere!" },
       { question: "Bioluminescence is...", options: ["Ocean pollution", "Living things making their own light", "Sunlight underwater", "Reflected moonlight"], correct: 1, explanation: "Many deep-sea creatures produce their own light through chemical reactions!" },
       { question: "Ocean currents are driven by...", options: ["Fish swimming", "Wind, temperature, and salinity differences", "The Moon only", "Rocks"], correct: 1, explanation: "Currents are driven by wind, thermohaline circulation (temperature and salt), and Earth's rotation!" },
@@ -468,7 +468,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Coral bleaching happens when...", options: ["Coral gets painted", "Water gets too warm and algae leave", "Fish eat the coral", "Coral dies of old age"], correct: 1, explanation: "Warm water stresses coral, causing them to expel their symbiotic algae and turn white!" },
       { question: "A food web in the ocean starts with...", options: ["Sharks", "Phytoplankton", "Whales", "Dolphins"], correct: 1, explanation: "Phytoplankton are tiny photosynthesizers that form the base of ocean food webs!" },
     ],
-    9: [
+    8: [
       { question: "The thermohaline circulation is driven by...", options: ["Wind only", "Density differences from temperature and salinity", "Tidal forces", "Earth's magnetic field"], correct: 1, explanation: "Cold, salty water is denser and sinks, driving global ocean conveyor belt circulation!" },
       { question: "Ocean acidification is caused by...", options: ["Volcanic eruptions", "Absorption of excess CO2 from atmosphere", "Too many fish", "Salt accumulation"], correct: 1, explanation: "CO2 dissolves in seawater forming carbonic acid, lowering pH and threatening marine life!" },
       { question: "Hydrothermal vents support life through...", options: ["Sunlight", "Chemosynthesis", "Photosynthesis", "Imported food"], correct: 1, explanation: "Organisms at vents use chemosynthesis, converting chemicals from the vents into energy!" },
@@ -478,7 +478,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "magma-titan": {
-    5: [
+    4: [
       { question: "What is inside a volcano?", options: ["Water", "Hot melted rock called magma", "Cold air", "Sand"], correct: 1, explanation: "Volcanoes contain hot melted rock called magma deep inside!" },
       { question: "What happens when a volcano erupts?", options: ["It rains", "Lava and ash come out", "It snows", "Nothing"], correct: 1, explanation: "During an eruption, hot lava, ash, and gases burst from the volcano!" },
       { question: "Rocks can be...", options: ["Only hard", "Soft, hard, or crumbly", "Only smooth", "Always the same"], correct: 1, explanation: "Rocks come in many forms - some are hard like granite, others are soft like chalk!" },
@@ -486,7 +486,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Lava is...", options: ["Cold water", "Very hot melted rock on the surface", "Mud", "Paint"], correct: 1, explanation: "Lava is magma that has reached the Earth's surface - it can be over 1000 degrees C!" },
       { question: "Volcanoes are found...", options: ["Only in movies", "In many places around the world", "Only underwater", "Only on other planets"], correct: 1, explanation: "There are volcanoes on every continent and under the ocean too!" },
     ],
-    7: [
+    6: [
       { question: "The three types of rocks are...", options: ["Big, medium, small", "Igneous, sedimentary, metamorphic", "Hard, soft, medium", "Red, gray, black"], correct: 1, explanation: "Rocks are classified as igneous (from magma), sedimentary (layered), or metamorphic (changed by heat/pressure)!" },
       { question: "Magma becomes lava when it...", options: ["Cools down", "Reaches the surface", "Goes deeper", "Mixes with water"], correct: 1, explanation: "Magma is underground - once it erupts onto the surface, we call it lava!" },
       { question: "Obsidian forms when lava...", options: ["Heats up more", "Cools very quickly", "Stays underground", "Mixes with sand"], correct: 1, explanation: "Obsidian is volcanic glass formed when lava cools so fast that crystals can't form!" },
@@ -494,7 +494,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Geothermal energy comes from...", options: ["The Sun", "Heat inside the Earth", "Wind", "Ocean waves"], correct: 1, explanation: "Geothermal energy harnesses the natural heat from Earth's interior!" },
       { question: "The rock cycle describes how rocks...", options: ["Stay the same forever", "Change from one type to another over time", "Only form once", "Only exist underground"], correct: 1, explanation: "The rock cycle shows how rocks continuously transform between igneous, sedimentary, and metamorphic!" },
     ],
-    9: [
+    8: [
       { question: "Pyroclastic flows are dangerous because they...", options: ["Are slow", "Move at hundreds of km/h with extreme heat", "Only happen at night", "Are just steam"], correct: 1, explanation: "Pyroclastic flows are avalanches of hot gas, ash, and rock traveling at 100-700 km/h at 700+ degrees C!" },
       { question: "Viscosity of magma depends on...", options: ["Color only", "Silica content, temperature, and dissolved gases", "Time of day", "Moon phase"], correct: 1, explanation: "High silica content increases viscosity, making magma thicker and eruptions more explosive!" },
       { question: "A caldera forms when...", options: ["A volcano grows taller", "A volcano's summit collapses after a massive eruption", "Rain erodes the peak", "Lava builds up slowly"], correct: 1, explanation: "Calderas are large depressions formed when a magma chamber empties and the ground collapses!" },
@@ -504,7 +504,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "frost-wyrm": {
-    5: [
+    4: [
       { question: "What is ice made of?", options: ["Milk", "Frozen water", "Sugar", "Salt"], correct: 1, explanation: "Ice is simply water that has frozen solid at 0 degrees Celsius!" },
       { question: "Why is it cold at the North Pole?", options: ["No Sun at all", "Less direct sunlight reaches there", "Too much water", "Too many clouds"], correct: 1, explanation: "The poles get less direct sunlight because of Earth's tilt, making them very cold!" },
       { question: "Penguins live in...", options: ["The jungle", "Cold places near the South Pole", "The desert", "Trees"], correct: 1, explanation: "Penguins live in Antarctica and other cold southern regions!" },
@@ -512,7 +512,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "What happens when ice melts?", options: ["It disappears", "It turns into water", "It gets bigger", "Nothing"], correct: 1, explanation: "When ice melts, it changes from a solid back into liquid water!" },
       { question: "Polar bears have thick fur to...", options: ["Look fluffy", "Stay warm in the cold", "Swim faster", "Hide from penguins"], correct: 1, explanation: "Polar bears have thick fur and fat to insulate them from the extreme Arctic cold!" },
     ],
-    7: [
+    6: [
       { question: "Glaciers are...", options: ["Lakes", "Large masses of moving ice", "Clouds", "Mountains"], correct: 1, explanation: "Glaciers are massive rivers of ice that slowly flow under their own weight!" },
       { question: "The greenhouse effect causes...", options: ["Plants to grow", "Earth's atmosphere to trap heat", "Greenhouse farming", "Rain"], correct: 1, explanation: "Greenhouse gases trap heat in the atmosphere, warming the planet!" },
       { question: "Permafrost is...", options: ["A type of frost", "Permanently frozen ground", "A cold wind", "Frozen rain"], correct: 1, explanation: "Permafrost is soil that remains frozen for at least two consecutive years!" },
@@ -520,7 +520,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Sea ice differs from icebergs because...", options: ["They're the same", "Sea ice forms from ocean water, icebergs from glaciers", "Sea ice is warmer", "Icebergs are smaller"], correct: 1, explanation: "Sea ice freezes directly from seawater, while icebergs break off from land glaciers!" },
       { question: "Climate change is causing...", options: ["More ice to form", "Polar ice caps to melt", "Oceans to freeze", "Nothing to change"], correct: 1, explanation: "Rising global temperatures are causing ice sheets and glaciers to melt at accelerating rates!" },
     ],
-    9: [
+    8: [
       { question: "Milankovitch cycles affect climate through...", options: ["Ocean currents", "Changes in Earth's orbital parameters", "Volcanic eruptions", "Solar flares"], correct: 1, explanation: "Milankovitch cycles describe how variations in Earth's orbit affect solar energy distribution and drive ice ages!" },
       { question: "The ice-albedo feedback is a...", options: ["Negative feedback", "Positive feedback that amplifies warming", "Neutral process", "Cooling mechanism"], correct: 1, explanation: "As ice melts, darker surfaces absorb more heat, causing more melting - a positive feedback loop!" },
       { question: "Isotope analysis of ice cores reveals...", options: ["Nothing useful", "Past atmospheric composition and temperature", "Future weather", "Mineral content only"], correct: 1, explanation: "Oxygen isotope ratios in ice cores tell us about past temperatures and atmospheric CO2 levels!" },
@@ -530,7 +530,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "jungle-hydra": {
-    5: [
+    4: [
       { question: "What do plants need to grow?", options: ["Just water", "Sunlight, water, and soil", "Only darkness", "Just air"], correct: 1, explanation: "Plants need sunlight for energy, water, and nutrients from soil to grow!" },
       { question: "Why are rainforests important?", options: ["They're not", "They make oxygen and are home to many animals", "They're just trees", "They're only in movies"], correct: 1, explanation: "Rainforests produce oxygen, absorb CO2, and house more than half of Earth's species!" },
       { question: "Insects are important because they...", options: ["Are just pests", "Pollinate flowers and help plants grow", "Do nothing useful", "Only bite people"], correct: 1, explanation: "Insects pollinate plants, decompose dead matter, and are food for many animals!" },
@@ -538,7 +538,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Trees make oxygen by...", options: ["Breathing", "Using sunlight in photosynthesis", "Shaking their leaves", "Being tall"], correct: 1, explanation: "Trees use photosynthesis to convert CO2 and water into sugar and oxygen!" },
       { question: "Monkeys live in...", options: ["The ocean", "Trees in warm forests", "Underground", "The sky"], correct: 1, explanation: "Many monkeys are arboreal, living in the canopy of tropical forests!" },
     ],
-    7: [
+    6: [
       { question: "Biodiversity means...", options: ["Only big animals", "The variety of all living things in an area", "One type of plant", "Rocks and minerals"], correct: 1, explanation: "Biodiversity is the variety of life - species diversity, genetic diversity, and ecosystem diversity!" },
       { question: "Photosynthesis converts...", options: ["Oxygen to CO2", "CO2 and water into glucose and oxygen", "Sugar into water", "Light into sound"], correct: 1, explanation: "6CO2 + 6H2O + light energy -> C6H12O6 + 6O2 - plants make food from sunlight!" },
       { question: "A symbiotic relationship is when two species...", options: ["Fight always", "Live closely together, often benefiting each other", "Never meet", "Are identical"], correct: 1, explanation: "Symbiosis includes mutualism (both benefit), commensalism (one benefits), and parasitism (one harmed)!" },
@@ -546,7 +546,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "The canopy layer of a rainforest...", options: ["Is at ground level", "Is the main layer of treetops blocking most sunlight", "Has no life", "Is underground"], correct: 1, explanation: "The canopy is the dense layer of treetops where most rainforest life exists!" },
       { question: "Adaptation helps organisms...", options: ["Look pretty", "Survive in their specific environment", "Grow bigger only", "Change species"], correct: 1, explanation: "Adaptations are traits that help organisms survive and reproduce in their habitat!" },
     ],
-    9: [
+    8: [
       { question: "Trophic levels represent...", options: ["Height of trees", "Positions in a food chain based on energy transfer", "Soil layers", "Temperature zones"], correct: 1, explanation: "Each trophic level transfers about 10% of energy to the next - producers, primary consumers, secondary consumers, etc." },
       { question: "Keystone species are important because...", options: ["They're the biggest", "Their removal causes major ecosystem changes", "They produce the most offspring", "They live the longest"], correct: 1, explanation: "Keystone species have a disproportionately large effect on their ecosystem relative to their abundance!" },
       { question: "Ecological succession describes...", options: ["Species extinction", "How ecosystems change over time after disturbance", "Animal migration", "Plant growth only"], correct: 1, explanation: "Succession is the process of ecosystem recovery and development, from pioneer species to climax community!" },
@@ -556,7 +556,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "cosmic-entity": {
-    5: [
+    4: [
       { question: "Astronauts live in...", options: ["Airplanes", "A space station", "On the Moon", "In a submarine"], correct: 1, explanation: "Astronauts live and work on the International Space Station orbiting Earth!" },
       { question: "In space, things...", options: ["Fall down", "Float because there's less gravity effect", "Get heavier", "Stop moving"], correct: 1, explanation: "In orbit, astronauts experience microgravity, making them float!" },
       { question: "Stars are...", options: ["Stickers in the sky", "Giant balls of hot gas very far away", "Holes in space", "Tiny lights"], correct: 1, explanation: "Stars are enormous balls of hydrogen and helium undergoing nuclear fusion!" },
@@ -564,7 +564,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Space suits protect astronauts from...", options: ["Rain", "The vacuum of space and extreme temperatures", "Aliens", "Loud noises"], correct: 1, explanation: "Space suits provide oxygen, pressure, and temperature control in the harsh space environment!" },
       { question: "Rockets need fuel to...", options: ["Look cool", "Push against something to move forward", "Stay on the ground", "Make noise"], correct: 1, explanation: "Rockets burn fuel and push exhaust backwards, which pushes the rocket forward (Newton's 3rd Law)!" },
     ],
-    7: [
+    6: [
       { question: "The International Space Station orbits Earth...", options: ["Once a year", "About every 90 minutes", "Once a month", "It doesn't orbit"], correct: 1, explanation: "The ISS orbits Earth every ~90 minutes at about 400 km altitude, traveling at 28,000 km/h!" },
       { question: "Microgravity affects the human body by...", options: ["Making you stronger", "Causing muscle and bone loss", "Having no effect", "Making you taller permanently"], correct: 1, explanation: "Without gravity loading, astronauts lose muscle mass and bone density - they exercise 2 hours daily!" },
       { question: "A light-year is...", options: ["A unit of time", "The distance light travels in one year", "A type of star", "A planet's age"], correct: 1, explanation: "One light-year is about 9.46 trillion kilometers - the distance light covers in a year!" },
@@ -572,7 +572,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Cosmic radiation in space is...", options: ["Harmless", "High-energy particles dangerous to astronauts", "Only visible light", "Sound waves"], correct: 1, explanation: "Cosmic radiation consists of high-energy particles that can damage DNA and increase cancer risk!" },
       { question: "Newton's Third Law explains why rockets work because...", options: ["They're light", "Every action has an equal and opposite reaction", "They use wheels", "Gravity pushes them"], correct: 1, explanation: "Exhaust pushes down (action), rocket goes up (reaction) - Newton's Third Law in action!" },
     ],
-    9: [
+    8: [
       { question: "The Tsiolkovsky rocket equation relates...", options: ["Fuel color to speed", "Change in velocity to mass ratio and exhaust velocity", "Orbit shape to time", "Temperature to pressure"], correct: 1, explanation: "Delta-v = Ve * ln(m0/mf) - it shows how much velocity change depends on fuel mass and exhaust speed!" },
       { question: "Lagrange points are locations where...", options: ["Stars form", "Gravitational forces of two bodies create stable equilibrium", "Black holes exist", "Light stops"], correct: 1, explanation: "Lagrange points are positions where gravitational forces balance, allowing objects to orbit in sync!" },
       { question: "Space debris is dangerous because...", options: ["It's heavy", "Even small pieces travel at orbital velocities (km/s)", "It blocks sunlight", "It's radioactive"], correct: 1, explanation: "At orbital speeds (~7.8 km/s), even a paint fleck can damage spacecraft!" },
@@ -582,7 +582,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "crystal-golem": {
-    5: [
+    4: [
       { question: "What are crystals?", options: ["Plastic shapes", "Solid materials with atoms arranged in patterns", "Frozen water only", "Types of glass"], correct: 1, explanation: "Crystals are solids where atoms are arranged in a highly organized, repeating pattern!" },
       { question: "Diamonds are made of...", options: ["Glass", "Carbon atoms", "Metal", "Sand"], correct: 1, explanation: "Diamonds are pure carbon atoms arranged in an incredibly strong crystal structure!" },
       { question: "Where do crystals grow?", options: ["Only in labs", "In rocks, caves, and even at home", "Only in space", "Only underwater"], correct: 1, explanation: "Crystals form naturally in rocks and caves, and you can even grow some at home!" },
@@ -590,7 +590,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Gems and minerals are...", options: ["The same thing", "Gems are special beautiful minerals", "Not related", "Both fake"], correct: 1, explanation: "Gems are minerals that are especially beautiful, rare, and durable enough for jewelry!" },
       { question: "Rocks are made of...", options: ["Just dirt", "One or more minerals", "Water", "Air"], correct: 1, explanation: "Rocks are made of one or more minerals combined together!" },
     ],
-    7: [
+    6: [
       { question: "The Mohs hardness scale measures...", options: ["Weight", "How scratch-resistant a mineral is", "Color", "Temperature"], correct: 1, explanation: "Mohs scale ranks minerals 1-10 by scratch resistance, with diamond as 10 (hardest)!" },
       { question: "Quartz is one of the most common...", options: ["Metals", "Minerals in Earth's crust", "Gases", "Liquids"], correct: 1, explanation: "Quartz (SiO2) is one of the most abundant minerals, found in many rock types!" },
       { question: "Crystal systems describe...", options: ["How crystals taste", "The geometric shapes crystals form", "Crystal colors", "Crystal ages"], correct: 1, explanation: "There are 7 crystal systems (cubic, hexagonal, etc.) describing how atoms arrange!" },
@@ -598,7 +598,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "A mineral must be...", options: ["Man-made", "Naturally occurring, inorganic, solid, with a crystal structure", "Liquid", "From space only"], correct: 1, explanation: "Minerals must be natural, inorganic, solid, and have an ordered atomic structure!" },
       { question: "Luster describes a mineral's...", options: ["Taste", "How it reflects light", "Weight", "Smell"], correct: 1, explanation: "Luster describes how light reflects off a mineral - metallic, glassy, waxy, etc." },
     ],
-    9: [
+    8: [
       { question: "Unit cells in crystallography are...", options: ["Living cells", "The smallest repeating unit of a crystal lattice", "Battery cells", "Solar cells"], correct: 1, explanation: "Unit cells are the smallest repeating structural units that define the entire crystal structure!" },
       { question: "Piezoelectric crystals can...", options: ["Glow in the dark", "Generate electricity when squeezed", "Float in air", "Change color"], correct: 1, explanation: "Piezoelectric crystals like quartz produce voltage when mechanical stress is applied!" },
       { question: "X-ray diffraction reveals...", options: ["Crystal color", "The atomic structure of crystals", "Crystal weight", "Crystal age"], correct: 1, explanation: "X-ray diffraction patterns reveal how atoms are arranged within crystal structures!" },
@@ -608,7 +608,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "thunder-king": {
-    5: [
+    4: [
       { question: "What causes lightning?", options: ["Wind blowing", "Electricity jumping between clouds and ground", "Rain falling", "The Sun"], correct: 1, explanation: "Lightning is a giant spark of electricity between clouds and the ground or between clouds!" },
       { question: "Thunder is the sound of...", options: ["Clouds bumping", "Lightning heating the air", "Rain falling", "Wind howling"], correct: 1, explanation: "Lightning superheats the air, making it expand rapidly and create the boom of thunder!" },
       { question: "Is lightning hot?", options: ["No, it's cold", "Yes, hotter than the Sun's surface", "It's warm", "It has no temperature"], correct: 1, explanation: "Lightning can reach about 30,000 degrees C - that's 5 times hotter than the Sun's surface!" },
@@ -616,7 +616,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "What should you do in a lightning storm?", options: ["Stand under a tree", "Go inside a building", "Play outside", "Hold up metal objects"], correct: 1, explanation: "The safest place during a lightning storm is inside a building or a car!" },
       { question: "Clouds that bring storms are usually...", options: ["Thin and wispy", "Big, dark, and tall", "Small and white", "Flat and clear"], correct: 1, explanation: "Storm clouds (cumulonimbus) are massive, dark, towering clouds that can reach very high!" },
     ],
-    7: [
+    6: [
       { question: "Static electricity builds up through...", options: ["Gravity", "Friction and charge separation", "Magnets", "Heat alone"], correct: 1, explanation: "Friction causes electrons to transfer between materials, building up static charge!" },
       { question: "A lightning rod works by...", options: ["Repelling lightning", "Providing a safe path to ground", "Absorbing lightning", "Blocking electricity"], correct: 1, explanation: "Lightning rods provide a low-resistance path for lightning to safely reach the ground!" },
       { question: "The difference between weather and climate is...", options: ["Nothing", "Weather is short-term, climate is long-term patterns", "Climate is daily", "Weather never changes"], correct: 1, explanation: "Weather is day-to-day conditions; climate is the average weather over decades!" },
@@ -624,7 +624,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "A barometer measures...", options: ["Temperature", "Atmospheric pressure", "Wind speed", "Humidity"], correct: 1, explanation: "Barometers measure air pressure, helping predict weather changes!" },
       { question: "Warm fronts and cold fronts are...", options: ["Types of doors", "Boundaries between air masses", "Wind patterns", "Cloud types"], correct: 1, explanation: "Fronts are boundaries where different air masses (warm and cold) meet!" },
     ],
-    9: [
+    8: [
       { question: "Ball lightning is...", options: ["Imaginary", "A rare, unexplained spherical lightning phenomenon", "Normal lightning", "A type of bulb"], correct: 1, explanation: "Ball lightning is a rare phenomenon where glowing spheres of light appear during storms - still not fully explained!" },
       { question: "The dielectric breakdown of air occurs at about...", options: ["100 V/m", "3 million V/m", "1 V/m", "10 V/m"], correct: 1, explanation: "Air breaks down and conducts electricity at about 3 million volts per meter!" },
       { question: "Sprites and elves are...", options: ["Fantasy creatures", "Upper-atmospheric electrical phenomena above storms", "Cloud types", "Wind patterns"], correct: 1, explanation: "Sprites and elves are brief flashes of light occurring above thunderstorms in the upper atmosphere!" },
@@ -634,7 +634,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "virus-prime": {
-    5: [
+    4: [
       { question: "Computers store information as...", options: ["Letters", "Ones and zeros (binary)", "Colors", "Sounds"], correct: 1, explanation: "All computer data is stored as patterns of 1s and 0s called binary!" },
       { question: "A computer virus is...", options: ["A cold computers get", "A harmful program that copies itself", "A broken screen", "A type of battery"], correct: 1, explanation: "A computer virus is a program designed to spread and cause harm to computers!" },
       { question: "The internet connects...", options: ["Only phones", "Computers all around the world", "Just your house", "Nothing"], correct: 1, explanation: "The internet is a global network connecting billions of computers worldwide!" },
@@ -642,7 +642,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Robots can be programmed to...", options: ["Think like humans", "Follow instructions to do tasks", "Dream", "Eat food"], correct: 1, explanation: "Robots follow coded instructions (programs) to perform specific tasks!" },
       { question: "A circuit needs to be ___ for electricity to flow.", options: ["Open", "Complete (closed)", "Broken", "Empty"], correct: 1, explanation: "Electricity only flows through a complete, closed circuit with no gaps!" },
     ],
-    7: [
+    6: [
       { question: "Binary code uses base...", options: ["10", "2", "16", "8"], correct: 1, explanation: "Binary is base-2, using only the digits 0 and 1 to represent all data!" },
       { question: "A logic gate takes inputs and produces...", options: ["Sound", "A predictable output based on rules", "Random results", "Nothing"], correct: 1, explanation: "Logic gates (AND, OR, NOT, etc.) process binary inputs to produce specific outputs!" },
       { question: "An AND gate outputs 1 only when...", options: ["Any input is 1", "All inputs are 1", "All inputs are 0", "No inputs exist"], correct: 1, explanation: "AND gates require ALL inputs to be 1 to output 1 - otherwise output is 0!" },
@@ -650,7 +650,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "An algorithm is...", options: ["A dance move", "A step-by-step set of instructions to solve a problem", "A type of music", "A math symbol"], correct: 1, explanation: "Algorithms are precise, step-by-step procedures for solving problems or completing tasks!" },
       { question: "Encryption protects data by...", options: ["Deleting it", "Scrambling it so only authorized users can read it", "Making it bigger", "Printing it"], correct: 1, explanation: "Encryption converts readable data into scrambled code that needs a key to decode!" },
     ],
-    9: [
+    8: [
       { question: "Machine learning algorithms improve by...", options: ["Magic", "Learning patterns from large datasets", "Guessing randomly", "Human typing"], correct: 1, explanation: "ML algorithms analyze patterns in training data to make predictions and improve over time!" },
       { question: "A neural network is inspired by...", options: ["Roads", "The human brain's neuron connections", "Rivers", "Electricity grids"], correct: 1, explanation: "Neural networks mimic the brain's interconnected neurons to process information!" },
       { question: "Big O notation describes...", options: ["Circle sizes", "Algorithm efficiency and scaling behavior", "Data storage", "Screen resolution"], correct: 1, explanation: "Big O notation describes how an algorithm's performance scales with input size!" },
@@ -660,7 +660,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "rex-overlord": {
-    5: [
+    4: [
       { question: "Dinosaurs lived...", options: ["Last week", "Millions of years ago", "100 years ago", "They still exist"], correct: 1, explanation: "Dinosaurs roamed the Earth from about 230 to 66 million years ago!" },
       { question: "We know about dinosaurs from...", options: ["Photos", "Fossils found in rocks", "Videos", "Dinosaur books they wrote"], correct: 1, explanation: "Fossils - preserved bones, teeth, and footprints in rock - tell us about dinosaurs!" },
       { question: "T-Rex was a...", options: ["Plant eater", "Meat-eating predator", "Fish", "Bird"], correct: 1, explanation: "Tyrannosaurus Rex was one of the largest meat-eating predators ever!" },
@@ -668,7 +668,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Fossils form when...", options: ["Animals turn to stone instantly", "Bones are slowly replaced by minerals over time", "Animals hide underground", "It rains"], correct: 1, explanation: "Fossils form over millions of years as minerals slowly replace original bones!" },
       { question: "Some dinosaurs were as big as...", options: ["Cats", "Buildings", "Insects", "Pencils"], correct: 1, explanation: "Some dinosaurs like Argentinosaurus were over 30 meters long - as big as buildings!" },
     ],
-    7: [
+    6: [
       { question: "Paleontology is the study of...", options: ["Weather", "Ancient life through fossils", "Planets", "Ocean currents"], correct: 1, explanation: "Paleontology studies prehistoric life by examining fossils and geological evidence!" },
       { question: "The Mesozoic Era is known as the...", options: ["Ice Age", "Age of Dinosaurs", "Age of Humans", "Age of Fish"], correct: 1, explanation: "The Mesozoic Era (252-66 million years ago) is the Age of Dinosaurs!" },
       { question: "Dinosaurs are most closely related to modern...", options: ["Lizards", "Birds", "Crocodiles", "Fish"], correct: 1, explanation: "Birds are actually living dinosaurs - they evolved from small theropod dinosaurs!" },
@@ -676,7 +676,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Index fossils help determine...", options: ["Dinosaur names", "The age of rock layers", "Weather patterns", "Ocean depth"], correct: 1, explanation: "Index fossils are widespread species that existed briefly, helping date rock layers!" },
       { question: "Natural selection means...", options: ["Animals choose their features", "Better-adapted organisms survive and reproduce more", "All animals are the same", "Evolution is random"], correct: 1, explanation: "Natural selection favors organisms with traits better suited to their environment!" },
     ],
-    9: [
+    8: [
       { question: "Radiometric dating uses...", options: ["Calendars", "Decay of radioactive isotopes to determine age", "Tree rings only", "Fossil position only"], correct: 1, explanation: "Radiometric dating measures the ratio of parent to daughter isotopes to calculate absolute age!" },
       { question: "The K-Pg extinction event was caused by...", options: ["Gradual cooling", "An asteroid impact combined with volcanic activity", "A disease", "Ocean flooding"], correct: 1, explanation: "The Chicxulub asteroid impact plus Deccan Traps volcanism caused the K-Pg mass extinction!" },
       { question: "Convergent evolution produces...", options: ["Identical species", "Similar features in unrelated species facing similar pressures", "Extinction", "Fossils only"], correct: 1, explanation: "Convergent evolution creates similar structures (like wings) in unrelated species!" },
@@ -686,7 +686,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
     ],
   },
   "quantum-phantom": {
-    5: [
+    4: [
       { question: "Everything is made of tiny...", options: ["Dots", "Atoms", "Stars", "Clouds"], correct: 1, explanation: "Atoms are the incredibly tiny building blocks that make up everything!" },
       { question: "Can things be in two places at once?", options: ["Never", "Tiny particles can, in a way!", "Only in movies", "Only big things"], correct: 1, explanation: "In quantum physics, tiny particles can exist in multiple states at the same time!" },
       { question: "Light can act as both a...", options: ["Solid and liquid", "Wave and particle", "Sound and color", "Hot and cold"], correct: 1, explanation: "Light behaves as both a wave and a particle - this is called wave-particle duality!" },
@@ -694,7 +694,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Scientists study tiny particles using...", options: ["Binoculars", "Special detectors and math", "Magnifying glasses", "Their eyes"], correct: 1, explanation: "Quantum particles are too small to see, so scientists use detectors and mathematics!" },
       { question: "Energy comes in tiny packets called...", options: ["Chunks", "Quanta", "Blocks", "Slices"], correct: 1, explanation: "Energy comes in discrete packets called quanta - that's where quantum physics gets its name!" },
     ],
-    7: [
+    6: [
       { question: "The uncertainty principle states that...", options: ["Everything is uncertain", "You can't know both position and momentum exactly", "Science is guessing", "Atoms are unpredictable"], correct: 1, explanation: "Heisenberg's uncertainty principle: the more precisely you know position, the less you know momentum!" },
       { question: "Quantum superposition means...", options: ["Things are super", "A particle can be in multiple states until measured", "Everything is stacked", "Atoms are super heavy"], correct: 1, explanation: "In superposition, particles exist in all possible states simultaneously until observed!" },
       { question: "Wave-particle duality means...", options: ["Waves become particles", "Things can behave as both waves and particles", "Only light has duality", "It's a theory only"], correct: 1, explanation: "All quantum objects exhibit both wave-like and particle-like behavior!" },
@@ -702,7 +702,7 @@ export const BOSS_QUESTIONS_BY_YEAR: Record<string, Record<number, BossQ[]>> = {
       { question: "Photons are...", options: ["Heavy particles", "Packets of light energy with no mass", "Types of atoms", "Electrons"], correct: 1, explanation: "Photons are massless particles of light that carry electromagnetic energy!" },
       { question: "The double-slit experiment shows that...", options: ["Light is only a wave", "Particles create interference patterns like waves", "Slits block light", "Nothing special"], correct: 1, explanation: "Even single particles create interference patterns, proving wave-particle duality!" },
     ],
-    9: [
+    8: [
       { question: "Quantum entanglement means...", options: ["Particles are tangled", "Measuring one particle instantly affects its entangled partner", "Atoms stick together", "Waves combine"], correct: 1, explanation: "Entangled particles are correlated - measuring one instantly determines the other's state, regardless of distance!" },
       { question: "The Schrodinger equation describes...", options: ["Cat behavior", "How quantum wave functions evolve over time", "Chemical reactions", "Gravity"], correct: 1, explanation: "The Schrodinger equation is the fundamental equation governing quantum mechanical systems!" },
       { question: "Quantum tunneling allows particles to...", options: ["Dig holes", "Pass through energy barriers they classically cannot", "Travel faster than light", "Create energy"], correct: 1, explanation: "Quantum tunneling lets particles pass through barriers - crucial in nuclear fusion and electronics!" },

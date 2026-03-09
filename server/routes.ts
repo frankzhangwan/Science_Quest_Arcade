@@ -1002,6 +1002,10 @@ export async function registerRoutes(
       const safeUpdates: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(body)) {
         if (Object.prototype.hasOwnProperty.call(allowedFields, key) && allowedFields[key]) {
+          if (key === "yearLevel") {
+            const yl = Number(value);
+            if (isNaN(yl) || yl < 3 || yl > 8) continue;
+          }
           safeUpdates[key] = value;
         }
       }

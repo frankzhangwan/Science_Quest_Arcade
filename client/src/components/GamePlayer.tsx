@@ -1966,17 +1966,41 @@ function RocketEngineerGame({ gameId, onScore, onEnd, score, difficulty, extraTi
 
 function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7, difficulty, extraTime, hasLuckyAnswer = false, hasScienceScanner = false }: MiniGameProps & { gameId: string; yearLevel?: number; hasLuckyAnswer?: boolean; hasScienceScanner?: boolean }) {
   const questionsByYear: Record<number, { q: string; a: string; opts: string[] }[]> = {
-    5: [
+    3: [
+      { q: "What do plants need to grow?", a: "Sunlight and water", opts: ["Darkness", "Sunlight and water", "Ice", "Metal"] },
+      { q: "Which animal lays eggs?", a: "Chicken", opts: ["Dog", "Cat", "Chicken", "Horse"] },
+      { q: "What do we use our lungs for?", a: "Breathing", opts: ["Eating", "Breathing", "Walking", "Thinking"] },
+      { q: "What colour is the sky on a sunny day?", a: "Blue", opts: ["Green", "Blue", "Red", "Yellow"] },
+      { q: "Which part of a plant grows underground?", a: "Roots", opts: ["Leaves", "Roots", "Flowers", "Stem"] },
+      { q: "What is rain made of?", a: "Water", opts: ["Milk", "Water", "Juice", "Sand"] },
+      { q: "How many legs does a dog have?", a: "4", opts: ["2", "4", "6", "8"] },
+      { q: "Which season is the hottest?", a: "Summer", opts: ["Winter", "Summer", "Autumn", "Spring"] },
+      { q: "What do caterpillars turn into?", a: "Butterflies", opts: ["Spiders", "Butterflies", "Beetles", "Ants"] },
+      { q: "Where does the Sun go at night?", a: "It doesn't move, Earth spins", opts: ["It sleeps", "It disappears", "It doesn't move, Earth spins", "It goes behind the Moon"] },
+    ],
+    4: [
       { q: "What planet do we live on?", a: "Earth", opts: ["Mars", "Earth", "Venus", "Jupiter"] },
-      { q: "What gas do plants breathe in?", a: "Carbon dioxide", opts: ["Oxygen", "Carbon dioxide", "Nitrogen", "Helium"] },
+      { q: "What is the biggest animal on Earth?", a: "Blue whale", opts: ["Elephant", "Blue whale", "Giraffe", "Shark"] },
+      { q: "What do bees make?", a: "Honey", opts: ["Milk", "Honey", "Bread", "Juice"] },
       { q: "How many legs does a spider have?", a: "8", opts: ["6", "8", "10", "4"] },
+      { q: "What keeps us stuck to the ground?", a: "Gravity", opts: ["Magnets", "Gravity", "Glue", "Wind"] },
+      { q: "Which is NOT a state of matter?", a: "Energy", opts: ["Solid", "Liquid", "Gas", "Energy"] },
+      { q: "What organ pumps blood around your body?", a: "Heart", opts: ["Brain", "Heart", "Lungs", "Stomach"] },
+      { q: "What do we call a baby frog?", a: "Tadpole", opts: ["Cub", "Tadpole", "Kitten", "Chick"] },
+      { q: "Which material is magnetic?", a: "Iron", opts: ["Wood", "Iron", "Plastic", "Paper"] },
+      { q: "What is the Sun?", a: "A star", opts: ["A planet", "A star", "A moon", "A comet"] },
+    ],
+    5: [
+      { q: "What gas do plants breathe in?", a: "Carbon dioxide", opts: ["Oxygen", "Carbon dioxide", "Nitrogen", "Helium"] },
       { q: "What is H2O?", a: "Water", opts: ["Air", "Water", "Salt", "Sugar"] },
       { q: "Which planet is closest to the Sun?", a: "Mercury", opts: ["Venus", "Mercury", "Earth", "Mars"] },
       { q: "What force keeps us on the ground?", a: "Gravity", opts: ["Magnetism", "Gravity", "Friction", "Wind"] },
-      { q: "What do plants need to grow?", a: "Sunlight", opts: ["Darkness", "Sunlight", "Ice", "Metal"] },
       { q: "Which state of matter is ice?", a: "Solid", opts: ["Liquid", "Solid", "Gas", "Plasma"] },
-      { q: "What organ pumps blood?", a: "Heart", opts: ["Brain", "Heart", "Lungs", "Stomach"] },
       { q: "How many planets are in our solar system?", a: "8", opts: ["7", "8", "9", "10"] },
+      { q: "What do plants make during photosynthesis?", a: "Food and oxygen", opts: ["Water", "Food and oxygen", "Carbon dioxide", "Soil"] },
+      { q: "What is the hardest natural material?", a: "Diamond", opts: ["Gold", "Diamond", "Iron", "Glass"] },
+      { q: "Which part of the body controls thinking?", a: "Brain", opts: ["Heart", "Brain", "Lungs", "Bones"] },
+      { q: "What causes day and night?", a: "Earth spinning", opts: ["The Moon", "Earth spinning", "Clouds", "The Sun moving"] },
     ],
     6: [
       { q: "What is the boiling point of water?", a: "100°C", opts: ["50°C", "100°C", "200°C", "0°C"] },
@@ -2013,18 +2037,6 @@ function SpeedQuizGame({ gameId, onScore, onEnd, score, yearLevel = 7, difficult
       { q: "DNA stands for?", a: "Deoxyribonucleic acid", opts: ["Deoxyribonucleic acid", "Dynamic nuclear acid", "Dual nitrogen acid", "Direct nucleic acid"] },
       { q: "What is the unit of force?", a: "Newton", opts: ["Joule", "Newton", "Watt", "Pascal"] },
       { q: "Which gas makes up most of our atmosphere?", a: "Nitrogen", opts: ["Oxygen", "Nitrogen", "Carbon dioxide", "Argon"] },
-    ],
-    9: [
-      { q: "What is Avogadro's number?", a: "6.022 × 10²³", opts: ["3.14 × 10⁸", "6.022 × 10²³", "9.81 × 10²", "1.602 × 10⁻¹⁹"] },
-      { q: "What is the formula for kinetic energy?", a: "½mv²", opts: ["mgh", "½mv²", "F=ma", "P=IV"] },
-      { q: "What organelle does photosynthesis?", a: "Chloroplast", opts: ["Mitochondria", "Chloroplast", "Nucleus", "Ribosome"] },
-      { q: "What is an exothermic reaction?", a: "Releases heat", opts: ["Absorbs heat", "Releases heat", "No heat change", "Creates light only"] },
-      { q: "What is the unit of electrical resistance?", a: "Ohm", opts: ["Volt", "Ohm", "Ampere", "Watt"] },
-      { q: "What is the process of cell division called?", a: "Mitosis", opts: ["Meiosis", "Mitosis", "Osmosis", "Diffusion"] },
-      { q: "E = mc² was proposed by?", a: "Einstein", opts: ["Newton", "Einstein", "Bohr", "Curie"] },
-      { q: "What is the charge of a proton?", a: "Positive", opts: ["Negative", "Positive", "Neutral", "Variable"] },
-      { q: "What is the molar mass of water?", a: "18 g/mol", opts: ["16 g/mol", "18 g/mol", "20 g/mol", "2 g/mol"] },
-      { q: "Ohm's law states V = ?", a: "IR", opts: ["IR", "mc²", "Fd", "½mv²"] },
     ],
   };
 
