@@ -5073,8 +5073,8 @@ export async function registerRoutes(
       }
 
       const now = new Date();
-      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
-      const msLeft = endOfMonth.getTime() - now.getTime();
+      const nextTournamentStart = new Date(now.getFullYear(), now.getMonth() + 1, 1, 0, 0, 0);
+      const msUntilStart = nextTournamentStart.getTime() - now.getTime();
 
       const districtBattle: Record<string, { totalScore: number; playerCount: number; avgScore: number }> = {};
       const districtPlayers: Record<string, Set<number>> = {};
@@ -5097,7 +5097,7 @@ export async function registerRoutes(
         }
       }
 
-      res.json({ tournaments: result, currentMonth: month, userDistrict, timeLeftMs: msLeft, endOfMonth: endOfMonth.toISOString(), districtBattle });
+      res.json({ tournaments: result, currentMonth: month, userDistrict, msUntilStart, nextTournamentStart: nextTournamentStart.toISOString(), districtBattle });
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch grand tournament" });
     }

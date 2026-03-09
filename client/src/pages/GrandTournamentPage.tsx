@@ -75,7 +75,7 @@ function useCountdownTimer(endTimeIso: string | undefined) {
     if (!endTimeIso) return;
     const update = () => {
       const diff = new Date(endTimeIso).getTime() - Date.now();
-      if (diff <= 0) { setTimeStr("Tournament Ended!"); return; }
+      if (diff <= 0) { setTimeStr("Tournament Starting Now!"); return; }
       const days = Math.floor(diff / 86400000);
       const hours = Math.floor((diff % 86400000) / 3600000);
       const mins = Math.floor((diff % 3600000) / 60000);
@@ -101,8 +101,8 @@ export default function GrandTournamentPage() {
     tournaments: GrandTournamentData[];
     currentMonth: string;
     userDistrict: string | null;
-    timeLeftMs: number;
-    endOfMonth: string;
+    msUntilStart: number;
+    nextTournamentStart: string;
     districtBattle: Record<string, DistrictBattleData>;
   }>({
     queryKey: ["/api/grand-tournament"],
@@ -137,7 +137,7 @@ export default function GrandTournamentPage() {
     },
   });
 
-  const countdown = useCountdownTimer(data?.endOfMonth);
+  const countdown = useCountdownTimer(data?.nextTournamentStart);
 
   if (isLoading) {
     return (
@@ -209,7 +209,7 @@ export default function GrandTournamentPage() {
           <div className="flex items-center justify-center gap-4 flex-wrap">
             <Timer className="w-6 h-6 text-orange-400 animate-pulse" />
             <div className="text-center">
-              <p className="text-xs text-gray-400 uppercase font-medium tracking-wider">Time Remaining This Month</p>
+              <p className="text-xs text-gray-400 uppercase font-medium tracking-wider">Next Tournament Starts In</p>
               <p className="text-2xl font-black text-orange-300 font-mono tracking-wide" data-testid="text-countdown-timer">
                 {countdown || "Loading..."}
               </p>
