@@ -5419,6 +5419,166 @@ export async function registerRoutes(
     }
   });
 
+  // === DISTRICT BATTLES ===
+  const DISTRICT_VS_PAIRS = [
+    ["year-3", "year-4"], ["year-5", "year-6"], ["year-7", "year-8"],
+    ["year-3", "year-6"], ["year-4", "year-7"], ["year-5", "year-8"],
+  ];
+
+  async function ensureDistrictBattlesExist(month: string) {
+    const existing = await storage.getDistrictBattles(month);
+    if (existing.length > 0) return;
+    const now = new Date().toISOString();
+
+    for (const evt of [
+      { id: "district-quiz-war", type: "vs" },
+      { id: "district-speed-clash", type: "vs" },
+      { id: "district-survival-siege", type: "vs" },
+    ]) {
+      for (const [d1, d2] of DISTRICT_VS_PAIRS) {
+        await storage.createDistrictBattle({
+          month, battleType: "vs", eventId: evt.id, status: "active",
+          district1: d1, district2: d2,
+          district1Score: 0, district2Score: 0,
+          district1Players: 0, district2Players: 0,
+          winner: null, participants: [], topPlayers: [], createdAt: now,
+        });
+      }
+    }
+
+    for (const evt of [
+      { id: "district-champion-cup" },
+      { id: "district-speed-king" },
+    ]) {
+      for (const d of GRAND_DISTRICTS) {
+        await storage.createDistrictBattle({
+          month, battleType: "internal", eventId: evt.id, status: "active",
+          district1: d, district2: null,
+          district1Score: 0, district2Score: 0,
+          district1Players: 0, district2Players: 0,
+          winner: null, participants: [], topPlayers: [], createdAt: now,
+        });
+      }
+    }
+
+    await storage.createDistrictBattle({
+      month, battleType: "grand", eventId: "grand-district-showdown", status: "active",
+      district1: "all", district2: null,
+      district1Score: 0, district2Score: 0,
+      district1Players: 0, district2Players: 0,
+      winner: null, participants: [], topPlayers: [], createdAt: now,
+    });
+  }
+
+  app.get("/api/district-battles", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const month = getCurrentMonth();
+      await ensureDistrictBattlesExist(month);
+      const battles = await storage.getDistrictBattles(month);
+      const user = await storage.getUser(req.user!.id);
+      const userDistrict = user ? getUserDistrict(user) : null;
+      res.json({ battles, userDistrict, month });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch district battles" });
+    }
+  });
+
+  app.post("/api/district-battles/:id/submit", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const battle = await storage.getDistrictBattle(Number(req.params.id));
+      if (!battle) return res.status(404).json({ message: "Battle not found" });
+      if (battle.status !== "active") return res.status(400).json({ message: "Battle is not active" });
+
+      const user = await storage.getUser(req.user!.id);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      const userDistrict = getUserDistrict(user);
+      if (!userDistrict) return res.status(400).json({ message: "You need a valid year level (3-8)" });
+
+      const score = Math.max(0, Math.min(500, Number(req.body.score) || 0));
+      const participants = (battle.participants as any[]) || [];
+
+      const existingIdx = participants.findIndex((p: any) => p.userId === user.id);
+      if (existingIdx >= 0) {
+        if (score > participants[existingIdx].score) {
+          participants[existingIdx].score = score;
+        } else {
+          return res.json({ message: "Score not high enough to update", battle });
+        }
+      } else {
+        participants.push({ userId: user.id, username: user.username, district: userDistrict, score });
+      }
+
+      if (battle.battleType === "vs") {
+        if (userDistrict !== battle.district1 && userDistrict !== battle.district2) {
+          return res.status(400).json({ message: "You are not in either district for this battle" });
+        }
+        const d1Players = participants.filter((p: any) => p.district === battle.district1);
+        const d2Players = participants.filter((p: any) => p.district === battle.district2);
+        const d1Score = d1Players.reduce((s: number, p: any) => s + p.score, 0);
+        const d2Score = d2Players.reduce((s: number, p: any) => s + p.score, 0);
+        await storage.updateDistrictBattle(battle.id, {
+          participants,
+          district1Score: d1Score,
+          district2Score: d2Score,
+          district1Players: d1Players.length,
+          district2Players: d2Players.length,
+        } as any);
+      } else if (battle.battleType === "internal") {
+        if (userDistrict !== battle.district1) {
+          return res.status(400).json({ message: "You are not in this district" });
+        }
+        const totalScore = participants.reduce((s: number, p: any) => s + p.score, 0);
+        const sorted = [...participants].sort((a: any, b: any) => b.score - a.score);
+        await storage.updateDistrictBattle(battle.id, {
+          participants,
+          district1Score: totalScore,
+          district1Players: participants.length,
+          topPlayers: sorted.slice(0, 10),
+        } as any);
+      } else if (battle.battleType === "grand") {
+        const allBattles = await storage.getDistrictBattles(battle.month);
+        const internalBattles = allBattles.filter((b: any) => b.battleType === "internal");
+        const qualifiedUsers = new Set<number>();
+        for (const ib of internalBattles) {
+          const ibParticipants = (ib.topPlayers as any[]) || [];
+          ibParticipants.slice(0, 5).forEach((p: any) => qualifiedUsers.add(p.userId));
+        }
+        if (qualifiedUsers.size > 0 && !qualifiedUsers.has(user.id)) {
+          return res.status(400).json({ message: "Only the top 5 players from each district's internal battles qualify for the Grand District Showdown!" });
+        }
+
+        const topByDistrict: Record<string, any[]> = {};
+        for (const p of participants) {
+          if (!topByDistrict[p.district]) topByDistrict[p.district] = [];
+          topByDistrict[p.district].push(p);
+        }
+        const grandTop: any[] = [];
+        for (const [dist, players] of Object.entries(topByDistrict)) {
+          const sorted = players.sort((a: any, b: any) => b.score - a.score).slice(0, 5);
+          grandTop.push(...sorted.map((p: any) => ({ ...p, districtRank: sorted.indexOf(p) + 1 })));
+        }
+        grandTop.sort((a: any, b: any) => b.score - a.score);
+        await storage.updateDistrictBattle(battle.id, {
+          participants,
+          topPlayers: grandTop,
+          district1Players: participants.length,
+        } as any);
+      }
+
+      await storage.updateUser(user.id, {
+        coins: user.coins + 25,
+        xp: user.xp + 15,
+      } as any);
+
+      const updated = await storage.getDistrictBattle(battle.id);
+      res.json({ message: "Score submitted!", battle: updated });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to submit score" });
+    }
+  });
+
   // === AUTO-SEED TOURNAMENTS ===
   async function seedTournaments() {
     const existing = await storage.getTournaments();

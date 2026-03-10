@@ -22,6 +22,32 @@ export const GRAND_TOURNAMENT_EVENTS = {
   ],
 };
 
+export const DISTRICT_BATTLE_TYPES = {
+  vsDistrict: [
+    { id: "district-quiz-war", name: "District Quiz War", description: "Your district vs another! Combined scores decide the winner!", icon: "Swords", gameMode: "quiz" },
+    { id: "district-speed-clash", name: "District Speed Clash", description: "Speed round showdown between two districts!", icon: "Zap", gameMode: "speed-round" },
+    { id: "district-survival-siege", name: "District Survival Siege", description: "Which district survives longer? Last district standing!", icon: "Shield", gameMode: "survival" },
+  ],
+  internal: [
+    { id: "district-champion-cup", name: "District Champion Cup", description: "Fight your fellow district members to be crowned champion!", icon: "Crown", gameMode: "quiz" },
+    { id: "district-speed-king", name: "District Speed King", description: "Fastest scientist in the district wins the crown!", icon: "Timer", gameMode: "speed-round" },
+  ],
+  grand: [
+    { id: "grand-district-showdown", name: "Grand District Showdown", description: "Top 5 from each district battle for the ultimate crown!", icon: "Trophy", gameMode: "quiz" },
+  ],
+};
+
+export const DISTRICT_BATTLE_PRIZES = {
+  vsWinner: { coins: 300, gems: 5, xp: 200 },
+  vsLoser: { coins: 50, gems: 0, xp: 50 },
+  internalFirst: { coins: 2000, gems: 20, xp: 300 },
+  internalSecond: { coins: 1000, gems: 10, xp: 150 },
+  internalThird: { coins: 500, gems: 5, xp: 75 },
+  grandFirst: { coins: 8000, gems: 80, xp: 800 },
+  grandSecond: { coins: 5000, gems: 50, xp: 500 },
+  grandThird: { coins: 3000, gems: 30, xp: 300 },
+};
+
 export const GRAND_TOURNAMENT_PRIZES = {
   first: { coins: 5000, gems: 50, xp: 500, title: "Grand Champion" },
   second: { coins: 3000, gems: 30, xp: 300, title: "Silver Medalist" },

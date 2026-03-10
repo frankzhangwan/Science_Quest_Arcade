@@ -488,3 +488,25 @@ export const grandTournamentEntries = pgTable("grand_tournament_entries", {
 export const insertGrandTournamentEntrySchema = createInsertSchema(grandTournamentEntries).omit({ id: true });
 export type InsertGrandTournamentEntry = z.infer<typeof insertGrandTournamentEntrySchema>;
 export type GrandTournamentEntry = typeof grandTournamentEntries.$inferSelect;
+
+export const districtBattles = pgTable("district_battles", {
+  id: serial("id").primaryKey(),
+  month: text("month").notNull(),
+  battleType: text("battle_type").notNull(),
+  eventId: text("event_id").notNull(),
+  status: text("status").notNull().default("registration"),
+  district1: text("district_1").notNull(),
+  district2: text("district_2"),
+  district1Score: integer("district_1_score").notNull().default(0),
+  district2Score: integer("district_2_score").notNull().default(0),
+  district1Players: integer("district_1_players").notNull().default(0),
+  district2Players: integer("district_2_players").notNull().default(0),
+  winner: text("winner"),
+  participants: jsonb("participants").notNull().default([]),
+  topPlayers: jsonb("top_players").notNull().default([]),
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertDistrictBattleSchema = createInsertSchema(districtBattles).omit({ id: true });
+export type InsertDistrictBattle = z.infer<typeof insertDistrictBattleSchema>;
+export type DistrictBattle = typeof districtBattles.$inferSelect;

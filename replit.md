@@ -41,6 +41,7 @@ The design features a vibrant arcade aesthetic with a primary color palette of p
     -   **Multiplayer Lobby**: Supports multiplayer gameplay with bot integration.
     -   **Tournaments**: Individual and team-based tournaments with various game modes and formats, offering significant rewards.
     -   **Grand Tournament**: Monthly round-robin championship with districts for Year 3-8. Features group stages (W/D/L soccer scoring), knockout brackets, 6 events (3 individual + 3 team), and massive prizes (5000 coins + 50 gems + 500 XP for champions). Auto-generates each month. Stored in `grand_tournaments` and `grand_tournament_entries` tables.
+    -   **District Battles**: Three types of district competitions stored in `district_battles` table: (1) District vs District - districts fight rival districts with combined scores, (2) Internal Battles - players within a district compete for champion, (3) Grand District Showdown - top 5 players from each district's internal battles qualify and fight for the ultimate crown. Auto-generates monthly with 6 VS pairs, 2 internal events per district, and 1 grand showdown.
     -   **Clan Battles**: Clan-versus-clan matchup system featuring mini science quizzes.
     -   **Leader Elections**: In-game election system for clans and teams.
 -   **Advanced Boss Mechanics**:

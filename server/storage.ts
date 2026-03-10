@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, type Team, type InsertTeam, type NewsPost, type InsertNewsPost, type NewsComment, type InsertNewsComment, type NewsReaction, type ChatMessage, type InsertChatMessage, type Tournament, type InsertTournament, type TournamentEntry, type InsertTournamentEntry, type Trade, type InsertTrade, type ClanBattle, type InsertClanBattle, type GrandTournament, type InsertGrandTournament, type GrandTournamentEntry, type InsertGrandTournamentEntry, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans, teams, newsPosts, newsComments, newsReactions, chatMessages, tournaments, tournamentEntries, trades, clanBattles, grandTournaments, grandTournamentEntries } from "@shared/schema";
+import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, type Team, type InsertTeam, type NewsPost, type InsertNewsPost, type NewsComment, type InsertNewsComment, type NewsReaction, type ChatMessage, type InsertChatMessage, type Tournament, type InsertTournament, type TournamentEntry, type InsertTournamentEntry, type Trade, type InsertTrade, type ClanBattle, type InsertClanBattle, type GrandTournament, type InsertGrandTournament, type GrandTournamentEntry, type InsertGrandTournamentEntry, type DistrictBattle, type InsertDistrictBattle, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans, teams, newsPosts, newsComments, newsReactions, chatMessages, tournaments, tournamentEntries, trades, clanBattles, grandTournaments, grandTournamentEntries, districtBattles } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq, desc, and, sql } from "drizzle-orm";
 import pg from "pg";
@@ -103,6 +103,11 @@ export interface IStorage {
   getGrandTournamentEntryByUser(tournamentId: number, userId: number): Promise<GrandTournamentEntry | undefined>;
   createGrandTournamentEntry(entry: InsertGrandTournamentEntry): Promise<GrandTournamentEntry>;
   updateGrandTournamentEntry(id: number, updates: Partial<InsertGrandTournamentEntry>): Promise<GrandTournamentEntry | undefined>;
+  getDistrictBattles(month: string): Promise<DistrictBattle[]>;
+  getDistrictBattle(id: number): Promise<DistrictBattle | undefined>;
+  getDistrictBattleByKey(month: string, eventId: string, district1: string, district2?: string): Promise<DistrictBattle | undefined>;
+  createDistrictBattle(battle: InsertDistrictBattle): Promise<DistrictBattle>;
+  updateDistrictBattle(id: number, updates: Partial<InsertDistrictBattle>): Promise<DistrictBattle | undefined>;
   sessionStore: session.Store;
 }
 
@@ -579,6 +584,38 @@ export class DatabaseStorage implements IStorage {
 
   async updateGrandTournamentEntry(id: number, updates: Partial<InsertGrandTournamentEntry>): Promise<GrandTournamentEntry | undefined> {
     const [updated] = await db.update(grandTournamentEntries).set(updates).where(eq(grandTournamentEntries.id, id)).returning();
+    return updated;
+  }
+
+  async getDistrictBattles(month: string): Promise<DistrictBattle[]> {
+    return db.select().from(districtBattles).where(eq(districtBattles.month, month));
+  }
+
+  async getDistrictBattle(id: number): Promise<DistrictBattle | undefined> {
+    const [battle] = await db.select().from(districtBattles).where(eq(districtBattles.id, id));
+    return battle;
+  }
+
+  async getDistrictBattleByKey(month: string, eventId: string, district1: string, district2?: string): Promise<DistrictBattle | undefined> {
+    if (district2) {
+      const [battle] = await db.select().from(districtBattles).where(
+        and(eq(districtBattles.month, month), eq(districtBattles.eventId, eventId), eq(districtBattles.district1, district1), eq(districtBattles.district2, district2))
+      );
+      return battle;
+    }
+    const [battle] = await db.select().from(districtBattles).where(
+      and(eq(districtBattles.month, month), eq(districtBattles.eventId, eventId), eq(districtBattles.district1, district1))
+    );
+    return battle;
+  }
+
+  async createDistrictBattle(battle: InsertDistrictBattle): Promise<DistrictBattle> {
+    const [created] = await db.insert(districtBattles).values(battle).returning();
+    return created;
+  }
+
+  async updateDistrictBattle(id: number, updates: Partial<InsertDistrictBattle>): Promise<DistrictBattle | undefined> {
+    const [updated] = await db.update(districtBattles).set(updates).where(eq(districtBattles.id, id)).returning();
     return updated;
   }
 }

@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
 import { DISTRICTS, GRAND_TOURNAMENT_EVENTS, GRAND_TOURNAMENT_PRIZES } from "@/lib/gameData";
+import { Link } from "wouter";
 
 const EVENT_ICONS: Record<string, any> = {
   "solo-quiz-championship": Brain,
@@ -300,6 +301,15 @@ export default function GrandTournamentPage() {
           >
             <Swords className="w-4 h-4 mr-2" /> Year Level Battle
           </Button>
+          <Link href="/district-battles">
+            <Button
+              variant="outline"
+              className="border-orange-600 text-orange-400 hover:bg-orange-600/20"
+              data-testid="button-district-battles"
+            >
+              <Flame className="w-4 h-4 mr-2" /> District Battles
+            </Button>
+          </Link>
         </div>
 
         {mainTab === "events" && (
