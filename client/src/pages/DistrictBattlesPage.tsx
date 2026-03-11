@@ -3,16 +3,49 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Trophy, Users, Loader2, ArrowLeft, Zap, Swords, Shield,
-  Crown, Timer, Star, Medal, Award, Target, TrendingUp, Flame
+  Crown, Timer, Star, Medal, Award, Target, TrendingUp, Flame, CheckCircle, XCircle
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { DISTRICTS, DISTRICT_BATTLE_TYPES } from "@/lib/gameData";
 import { useLocation } from "wouter";
+
+const DISTRICT_QUESTIONS = [
+  { question: "What planet is closest to the Sun?", options: ["Venus", "Earth", "Mercury", "Mars"], correctIndex: 2 },
+  { question: "What is the powerhouse of the cell?", options: ["Nucleus", "Mitochondria", "Ribosome", "Cell membrane"], correctIndex: 1 },
+  { question: "What is the chemical symbol for water?", options: ["O2", "H2O", "CO2", "NaCl"], correctIndex: 1 },
+  { question: "What force pulls objects toward Earth?", options: ["Magnetism", "Friction", "Gravity", "Inertia"], correctIndex: 2 },
+  { question: "What type of rock is formed from cooled lava?", options: ["Sedimentary", "Metamorphic", "Igneous", "Limestone"], correctIndex: 2 },
+  { question: "What is the fastest land animal?", options: ["Lion", "Cheetah", "Horse", "Greyhound"], correctIndex: 1 },
+  { question: "What organ pumps blood around the body?", options: ["Brain", "Lungs", "Heart", "Liver"], correctIndex: 2 },
+  { question: "What type of energy comes from the Sun?", options: ["Kinetic", "Chemical", "Solar", "Nuclear"], correctIndex: 2 },
+  { question: "What instrument measures air temperature?", options: ["Barometer", "Thermometer", "Anemometer", "Hygrometer"], correctIndex: 1 },
+  { question: "What is the deepest part of the ocean?", options: ["Mid-Atlantic Ridge", "Great Barrier Reef", "Mariana Trench", "Bermuda Triangle"], correctIndex: 2 },
+  { question: "What gas do plants absorb from the atmosphere?", options: ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"], correctIndex: 2 },
+  { question: "What is the largest planet in our solar system?", options: ["Saturn", "Jupiter", "Neptune", "Uranus"], correctIndex: 1 },
+  { question: "What pH number is neutral?", options: ["0", "7", "10", "14"], correctIndex: 1 },
+  { question: "What unit is used to measure force?", options: ["Joule", "Watt", "Newton", "Volt"], correctIndex: 2 },
+  { question: "What causes earthquakes?", options: ["Wind", "Rain", "Tectonic plates moving", "Moon's gravity"], correctIndex: 2 },
+  { question: "What do herbivores eat?", options: ["Meat", "Plants", "Both", "Insects"], correctIndex: 1 },
+  { question: "What system protects the body from disease?", options: ["Nervous", "Immune", "Digestive", "Skeletal"], correctIndex: 1 },
+  { question: "What is a renewable energy source?", options: ["Coal", "Oil", "Wind", "Natural gas"], correctIndex: 2 },
+  { question: "What causes thunder?", options: ["Clouds colliding", "Rapid air expansion from lightning", "Wind", "Rain"], correctIndex: 1 },
+  { question: "What causes ocean tides?", options: ["Wind", "Fish", "Moon's gravity", "Earthquakes"], correctIndex: 2 },
+  { question: "What carries oxygen in your blood?", options: ["White blood cells", "Plasma", "Red blood cells", "Platelets"], correctIndex: 2 },
+  { question: "What galaxy do we live in?", options: ["Andromeda", "Milky Way", "Triangulum", "Whirlpool"], correctIndex: 1 },
+  { question: "What is the most abundant element in the universe?", options: ["Oxygen", "Carbon", "Helium", "Hydrogen"], correctIndex: 3 },
+  { question: "What does a prism do to white light?", options: ["Makes it brighter", "Splits it into colours", "Turns it off", "Makes it white"], correctIndex: 1 },
+  { question: "What is the hardest natural mineral?", options: ["Quartz", "Topaz", "Diamond", "Ruby"], correctIndex: 2 },
+  { question: "How do fish breathe?", options: ["Lungs", "Skin", "Gills", "Nose"], correctIndex: 2 },
+  { question: "What vitamin do you get from sunlight?", options: ["Vitamin A", "Vitamin C", "Vitamin D", "Vitamin B12"], correctIndex: 2 },
+  { question: "What material is a good conductor of electricity?", options: ["Wood", "Rubber", "Copper", "Glass"], correctIndex: 2 },
+  { question: "What type of cloud produces thunderstorms?", options: ["Cirrus", "Stratus", "Cumulonimbus", "Cumulus"], correctIndex: 2 },
+  { question: "What is coral made of?", options: ["Plants", "Rocks", "Tiny animals", "Sand"], correctIndex: 2 },
+];
 
 const EVENT_ICONS: Record<string, any> = {
   "district-quiz-war": Swords,
@@ -35,6 +68,7 @@ export default function DistrictBattlesPage() {
   const [, navigate] = useLocation();
   const [activeTab, setActiveTab] = useState<BattleTab>("vs");
   const [expandedBattle, setExpandedBattle] = useState<number | null>(null);
+  const [playingBattle, setPlayingBattle] = useState<any | null>(null);
 
   const { data, isLoading } = useQuery<{ battles: any[]; userDistrict: string | null; month: string }>({
     queryKey: ["/api/district-battles"],
@@ -79,8 +113,24 @@ export default function DistrictBattlesPage() {
   ];
 
   function handlePlayBattle(battle: any) {
-    const fakeScore = Math.floor(Math.random() * 400) + 50;
-    submitMutation.mutate({ battleId: battle.id, score: fakeScore });
+    setPlayingBattle(battle);
+  }
+
+  function handleQuizFinish(score: number) {
+    if (playingBattle) {
+      submitMutation.mutate({ battleId: playingBattle.id, score });
+      setPlayingBattle(null);
+    }
+  }
+
+  if (playingBattle) {
+    return (
+      <DistrictQuiz
+        battle={playingBattle}
+        onFinish={handleQuizFinish}
+        onBack={() => setPlayingBattle(null)}
+      />
+    );
   }
 
   return (
@@ -510,6 +560,171 @@ function GrandDistrictSection({ battles, userDistrict, onPlay, isPending }: any)
           </div>
         </Card>
       )}
+    </div>
+  );
+}
+
+function DistrictQuiz({ battle, onFinish, onBack }: { battle: any; onFinish: (score: number) => void; onBack: () => void }) {
+  const questions = useMemo(() => {
+    const shuffled = [...DISTRICT_QUESTIONS].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, 8);
+  }, []);
+
+  const [currentQ, setCurrentQ] = useState(0);
+  const [score, setScore] = useState(0);
+  const [combo, setCombo] = useState(0);
+  const [answered, setAnswered] = useState<number | null>(null);
+  const [timeLeft, setTimeLeft] = useState(15);
+  const [finished, setFinished] = useState(false);
+  const [correctCount, setCorrectCount] = useState(0);
+  const timerRef = useRef<any>(null);
+  const startTimeRef = useRef(Date.now());
+
+  const shuffledOptions = useMemo(() => {
+    const q = questions[currentQ];
+    if (!q) return [];
+    const indexed = q.options.map((opt, i) => ({ text: opt, originalIndex: i }));
+    return indexed.sort(() => Math.random() - 0.5);
+  }, [currentQ, questions]);
+
+  useEffect(() => {
+    if (finished) return;
+    timerRef.current = setInterval(() => {
+      setTimeLeft(prev => {
+        if (prev <= 1) {
+          clearInterval(timerRef.current);
+          setAnswered(-1);
+          setTimeout(() => nextQuestion(), 1000);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timerRef.current);
+  }, [currentQ, finished]);
+
+  const nextQuestion = () => {
+    setAnswered(null);
+    if (currentQ + 1 >= questions.length) {
+      setFinished(true);
+      clearInterval(timerRef.current);
+    } else {
+      setCurrentQ(prev => prev + 1);
+      setTimeLeft(15);
+    }
+  };
+
+  const handleAnswer = (optionIndex: number) => {
+    if (answered !== null) return;
+    const originalIndex = shuffledOptions[optionIndex].originalIndex;
+    setAnswered(optionIndex);
+    clearInterval(timerRef.current);
+    const correct = originalIndex === questions[currentQ].correctIndex;
+    if (correct) {
+      const basePoints = 20;
+      const comboBonus = combo * 5;
+      const timeBonus = Math.floor(timeLeft * 2);
+      setScore(prev => prev + basePoints + comboBonus + timeBonus);
+      setCombo(prev => prev + 1);
+      setCorrectCount(prev => prev + 1);
+    } else {
+      setCombo(0);
+    }
+    setTimeout(() => nextQuestion(), 1200);
+  };
+
+  useEffect(() => {
+    if (finished) {
+      onFinish(score);
+    }
+  }, [finished]);
+
+  if (finished) {
+    const totalTime = Math.floor((Date.now() - startTimeRef.current) / 1000);
+    return (
+      <div className="max-w-md mx-auto p-4">
+        <Card className="p-8 text-center space-y-4">
+          <Swords className="w-16 h-16 mx-auto text-red-500" />
+          <h2 className="text-2xl font-black" data-testid="text-quiz-complete">Battle Complete!</h2>
+          <div className="text-3xl font-black text-primary" data-testid="text-final-score">{score} pts</div>
+          <div className="text-sm text-muted-foreground space-y-1">
+            <div>{correctCount}/{questions.length} correct in {totalTime}s</div>
+          </div>
+          <p className="text-xs text-muted-foreground">Submitting your score...</p>
+        </Card>
+      </div>
+    );
+  }
+
+  const q = questions[currentQ];
+  if (!q) return null;
+  const timerPct = (timeLeft / 15) * 100;
+
+  return (
+    <div className="max-w-lg mx-auto p-4 space-y-4">
+      <div className="flex items-center justify-between">
+        <Button variant="ghost" size="sm" onClick={onBack} data-testid="button-quit-quiz">
+          <ArrowLeft className="w-4 h-4 mr-1" /> Quit
+        </Button>
+        <Badge variant="outline" className="font-bold" data-testid="text-question-progress">
+          {currentQ + 1}/{questions.length}
+        </Badge>
+        <div className="text-right">
+          <div className="text-lg font-black text-primary" data-testid="text-live-score">{score}</div>
+          {combo > 1 && <div className="text-xs text-orange-500 font-bold">{combo}x combo!</div>}
+        </div>
+      </div>
+
+      <div className="w-full bg-muted rounded-full h-2">
+        <div
+          className={`h-2 rounded-full transition-all duration-1000 ${timeLeft <= 5 ? "bg-red-500" : timeLeft <= 10 ? "bg-yellow-500" : "bg-green-500"}`}
+          style={{ width: `${timerPct}%` }}
+        />
+      </div>
+      <div className="text-center text-sm font-bold" data-testid="text-timer">
+        {timeLeft}s
+      </div>
+
+      <Card className="p-6">
+        <h3 className="text-lg font-bold text-center mb-6" data-testid="text-question">
+          {q.question}
+        </h3>
+        <div className="grid grid-cols-1 gap-3">
+          {shuffledOptions.map((opt, i) => {
+            const isCorrect = opt.originalIndex === q.correctIndex;
+            const isSelected = answered === i;
+            const showResult = answered !== null;
+            let btnClass = "w-full text-left p-4 rounded-lg border-2 font-medium transition-all ";
+            if (showResult && isCorrect) {
+              btnClass += "border-green-500 bg-green-500/10 text-green-700 dark:text-green-400";
+            } else if (showResult && isSelected && !isCorrect) {
+              btnClass += "border-red-500 bg-red-500/10 text-red-700 dark:text-red-400";
+            } else if (!showResult) {
+              btnClass += "border-border hover:border-primary/50 hover:bg-muted/50 cursor-pointer";
+            } else {
+              btnClass += "border-border opacity-50";
+            }
+            return (
+              <button
+                key={i}
+                className={btnClass}
+                onClick={() => handleAnswer(i)}
+                disabled={answered !== null}
+                data-testid={`button-option-${i}`}
+              >
+                <span className="flex items-center gap-3">
+                  <span className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-sm font-bold shrink-0">
+                    {String.fromCharCode(65 + i)}
+                  </span>
+                  <span>{opt.text}</span>
+                  {showResult && isCorrect && <CheckCircle className="w-5 h-5 text-green-500 ml-auto shrink-0" />}
+                  {showResult && isSelected && !isCorrect && <XCircle className="w-5 h-5 text-red-500 ml-auto shrink-0" />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </Card>
     </div>
   );
 }
