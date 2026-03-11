@@ -785,35 +785,84 @@ function DailyTab() {
 
 function TournamentsTab() {
   const { toast } = useToast();
-  const [name, setName] = useState("");
+  const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [type, setType] = useState<"admin" | "community">("admin");
-  const [communityPackId, setCommunityPackId] = useState("");
+  const [questionSource, setQuestionSource] = useState<"topic" | "custom" | "community">("topic");
+  const [topic, setTopic] = useState("");
+  const [gameMode, setGameMode] = useState("quiz");
+  const [scope, setScope] = useState("individual");
+  const [status, setStatus] = useState("active");
+  const [startAt, setStartAt] = useState("");
   const [endsAt, setEndsAt] = useState("");
+  const [xpReward, setXpReward] = useState("100");
+  const [coinReward, setCoinReward] = useState("50");
+  const [gemReward, setGemReward] = useState("5");
+  const [communityPackId, setCommunityPackId] = useState("");
   const [questions, setQuestions] = useState<{ question: string; options: string[]; correctIndex: number }[]>([]);
   const [newQ, setNewQ] = useState("");
   const [newOpts, setNewOpts] = useState(["", "", "", ""]);
   const [newCorrect, setNewCorrect] = useState(0);
+
+  const TOPICS = [
+    { key: "space", label: "Space & Astronomy" },
+    { key: "biology", label: "Biology & Life Science" },
+    { key: "chemistry", label: "Chemistry & Elements" },
+    { key: "physics", label: "Physics & Forces" },
+    { key: "earth", label: "Earth Science & Geology" },
+    { key: "animals", label: "Animals & Ecosystems" },
+    { key: "human-body", label: "Human Body & Health" },
+    { key: "energy", label: "Energy & Electricity" },
+    { key: "weather", label: "Weather & Climate" },
+    { key: "ocean", label: "Oceans & Marine Life" },
+  ];
+
+  const GAME_MODES = [
+    { key: "quiz", label: "Quiz Showdown" },
+    { key: "speed-round", label: "Speed Round" },
+    { key: "survival", label: "Survival Challenge" },
+    { key: "boss-rush", label: "Boss Rush" },
+    { key: "lab-challenge", label: "Lab Challenge" },
+    { key: "element-hunt", label: "Element Hunt" },
+  ];
 
   const { data: tournaments = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/tournaments"],
   });
 
   const { data: approvedPacks = [] } = useQuery<any[]>({
-    queryKey: ["/api/community-packs"],
+    queryKey: ["/api/community/packs"],
   });
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      const body: any = { name, description, type, endsAt: endsAt ? new Date(endsAt).toISOString() : undefined };
-      if (type === "admin") body.questions = questions;
-      if (type === "community") body.communityPackId = parseInt(communityPackId);
+      const body: any = {
+        title,
+        description,
+        gameMode,
+        scope,
+        status,
+        xpReward: parseInt(xpReward) || 100,
+        coinReward: parseInt(coinReward) || 50,
+        gemReward: parseInt(gemReward) || 5,
+      };
+      if (startAt) body.startTime = new Date(startAt).toISOString();
+      if (endsAt) body.endTime = new Date(endsAt).toISOString();
+      if (questionSource === "topic") {
+        body.topic = topic;
+        body.type = "admin";
+      } else if (questionSource === "custom") {
+        body.questions = questions;
+        body.type = "admin";
+      } else {
+        body.type = "community";
+        body.packId = parseInt(communityPackId);
+      }
       await apiRequest("POST", "/api/tournaments", body);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tournaments"] });
-      toast({ title: "Tournament Created!", description: name });
-      setName(""); setDescription(""); setQuestions([]); setEndsAt("");
+      toast({ title: "Tournament Created!", description: title });
+      setTitle(""); setDescription(""); setQuestions([]); setEndsAt(""); setStartAt(""); setTopic("");
     },
     onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
   });
@@ -832,6 +881,12 @@ function TournamentsTab() {
     setNewQ(""); setNewOpts(["", "", "", ""]); setNewCorrect(0);
   };
 
+  const canCreate = title && !createMutation.isPending && (
+    (questionSource === "topic" && topic) ||
+    (questionSource === "custom" && questions.length >= 3) ||
+    (questionSource === "community" && communityPackId)
+  );
+
   return (
     <Card className="p-6">
       <h2 className="text-xl font-black mb-4 flex items-center gap-2">
@@ -840,20 +895,37 @@ function TournamentsTab() {
 
       <div className="space-y-4">
         <div>
-          <label className="text-xs font-bold text-muted-foreground">Name</label>
-          <Input value={name} onChange={e => setName(e.target.value)} placeholder="Tournament name..." data-testid="input-tournament-name" />
+          <label className="text-xs font-bold text-muted-foreground">Title</label>
+          <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="Tournament title..." data-testid="input-tournament-name" />
         </div>
         <div>
           <label className="text-xs font-bold text-muted-foreground">Description</label>
           <Textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="What's this tournament about?" data-testid="input-tournament-desc" />
         </div>
+
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs font-bold text-muted-foreground">Type</label>
-            <div className="flex gap-2 mt-1">
-              <Button size="sm" variant={type === "admin" ? "default" : "outline"} onClick={() => setType("admin")} data-testid="button-type-admin">Admin Questions</Button>
-              <Button size="sm" variant={type === "community" ? "default" : "outline"} onClick={() => setType("community")} data-testid="button-type-community">Community Pack</Button>
-            </div>
+            <label className="text-xs font-bold text-muted-foreground">Game Mode</label>
+            <select className="w-full border rounded-md p-2 mt-1 bg-background text-sm" value={gameMode} onChange={e => setGameMode(e.target.value)} data-testid="select-game-mode">
+              {GAME_MODES.map(m => <option key={m.key} value={m.key}>{m.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs font-bold text-muted-foreground">Scope</label>
+            <select className="w-full border rounded-md p-2 mt-1 bg-background text-sm" value={scope} onChange={e => setScope(e.target.value)} data-testid="select-scope">
+              <option value="individual">Individual</option>
+              <option value="team">Team</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs font-bold text-muted-foreground">Status</label>
+            <select className="w-full border rounded-md p-2 mt-1 bg-background text-sm" value={status} onChange={e => setStatus(e.target.value)} data-testid="select-status">
+              <option value="active">Active (play now)</option>
+              <option value="upcoming">Upcoming (scheduled)</option>
+            </select>
           </div>
           <div>
             <label className="text-xs font-bold text-muted-foreground">Ends At (optional)</label>
@@ -861,27 +933,68 @@ function TournamentsTab() {
           </div>
         </div>
 
-        {type === "community" && (
+        {status === "upcoming" && (
+          <div>
+            <label className="text-xs font-bold text-muted-foreground">Starts At</label>
+            <Input type="datetime-local" value={startAt} onChange={e => setStartAt(e.target.value)} data-testid="input-tournament-start" />
+          </div>
+        )}
+
+        <div className="grid grid-cols-3 gap-3">
+          <div>
+            <label className="text-xs font-bold text-muted-foreground flex items-center gap-1"><Star className="w-3 h-3" /> XP Reward</label>
+            <Input type="number" value={xpReward} onChange={e => setXpReward(e.target.value)} data-testid="input-xp-reward" />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-muted-foreground flex items-center gap-1"><Coins className="w-3 h-3" /> Coin Reward</label>
+            <Input type="number" value={coinReward} onChange={e => setCoinReward(e.target.value)} data-testid="input-coin-reward" />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-muted-foreground flex items-center gap-1"><Gem className="w-3 h-3" /> Gem Reward</label>
+            <Input type="number" value={gemReward} onChange={e => setGemReward(e.target.value)} data-testid="input-gem-reward" />
+          </div>
+        </div>
+
+        <div>
+          <label className="text-xs font-bold text-muted-foreground">Question Source</label>
+          <div className="flex gap-2 mt-1">
+            <Button size="sm" variant={questionSource === "topic" ? "default" : "outline"} onClick={() => setQuestionSource("topic")} data-testid="button-source-topic">Pick a Topic</Button>
+            <Button size="sm" variant={questionSource === "custom" ? "default" : "outline"} onClick={() => setQuestionSource("custom")} data-testid="button-source-custom">Custom Questions</Button>
+            <Button size="sm" variant={questionSource === "community" ? "default" : "outline"} onClick={() => setQuestionSource("community")} data-testid="button-source-community">Community Pack</Button>
+          </div>
+        </div>
+
+        {questionSource === "topic" && (
+          <div>
+            <label className="text-xs font-bold text-muted-foreground">Science Topic (8 questions auto-loaded)</label>
+            <select className="w-full border rounded-md p-2 mt-1 bg-background text-sm" value={topic} onChange={e => setTopic(e.target.value)} data-testid="select-topic">
+              <option value="">Select a topic...</option>
+              {TOPICS.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
+            </select>
+          </div>
+        )}
+
+        {questionSource === "community" && (
           <div>
             <label className="text-xs font-bold text-muted-foreground">Community Pack</label>
             <select
-              className="w-full border rounded-md p-2 mt-1 bg-background"
+              className="w-full border rounded-md p-2 mt-1 bg-background text-sm"
               value={communityPackId}
               onChange={e => setCommunityPackId(e.target.value)}
               data-testid="select-tournament-pack"
             >
               <option value="">Select a pack...</option>
-              {approvedPacks.filter((p: any) => p.status === "approved").map((p: any) => (
+              {approvedPacks.filter((p: any) => p.approved).map((p: any) => (
                 <option key={p.id} value={p.id}>{p.title} ({p.questions?.length || 0} questions)</option>
               ))}
             </select>
           </div>
         )}
 
-        {type === "admin" && (
+        {questionSource === "custom" && (
           <div className="border rounded-lg p-4 space-y-3">
             <h3 className="font-bold text-sm flex items-center gap-2">
-              <Plus className="w-4 h-4" /> Add Questions ({questions.length} added)
+              <Plus className="w-4 h-4" /> Add Questions ({questions.length} added, need 3+)
             </h3>
             <Input value={newQ} onChange={e => setNewQ(e.target.value)} placeholder="Question text..." data-testid="input-q-text" />
             <div className="grid grid-cols-2 gap-2">
@@ -924,7 +1037,7 @@ function TournamentsTab() {
 
         <Button
           onClick={() => createMutation.mutate()}
-          disabled={!name || createMutation.isPending || (type === "admin" && questions.length < 3) || (type === "community" && !communityPackId)}
+          disabled={!canCreate}
           className="gap-2 font-bold w-full"
           data-testid="button-create-tournament"
         >
@@ -934,19 +1047,23 @@ function TournamentsTab() {
       </div>
 
       <div className="mt-8">
-        <h3 className="font-bold mb-3">Active Tournaments</h3>
+        <h3 className="font-bold mb-3">All Tournaments ({tournaments.length})</h3>
         {isLoading ? (
           <div className="flex justify-center py-4"><Loader2 className="w-6 h-6 animate-spin" /></div>
         ) : tournaments.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No tournaments yet</p>
+          <p className="text-muted-foreground text-sm">No tournaments yet. Create one above!</p>
         ) : (
           <div className="space-y-2">
             {tournaments.map((t: any) => (
-              <div key={t.id} className="flex items-center justify-between p-3 border rounded-lg">
-                <div>
-                  <span className="font-bold">{t.name}</span>
-                  <Badge className="ml-2" variant="outline">{t.type}</Badge>
-                  {t.endsAt && <span className="text-xs text-muted-foreground ml-2"><Clock className="w-3 h-3 inline" /> Ends {new Date(t.endsAt).toLocaleDateString()}</span>}
+              <div key={t.id} className="flex items-center justify-between p-3 border rounded-lg" data-testid={`tournament-item-${t.id}`}>
+                <div className="min-w-0 flex-1">
+                  <span className="font-bold">{t.title}</span>
+                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    <Badge variant={t.status === "active" ? "default" : "outline"} className="text-[10px]">{t.status}</Badge>
+                    <Badge variant="outline" className="text-[10px]">{t.gameMode}</Badge>
+                    <Badge variant="outline" className="text-[10px]">{t.scope}</Badge>
+                    {t.endTime && <span className="text-[10px] text-muted-foreground"><Clock className="w-3 h-3 inline" /> Ends {new Date(t.endTime).toLocaleDateString()}</span>}
+                  </div>
                 </div>
                 <Button size="sm" variant="destructive" onClick={() => deleteMutation.mutate(t.id)} data-testid={`button-delete-tournament-${t.id}`}>
                   <Trash2 className="w-4 h-4" />

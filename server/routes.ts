@@ -3907,10 +3907,19 @@ export async function registerRoutes(
 
   app.post("/api/tournaments", requireAdmin, async (req, res) => {
     try {
-      const { title, description, type, packId, questions, maxTeams, startTime, endTime, xpReward, coinReward } = req.body;
-      if (!title || !startTime || !endTime) return res.status(400).json({ message: "Title, start time and end time are required" });
+      const { title, description, type, packId, questions, maxTeams, startTime, endTime, xpReward, coinReward, topic, status } = req.body;
+      if (!title) return res.status(400).json({ message: "Title is required" });
+
+      const now = new Date();
+      const resolvedStart = startTime || now.toISOString();
+      const resolvedEnd = endTime || new Date(now.getTime() + 7 * 86400000).toISOString();
 
       let tournamentQuestions = questions || [];
+
+      if (topic && TOPIC_QUESTION_BANKS[topic]) {
+        const bank = TOPIC_QUESTION_BANKS[topic];
+        tournamentQuestions = [...bank.questions].sort(() => Math.random() - 0.5).slice(0, req.body.questionCount || 8);
+      }
 
       if (type === "community" && packId) {
         const pack = await storage.getCommunityPack(packId);
@@ -3924,28 +3933,30 @@ export async function registerRoutes(
         }));
       }
 
-      if (type === "admin" && (!tournamentQuestions || tournamentQuestions.length < 3)) {
-        return res.status(400).json({ message: "Admin tournaments need at least 3 questions" });
+      if (tournamentQuestions.length < 3 && type !== "community") {
+        return res.status(400).json({ message: "Tournaments need at least 3 questions. Pick a topic or add custom questions." });
       }
+
+      const resolvedStatus = status || (new Date(resolvedStart) <= now ? "active" : "upcoming");
 
       const tournament = await storage.createTournament({
         title,
         description: description || "",
         type: type || "admin",
-        status: "upcoming",
+        status: resolvedStatus,
         packId: packId || null,
         questions: tournamentQuestions,
-        maxTeams: maxTeams || 20,
-        startTime,
-        endTime,
+        maxTeams: maxTeams || 50,
+        startTime: resolvedStart,
+        endTime: resolvedEnd,
         xpReward: xpReward || 100,
         coinReward: coinReward || 50,
-        gemReward: req.body.gemReward || 0,
+        gemReward: req.body.gemReward || 5,
         createdBy: req.user!.id,
         createdAt: new Date().toISOString(),
         gameMode: req.body.gameMode || "quiz",
         format: req.body.format || "open",
-        scope: req.body.scope || "team",
+        scope: req.body.scope || "individual",
         currentRound: 1,
         maxRounds: req.body.maxRounds || 1,
         bracket: [],
@@ -5640,243 +5651,165 @@ export async function registerRoutes(
     }
   });
 
-  // === AUTO-SEED TOURNAMENTS ===
-  async function seedTournaments() {
-    const existing = await storage.getTournaments();
-    const activeTournaments = existing.filter(t => t.status === "active");
-    const upcomingTournaments = existing.filter(t => t.status === "upcoming");
-    const activeOrUpcoming = [...activeTournaments, ...upcomingTournaments];
-    if (activeOrUpcoming.length >= 4 && upcomingTournaments.length >= 1) return;
-    if (activeOrUpcoming.length >= 6) return;
-
-    const topicQuestionBanks: Record<string, { topic: string; questions: any[] }> = {
-      "space": {
-        topic: "Space & Astronomy",
-        questions: [
-          { question: "What planet is closest to the Sun?", options: ["Venus", "Earth", "Mercury", "Mars"], correctIndex: 2, explanation: "Mercury orbits closest to the Sun at about 58 million km." },
-          { question: "What is the largest planet in our solar system?", options: ["Saturn", "Jupiter", "Neptune", "Uranus"], correctIndex: 1, explanation: "Jupiter is over 11 times wider than Earth!" },
-          { question: "What galaxy do we live in?", options: ["Andromeda", "Milky Way", "Triangulum", "Whirlpool"], correctIndex: 1, explanation: "Our solar system is in the Milky Way galaxy." },
-          { question: "How long does it take sunlight to reach Earth?", options: ["8 seconds", "8 minutes", "8 hours", "80 minutes"], correctIndex: 1, explanation: "Light from the Sun takes about 8 minutes and 20 seconds." },
-          { question: "Which planet has the most moons?", options: ["Jupiter", "Saturn", "Uranus", "Neptune"], correctIndex: 1, explanation: "Saturn has over 140 confirmed moons!" },
-          { question: "What is a light-year a measure of?", options: ["Time", "Distance", "Speed", "Brightness"], correctIndex: 1, explanation: "A light-year measures the distance light travels in one year." },
-          { question: "What planet is known as the Red Planet?", options: ["Venus", "Jupiter", "Mars", "Mercury"], correctIndex: 2, explanation: "Mars appears red due to iron oxide (rust) on its surface." },
-          { question: "What causes a solar eclipse?", options: ["Earth blocks the Sun", "Moon blocks the Sun", "Sun goes dark", "Clouds block the Sun"], correctIndex: 1, explanation: "The Moon passes between Earth and the Sun during a solar eclipse." },
-          { question: "What is the hottest planet in our solar system?", options: ["Mercury", "Venus", "Mars", "Jupiter"], correctIndex: 1, explanation: "Venus is hottest due to its thick greenhouse atmosphere (460°C)." },
-          { question: "What are Saturn's rings mainly made of?", options: ["Gas", "Dust", "Ice and rock", "Lava"], correctIndex: 2, explanation: "Saturn's rings are mostly ice particles and rocky debris." },
-        ]
-      },
-      "biology": {
-        topic: "Biology & Life Science",
-        questions: [
-          { question: "What is the powerhouse of the cell?", options: ["Nucleus", "Mitochondria", "Ribosome", "Cell membrane"], correctIndex: 1, explanation: "Mitochondria produce energy (ATP) for the cell." },
-          { question: "What is the largest organ in the human body?", options: ["Heart", "Brain", "Liver", "Skin"], correctIndex: 3, explanation: "Skin covers the entire body and is the largest organ." },
-          { question: "How many bones does an adult human have?", options: ["106", "206", "306", "406"], correctIndex: 1, explanation: "Adults have 206 bones in their skeleton." },
-          { question: "What gas do plants absorb from the atmosphere?", options: ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"], correctIndex: 2, explanation: "Plants use CO2 in photosynthesis to make food." },
-          { question: "What carries oxygen in your blood?", options: ["White blood cells", "Plasma", "Red blood cells", "Platelets"], correctIndex: 2, explanation: "Red blood cells contain haemoglobin which binds to oxygen." },
-          { question: "What is the process plants use to make food?", options: ["Respiration", "Digestion", "Photosynthesis", "Fermentation"], correctIndex: 2, explanation: "Photosynthesis uses sunlight, water, and CO2 to make glucose." },
-          { question: "How many chambers does the human heart have?", options: ["2", "3", "4", "6"], correctIndex: 2, explanation: "The heart has 4 chambers: 2 atria and 2 ventricles." },
-          { question: "What part of the cell contains DNA?", options: ["Mitochondria", "Ribosome", "Nucleus", "Cell wall"], correctIndex: 2, explanation: "The nucleus stores the cell's genetic material (DNA)." },
-          { question: "What is the smallest bone in the human body?", options: ["Femur", "Stapes", "Patella", "Radius"], correctIndex: 1, explanation: "The stapes (stirrup bone) in the ear is only 3mm long!" },
-          { question: "What type of animal is a frog?", options: ["Reptile", "Mammal", "Amphibian", "Fish"], correctIndex: 2, explanation: "Frogs are amphibians — they live on land and in water." },
-        ]
-      },
-      "chemistry": {
-        topic: "Chemistry & Elements",
-        questions: [
-          { question: "What is the chemical symbol for water?", options: ["O2", "H2O", "CO2", "NaCl"], correctIndex: 1, explanation: "Water is two hydrogen atoms and one oxygen atom: H₂O." },
-          { question: "What element has the atomic number 1?", options: ["Helium", "Oxygen", "Hydrogen", "Carbon"], correctIndex: 2, explanation: "Hydrogen is the simplest and lightest element." },
-          { question: "What is the chemical symbol for gold?", options: ["Go", "Gd", "Au", "Ag"], correctIndex: 2, explanation: "Au comes from the Latin word 'aurum' meaning gold." },
-          { question: "What gas makes up most of Earth's atmosphere?", options: ["Oxygen", "Carbon dioxide", "Nitrogen", "Hydrogen"], correctIndex: 2, explanation: "Nitrogen makes up about 78% of Earth's atmosphere." },
-          { question: "What pH number is neutral?", options: ["0", "7", "10", "14"], correctIndex: 1, explanation: "A pH of 7 is neutral — neither acidic nor alkaline." },
-          { question: "What is table salt's chemical name?", options: ["Sodium chloride", "Potassium bromide", "Calcium carbonate", "Magnesium sulfate"], correctIndex: 0, explanation: "Table salt is sodium chloride (NaCl)." },
-          { question: "What state of matter has no fixed shape or volume?", options: ["Solid", "Liquid", "Gas", "Plasma"], correctIndex: 2, explanation: "Gas particles move freely and fill any container." },
-          { question: "What is the most abundant element in the universe?", options: ["Oxygen", "Carbon", "Helium", "Hydrogen"], correctIndex: 3, explanation: "Hydrogen makes up about 75% of all matter in the universe." },
-          { question: "What happens when you mix an acid and a base?", options: ["Explosion", "Neutralisation", "Freezing", "Evaporation"], correctIndex: 1, explanation: "An acid + a base produces a salt and water (neutralisation)." },
-          { question: "What are the three states of matter?", options: ["Hot, warm, cold", "Solid, liquid, gas", "Metal, plastic, wood", "Big, medium, small"], correctIndex: 1, explanation: "Matter exists as solids, liquids, and gases." },
-        ]
-      },
-      "physics": {
-        topic: "Physics & Forces",
-        questions: [
-          { question: "What force pulls objects toward Earth?", options: ["Magnetism", "Friction", "Gravity", "Inertia"], correctIndex: 2, explanation: "Gravity attracts objects with mass toward each other." },
-          { question: "What is the speed of light?", options: ["300,000 km/s", "150,000 km/s", "500,000 km/s", "1,000 km/s"], correctIndex: 0, explanation: "Light travels at approximately 300,000 kilometres per second." },
-          { question: "What unit is used to measure force?", options: ["Joule", "Watt", "Newton", "Volt"], correctIndex: 2, explanation: "Force is measured in Newtons, named after Isaac Newton." },
-          { question: "What type of energy does a moving object have?", options: ["Potential", "Kinetic", "Thermal", "Chemical"], correctIndex: 1, explanation: "Kinetic energy is the energy of motion." },
-          { question: "What does a prism do to white light?", options: ["Makes it brighter", "Splits it into colours", "Turns it off", "Makes it white"], correctIndex: 1, explanation: "A prism separates white light into the visible spectrum (rainbow)." },
-          { question: "What is the unit of electrical resistance?", options: ["Ampere", "Volt", "Ohm", "Watt"], correctIndex: 2, explanation: "Resistance is measured in Ohms (Ω)." },
-          { question: "What travels faster: light or sound?", options: ["Sound", "Light", "They're the same", "It depends"], correctIndex: 1, explanation: "Light travels at 300,000 km/s vs sound at about 343 m/s." },
-          { question: "What force slows down moving objects?", options: ["Gravity", "Magnetism", "Friction", "Thrust"], correctIndex: 2, explanation: "Friction opposes motion when surfaces rub together." },
-          { question: "What is the formula for speed?", options: ["Force × Mass", "Distance ÷ Time", "Mass × Volume", "Energy ÷ Power"], correctIndex: 1, explanation: "Speed = Distance ÷ Time." },
-          { question: "What type of circuit has only one path for electricity?", options: ["Parallel", "Complex", "Series", "Open"], correctIndex: 2, explanation: "A series circuit has a single loop for current to flow through." },
-        ]
-      },
-      "earth": {
-        topic: "Earth Science & Geology",
-        questions: [
-          { question: "What type of rock is formed from cooled lava?", options: ["Sedimentary", "Metamorphic", "Igneous", "Limestone"], correctIndex: 2, explanation: "Igneous rocks form when molten rock (magma/lava) solidifies." },
-          { question: "What layer of Earth do we live on?", options: ["Mantle", "Core", "Crust", "Asthenosphere"], correctIndex: 2, explanation: "The crust is Earth's thin outermost layer." },
-          { question: "What causes earthquakes?", options: ["Wind", "Rain", "Tectonic plates moving", "Moon's gravity"], correctIndex: 2, explanation: "Earthquakes happen when tectonic plates shift and release energy." },
-          { question: "What is the water cycle?", options: ["Water flowing downhill", "Evaporation, condensation, precipitation", "Tides rising and falling", "Rivers flowing to the sea"], correctIndex: 1, explanation: "The water cycle moves water between Earth's surface and atmosphere." },
-          { question: "What causes the seasons on Earth?", options: ["Distance from Sun", "Earth's tilted axis", "Moon's orbit", "Ocean currents"], correctIndex: 1, explanation: "Earth's 23.5° axial tilt causes different parts to receive more sunlight." },
-          { question: "What is a fossil?", options: ["A living organism", "Preserved remains of ancient life", "A type of mineral", "A volcanic rock"], correctIndex: 1, explanation: "Fossils are preserved remains or traces of organisms from the past." },
-          { question: "What is the hardest natural mineral?", options: ["Quartz", "Topaz", "Diamond", "Ruby"], correctIndex: 2, explanation: "Diamond scores 10 on the Mohs hardness scale — the maximum." },
-          { question: "What type of rock is formed from layers of sediment?", options: ["Igneous", "Metamorphic", "Sedimentary", "Volcanic"], correctIndex: 2, explanation: "Sedimentary rocks form from compressed layers of sand, mud, or shells." },
-          { question: "What is magma called when it reaches Earth's surface?", options: ["Granite", "Lava", "Obsidian", "Pumice"], correctIndex: 1, explanation: "Magma that erupts onto the surface is called lava." },
-          { question: "What percentage of Earth's surface is covered by water?", options: ["50%", "60%", "71%", "85%"], correctIndex: 2, explanation: "About 71% of Earth's surface is covered by oceans and water." },
-        ]
-      },
-      "animals": {
-        topic: "Animals & Ecosystems",
-        questions: [
-          { question: "What is a group of wolves called?", options: ["Herd", "Flock", "Pack", "Swarm"], correctIndex: 2, explanation: "Wolves live and hunt in social groups called packs." },
-          { question: "What is the fastest land animal?", options: ["Lion", "Cheetah", "Horse", "Greyhound"], correctIndex: 1, explanation: "Cheetahs can reach speeds of up to 112 km/h!" },
-          { question: "What do herbivores eat?", options: ["Meat", "Plants", "Both", "Insects"], correctIndex: 1, explanation: "Herbivores eat only plant-based food." },
-          { question: "How do fish breathe?", options: ["Lungs", "Skin", "Gills", "Nose"], correctIndex: 2, explanation: "Fish extract oxygen from water using their gills." },
-          { question: "What is the largest animal ever to have lived?", options: ["African elephant", "T-Rex", "Blue whale", "Megalodon"], correctIndex: 2, explanation: "Blue whales can grow up to 30 metres long!" },
-          { question: "What is the process of a caterpillar becoming a butterfly?", options: ["Evolution", "Metamorphosis", "Mutation", "Adaptation"], correctIndex: 1, explanation: "Metamorphosis is the dramatic transformation from larva to adult." },
-          { question: "What animal can change its colour to blend in?", options: ["Parrot", "Chameleon", "Flamingo", "Toucan"], correctIndex: 1, explanation: "Chameleons change colour for camouflage and communication." },
-          { question: "What is a baby kangaroo called?", options: ["Cub", "Kit", "Joey", "Pup"], correctIndex: 2, explanation: "Baby kangaroos are called joeys and grow in their mother's pouch." },
-          { question: "Which animal has the longest lifespan?", options: ["Elephant", "Giant tortoise", "Whale", "Parrot"], correctIndex: 1, explanation: "Giant tortoises can live over 150 years!" },
-          { question: "What is an animal that hunts others for food called?", options: ["Prey", "Predator", "Scavenger", "Herbivore"], correctIndex: 1, explanation: "Predators are animals that hunt and eat other animals." },
-        ]
-      },
-      "human-body": {
-        topic: "Human Body & Health",
-        questions: [
-          { question: "What organ pumps blood around the body?", options: ["Brain", "Lungs", "Heart", "Liver"], correctIndex: 2, explanation: "The heart pumps blood through your circulatory system." },
-          { question: "What system protects the body from disease?", options: ["Nervous", "Immune", "Digestive", "Skeletal"], correctIndex: 1, explanation: "The immune system fights off infections and diseases." },
-          { question: "What vitamin do you get from sunlight?", options: ["Vitamin A", "Vitamin C", "Vitamin D", "Vitamin B12"], correctIndex: 2, explanation: "Your skin produces Vitamin D when exposed to sunlight." },
-          { question: "How many teeth does an adult human have?", options: ["20", "28", "32", "36"], correctIndex: 2, explanation: "Adults have 32 teeth including wisdom teeth." },
-          { question: "What is the largest muscle in the body?", options: ["Bicep", "Heart", "Gluteus maximus", "Quadricep"], correctIndex: 2, explanation: "The gluteus maximus (buttock muscle) is the body's largest muscle." },
-          { question: "What part of the brain controls balance?", options: ["Cerebrum", "Cerebellum", "Brain stem", "Hippocampus"], correctIndex: 1, explanation: "The cerebellum coordinates movement and balance." },
-          { question: "What do white blood cells do?", options: ["Carry oxygen", "Fight infections", "Clot blood", "Digest food"], correctIndex: 1, explanation: "White blood cells are part of your immune system." },
-          { question: "Which organ filters waste from the blood?", options: ["Heart", "Stomach", "Kidneys", "Lungs"], correctIndex: 2, explanation: "Kidneys filter waste products and excess water from the blood." },
-          { question: "What makes up about 60% of your body?", options: ["Bones", "Muscle", "Water", "Fat"], correctIndex: 2, explanation: "The human body is approximately 60% water." },
-          { question: "What connects muscles to bones?", options: ["Ligaments", "Tendons", "Cartilage", "Nerves"], correctIndex: 1, explanation: "Tendons are strong cords that connect muscles to bones." },
-        ]
-      },
-      "energy": {
-        topic: "Energy & Electricity",
-        questions: [
-          { question: "What type of energy comes from the Sun?", options: ["Kinetic", "Chemical", "Solar", "Nuclear"], correctIndex: 2, explanation: "The Sun provides solar energy through light and heat." },
-          { question: "What is a renewable energy source?", options: ["Coal", "Oil", "Wind", "Natural gas"], correctIndex: 2, explanation: "Wind energy is renewable — it won't run out." },
-          { question: "What unit is electricity measured in?", options: ["Newtons", "Watts", "Litres", "Metres"], correctIndex: 1, explanation: "Electrical power is measured in Watts." },
-          { question: "What material is a good conductor of electricity?", options: ["Wood", "Rubber", "Copper", "Glass"], correctIndex: 2, explanation: "Copper is an excellent conductor used in most electrical wiring." },
-          { question: "What does a battery convert chemical energy into?", options: ["Heat", "Light", "Electrical", "Sound"], correctIndex: 2, explanation: "Batteries convert stored chemical energy into electrical energy." },
-          { question: "What type of energy is stored in food?", options: ["Kinetic", "Thermal", "Chemical", "Electrical"], correctIndex: 2, explanation: "Food stores chemical energy that your body converts to fuel." },
-          { question: "What is an insulator?", options: ["Lets electricity flow", "Blocks electricity", "Creates electricity", "Stores electricity"], correctIndex: 1, explanation: "Insulators like rubber and plastic block the flow of electricity." },
-          { question: "What energy transformation happens in a light bulb?", options: ["Light to heat", "Electrical to light", "Chemical to light", "Sound to light"], correctIndex: 1, explanation: "Light bulbs convert electrical energy into light (and some heat)." },
-          { question: "What is the main source of energy for life on Earth?", options: ["Moon", "Wind", "Sun", "Volcanoes"], correctIndex: 2, explanation: "Nearly all life on Earth depends on energy from the Sun." },
-          { question: "What is geothermal energy?", options: ["Energy from the Sun", "Energy from wind", "Heat from inside Earth", "Energy from water"], correctIndex: 2, explanation: "Geothermal energy comes from heat deep within the Earth." },
-        ]
-      },
-      "weather": {
-        topic: "Weather & Climate",
-        questions: [
-          { question: "What instrument measures air temperature?", options: ["Barometer", "Thermometer", "Anemometer", "Hygrometer"], correctIndex: 1, explanation: "A thermometer measures how hot or cold the air is." },
-          { question: "What causes thunder?", options: ["Clouds colliding", "Rapid air expansion from lightning", "Wind", "Rain"], correctIndex: 1, explanation: "Lightning heats air so fast it expands, creating a shockwave (thunder)." },
-          { question: "What type of cloud produces thunderstorms?", options: ["Cirrus", "Stratus", "Cumulonimbus", "Cumulus"], correctIndex: 2, explanation: "Cumulonimbus clouds are tall, dark storm clouds." },
-          { question: "What does a barometer measure?", options: ["Temperature", "Wind speed", "Air pressure", "Humidity"], correctIndex: 2, explanation: "A barometer measures atmospheric (air) pressure." },
-          { question: "What is the water cycle powered by?", options: ["Moon", "Wind", "Sun's heat", "Earth's rotation"], correctIndex: 2, explanation: "The Sun's heat drives evaporation, which powers the water cycle." },
-          { question: "What is the greenhouse effect?", options: ["Plants growing in glass houses", "Gases trapping heat in the atmosphere", "Green light from the Sun", "Forests cooling the Earth"], correctIndex: 1, explanation: "Greenhouse gases trap heat, warming Earth's surface." },
-          { question: "What scale measures wind speed?", options: ["Richter", "Beaufort", "Mohs", "Kelvin"], correctIndex: 1, explanation: "The Beaufort scale rates wind from 0 (calm) to 12 (hurricane)." },
-          { question: "What is precipitation?", options: ["Evaporation", "Water falling from clouds", "Cloud formation", "Wind"], correctIndex: 1, explanation: "Precipitation is rain, snow, sleet, or hail falling from clouds." },
-          { question: "What causes a rainbow?", options: ["Magic", "Light refracting through water droplets", "Coloured clouds", "Wind mixing gases"], correctIndex: 1, explanation: "Sunlight splits into colours when it passes through water droplets." },
-          { question: "What is the ozone layer?", options: ["A cloud layer", "A protective gas layer", "Part of the ocean", "A type of wind"], correctIndex: 1, explanation: "The ozone layer absorbs harmful ultraviolet radiation from the Sun." },
-        ]
-      },
-      "ocean": {
-        topic: "Oceans & Marine Life",
-        questions: [
-          { question: "What percentage of Earth's water is salt water?", options: ["50%", "71%", "85%", "97%"], correctIndex: 3, explanation: "About 97% of all water on Earth is salt water in the oceans." },
-          { question: "What is the deepest part of the ocean?", options: ["Mid-Atlantic Ridge", "Great Barrier Reef", "Mariana Trench", "Bermuda Triangle"], correctIndex: 2, explanation: "The Mariana Trench reaches nearly 11,000 metres deep!" },
-          { question: "What causes ocean tides?", options: ["Wind", "Fish", "Moon's gravity", "Earthquakes"], correctIndex: 2, explanation: "The gravitational pull of the Moon (and Sun) creates tides." },
-          { question: "What is coral made of?", options: ["Plants", "Rocks", "Tiny animals", "Sand"], correctIndex: 2, explanation: "Coral is made of tiny animals called polyps that build hard skeletons." },
-          { question: "What is the largest ocean on Earth?", options: ["Atlantic", "Indian", "Pacific", "Arctic"], correctIndex: 2, explanation: "The Pacific Ocean covers more area than all land on Earth combined!" },
-          { question: "How do dolphins breathe?", options: ["Gills", "Lungs", "Skin", "Mouth"], correctIndex: 1, explanation: "Dolphins are mammals — they breathe air through a blowhole." },
-          { question: "What is bioluminescence?", options: ["Glow-in-the-dark paint", "Living things producing light", "Moonlight reflection", "Underwater fire"], correctIndex: 1, explanation: "Some sea creatures produce their own light through chemical reactions." },
-          { question: "What ocean current keeps Europe warm?", options: ["Kuroshio", "Gulf Stream", "Antarctic Current", "Humboldt"], correctIndex: 1, explanation: "The Gulf Stream carries warm water from the Gulf of Mexico to Europe." },
-          { question: "What is phytoplankton?", options: ["A type of whale", "Tiny ocean plants", "A coral species", "Sea foam"], correctIndex: 1, explanation: "Phytoplankton are microscopic plants that produce about 50% of Earth's oxygen!" },
-          { question: "What is an estuary?", options: ["A deep ocean trench", "Where a river meets the sea", "An underwater volcano", "A coral reef"], correctIndex: 1, explanation: "An estuary is where freshwater rivers meet and mix with salt water." },
-        ]
-      },
-    };
-
-    const topicKeys = Object.keys(topicQuestionBanks);
-
-    const modes = [
-      { gameMode: "speed-round", title: "Speed Round", desc: "Answer as fast as you can! Speed is key!" },
-      { gameMode: "survival", title: "Survival Challenge", desc: "How long can you last? Wrong answers eliminate you!" },
-      { gameMode: "boss-rush", title: "Boss Rush", desc: "Face wave after wave of tough science questions!" },
-      { gameMode: "lab-challenge", title: "Lab Challenge", desc: "Prove your experimental knowledge!" },
-      { gameMode: "quiz", title: "Quiz Showdown", desc: "The ultimate science quiz competition!" },
-      { gameMode: "element-hunt", title: "Element Hunt", desc: "Find and identify elements faster than anyone!" },
-    ];
-
-    const formats = ["open", "elimination", "round-robin"];
-    const scopes = ["team", "individual", "individual"];
-
-    const now = Date.now();
-    const needsUpcoming = upcomingTournaments.length < 2;
-    const toCreate = needsUpcoming ? Math.max(2 - upcomingTournaments.length, 0) : Math.max(4 - activeOrUpcoming.length, 0);
-    if (toCreate === 0) return;
-
-    const enrollmentConfigs = needsUpcoming
-      ? [
-          { enrollDays: 10, durationDays: 3, isUpcoming: true },
-          { enrollDays: 5, durationDays: 2, isUpcoming: true },
-        ]
-      : [
-          { enrollDays: 0, durationDays: 2, isUpcoming: false },
-          { enrollDays: 10, durationDays: 3, isUpcoming: true },
-          { enrollDays: 5, durationDays: 2, isUpcoming: true },
-          { enrollDays: 0, durationDays: 2, isUpcoming: false },
-        ];
-
-    for (let i = 0; i < toCreate; i++) {
-      const mode = modes[(existing.length + i) % modes.length];
-      const formatIdx = (existing.length + i) % formats.length;
-      const topicKey = topicKeys[(existing.length + i) % topicKeys.length];
-      const topicBank = topicQuestionBanks[topicKey];
-      const shuffledQs = [...topicBank.questions].sort(() => Math.random() - 0.5).slice(0, 8);
-      const config = enrollmentConfigs[i % enrollmentConfigs.length];
-
-      const startTime = config.isUpcoming
-        ? new Date(now + config.enrollDays * 86400000 + 5 * 60000).toISOString()
-        : new Date(now - 3600000).toISOString();
-      const endTime = config.isUpcoming
-        ? new Date(now + (config.enrollDays + config.durationDays) * 86400000 + 5 * 60000).toISOString()
-        : new Date(now + config.durationDays * 86400000).toISOString();
-
-      await storage.createTournament({
-        title: `${topicBank.topic}: ${mode.title}`,
-        description: `${mode.desc} Topic: ${topicBank.topic}`,
-        type: "admin",
-        status: config.isUpcoming ? "upcoming" : "active",
-        packId: null,
-        questions: shuffledQs,
-        maxTeams: 50,
-        startTime,
-        endTime,
-        xpReward: 200 + (i * 50),
-        coinReward: 100 + (i * 25),
-        gemReward: 5 + i,
-        createdBy: 1,
-        createdAt: new Date().toISOString(),
-        gameMode: mode.gameMode,
-        format: formats[formatIdx],
-        scope: scopes[formatIdx],
-        currentRound: 1,
-        maxRounds: formats[formatIdx] === "elimination" ? 3 : 1,
-        bracket: [],
-      });
-    }
-  }
-
-  seedTournaments().catch(() => {});
+  app.get("/api/tournament-topic-banks", requireAdmin, async (_req, res) => {
+    res.json(TOPIC_QUESTION_BANKS);
+  });
 
   return httpServer;
 }
+
+const TOPIC_QUESTION_BANKS: Record<string, { topic: string; questions: any[] }> = {
+  "space": {
+    topic: "Space & Astronomy",
+    questions: [
+      { question: "What planet is closest to the Sun?", options: ["Venus", "Earth", "Mercury", "Mars"], correctIndex: 2, explanation: "Mercury orbits closest to the Sun at about 58 million km." },
+      { question: "What is the largest planet in our solar system?", options: ["Saturn", "Jupiter", "Neptune", "Uranus"], correctIndex: 1, explanation: "Jupiter is over 11 times wider than Earth!" },
+      { question: "What galaxy do we live in?", options: ["Andromeda", "Milky Way", "Triangulum", "Whirlpool"], correctIndex: 1, explanation: "Our solar system is in the Milky Way galaxy." },
+      { question: "How long does it take sunlight to reach Earth?", options: ["8 seconds", "8 minutes", "8 hours", "80 minutes"], correctIndex: 1, explanation: "Light from the Sun takes about 8 minutes and 20 seconds." },
+      { question: "Which planet has the most moons?", options: ["Jupiter", "Saturn", "Uranus", "Neptune"], correctIndex: 1, explanation: "Saturn has over 140 confirmed moons!" },
+      { question: "What is a light-year a measure of?", options: ["Time", "Distance", "Speed", "Brightness"], correctIndex: 1, explanation: "A light-year measures the distance light travels in one year." },
+      { question: "What planet is known as the Red Planet?", options: ["Venus", "Jupiter", "Mars", "Mercury"], correctIndex: 2, explanation: "Mars appears red due to iron oxide (rust) on its surface." },
+      { question: "What causes a solar eclipse?", options: ["Earth blocks the Sun", "Moon blocks the Sun", "Sun goes dark", "Clouds block the Sun"], correctIndex: 1, explanation: "The Moon passes between Earth and the Sun during a solar eclipse." },
+      { question: "What is the hottest planet in our solar system?", options: ["Mercury", "Venus", "Mars", "Jupiter"], correctIndex: 1, explanation: "Venus is hottest due to its thick greenhouse atmosphere (460°C)." },
+      { question: "What are Saturn's rings mainly made of?", options: ["Gas", "Dust", "Ice and rock", "Lava"], correctIndex: 2, explanation: "Saturn's rings are mostly ice particles and rocky debris." },
+    ]
+  },
+  "biology": {
+    topic: "Biology & Life Science",
+    questions: [
+      { question: "What is the powerhouse of the cell?", options: ["Nucleus", "Mitochondria", "Ribosome", "Cell membrane"], correctIndex: 1, explanation: "Mitochondria produce energy (ATP) for the cell." },
+      { question: "What is the largest organ in the human body?", options: ["Heart", "Brain", "Liver", "Skin"], correctIndex: 3, explanation: "Skin covers the entire body and is the largest organ." },
+      { question: "How many bones does an adult human have?", options: ["106", "206", "306", "406"], correctIndex: 1, explanation: "Adults have 206 bones in their skeleton." },
+      { question: "What gas do plants absorb from the atmosphere?", options: ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"], correctIndex: 2, explanation: "Plants use CO2 in photosynthesis to make food." },
+      { question: "What carries oxygen in your blood?", options: ["White blood cells", "Plasma", "Red blood cells", "Platelets"], correctIndex: 2, explanation: "Red blood cells contain haemoglobin which binds to oxygen." },
+      { question: "What is the process plants use to make food?", options: ["Respiration", "Digestion", "Photosynthesis", "Fermentation"], correctIndex: 2, explanation: "Photosynthesis uses sunlight, water, and CO2 to make glucose." },
+      { question: "How many chambers does the human heart have?", options: ["2", "3", "4", "6"], correctIndex: 2, explanation: "The heart has 4 chambers: 2 atria and 2 ventricles." },
+      { question: "What part of the cell contains DNA?", options: ["Mitochondria", "Ribosome", "Nucleus", "Cell wall"], correctIndex: 2, explanation: "The nucleus stores the cell's genetic material (DNA)." },
+      { question: "What is the smallest bone in the human body?", options: ["Femur", "Stapes", "Patella", "Radius"], correctIndex: 1, explanation: "The stapes (stirrup bone) in the ear is only 3mm long!" },
+      { question: "What type of animal is a frog?", options: ["Reptile", "Mammal", "Amphibian", "Fish"], correctIndex: 2, explanation: "Frogs are amphibians — they live on land and in water." },
+    ]
+  },
+  "chemistry": {
+    topic: "Chemistry & Elements",
+    questions: [
+      { question: "What is the chemical symbol for water?", options: ["O2", "H2O", "CO2", "NaCl"], correctIndex: 1, explanation: "Water is two hydrogen atoms and one oxygen atom: H₂O." },
+      { question: "What element has the atomic number 1?", options: ["Helium", "Oxygen", "Hydrogen", "Carbon"], correctIndex: 2, explanation: "Hydrogen is the simplest and lightest element." },
+      { question: "What is the chemical symbol for gold?", options: ["Go", "Gd", "Au", "Ag"], correctIndex: 2, explanation: "Au comes from the Latin word 'aurum' meaning gold." },
+      { question: "What gas makes up most of Earth's atmosphere?", options: ["Oxygen", "Carbon dioxide", "Nitrogen", "Hydrogen"], correctIndex: 2, explanation: "Nitrogen makes up about 78% of Earth's atmosphere." },
+      { question: "What pH number is neutral?", options: ["0", "7", "10", "14"], correctIndex: 1, explanation: "A pH of 7 is neutral — neither acidic nor alkaline." },
+      { question: "What is table salt's chemical name?", options: ["Sodium chloride", "Potassium bromide", "Calcium carbonate", "Magnesium sulfate"], correctIndex: 0, explanation: "Table salt is sodium chloride (NaCl)." },
+      { question: "What state of matter has no fixed shape or volume?", options: ["Solid", "Liquid", "Gas", "Plasma"], correctIndex: 2, explanation: "Gas particles move freely and fill any container." },
+      { question: "What is the most abundant element in the universe?", options: ["Oxygen", "Carbon", "Helium", "Hydrogen"], correctIndex: 3, explanation: "Hydrogen makes up about 75% of all matter in the universe." },
+      { question: "What happens when you mix an acid and a base?", options: ["Explosion", "Neutralisation", "Freezing", "Evaporation"], correctIndex: 1, explanation: "An acid + a base produces a salt and water (neutralisation)." },
+      { question: "What are the three states of matter?", options: ["Hot, warm, cold", "Solid, liquid, gas", "Metal, plastic, wood", "Big, medium, small"], correctIndex: 1, explanation: "Matter exists as solids, liquids, and gases." },
+    ]
+  },
+  "physics": {
+    topic: "Physics & Forces",
+    questions: [
+      { question: "What force pulls objects toward Earth?", options: ["Magnetism", "Friction", "Gravity", "Inertia"], correctIndex: 2, explanation: "Gravity attracts objects with mass toward each other." },
+      { question: "What is the speed of light?", options: ["300,000 km/s", "150,000 km/s", "500,000 km/s", "1,000 km/s"], correctIndex: 0, explanation: "Light travels at approximately 300,000 kilometres per second." },
+      { question: "What unit is used to measure force?", options: ["Joule", "Watt", "Newton", "Volt"], correctIndex: 2, explanation: "Force is measured in Newtons, named after Isaac Newton." },
+      { question: "What type of energy does a moving object have?", options: ["Potential", "Kinetic", "Thermal", "Chemical"], correctIndex: 1, explanation: "Kinetic energy is the energy of motion." },
+      { question: "What does a prism do to white light?", options: ["Makes it brighter", "Splits it into colours", "Turns it off", "Makes it white"], correctIndex: 1, explanation: "A prism separates white light into the visible spectrum (rainbow)." },
+      { question: "What is the unit of electrical resistance?", options: ["Ampere", "Volt", "Ohm", "Watt"], correctIndex: 2, explanation: "Resistance is measured in Ohms." },
+      { question: "What travels faster: light or sound?", options: ["Sound", "Light", "They're the same", "It depends"], correctIndex: 1, explanation: "Light travels at 300,000 km/s vs sound at about 343 m/s." },
+      { question: "What force slows down moving objects?", options: ["Gravity", "Magnetism", "Friction", "Thrust"], correctIndex: 2, explanation: "Friction opposes motion when surfaces rub together." },
+      { question: "What is the formula for speed?", options: ["Force x Mass", "Distance / Time", "Mass x Volume", "Energy / Power"], correctIndex: 1, explanation: "Speed = Distance / Time." },
+      { question: "What type of circuit has only one path for electricity?", options: ["Parallel", "Complex", "Series", "Open"], correctIndex: 2, explanation: "A series circuit has a single loop for current to flow through." },
+    ]
+  },
+  "earth": {
+    topic: "Earth Science & Geology",
+    questions: [
+      { question: "What type of rock is formed from cooled lava?", options: ["Sedimentary", "Metamorphic", "Igneous", "Limestone"], correctIndex: 2, explanation: "Igneous rocks form when molten rock (magma/lava) solidifies." },
+      { question: "What layer of Earth do we live on?", options: ["Mantle", "Core", "Crust", "Asthenosphere"], correctIndex: 2, explanation: "The crust is Earth's thin outermost layer." },
+      { question: "What causes earthquakes?", options: ["Wind", "Rain", "Tectonic plates moving", "Moon's gravity"], correctIndex: 2, explanation: "Earthquakes happen when tectonic plates shift and release energy." },
+      { question: "What is the water cycle?", options: ["Water flowing downhill", "Evaporation, condensation, precipitation", "Tides rising and falling", "Rivers flowing to the sea"], correctIndex: 1, explanation: "The water cycle moves water between Earth's surface and atmosphere." },
+      { question: "What causes the seasons on Earth?", options: ["Distance from Sun", "Earth's tilted axis", "Moon's orbit", "Ocean currents"], correctIndex: 1, explanation: "Earth's 23.5 degree axial tilt causes different parts to receive more sunlight." },
+      { question: "What is a fossil?", options: ["A living organism", "Preserved remains of ancient life", "A type of mineral", "A volcanic rock"], correctIndex: 1, explanation: "Fossils are preserved remains or traces of organisms from the past." },
+      { question: "What is the hardest natural mineral?", options: ["Quartz", "Topaz", "Diamond", "Ruby"], correctIndex: 2, explanation: "Diamond scores 10 on the Mohs hardness scale." },
+      { question: "What type of rock is formed from layers of sediment?", options: ["Igneous", "Metamorphic", "Sedimentary", "Volcanic"], correctIndex: 2, explanation: "Sedimentary rocks form from compressed layers of sand, mud, or shells." },
+      { question: "What is magma called when it reaches Earth's surface?", options: ["Granite", "Lava", "Obsidian", "Pumice"], correctIndex: 1, explanation: "Magma that erupts onto the surface is called lava." },
+      { question: "What percentage of Earth's surface is covered by water?", options: ["50%", "60%", "71%", "85%"], correctIndex: 2, explanation: "About 71% of Earth's surface is covered by oceans and water." },
+    ]
+  },
+  "animals": {
+    topic: "Animals & Ecosystems",
+    questions: [
+      { question: "What is a group of wolves called?", options: ["Herd", "Flock", "Pack", "Swarm"], correctIndex: 2, explanation: "Wolves live and hunt in social groups called packs." },
+      { question: "What is the fastest land animal?", options: ["Lion", "Cheetah", "Horse", "Greyhound"], correctIndex: 1, explanation: "Cheetahs can reach speeds of up to 112 km/h!" },
+      { question: "What do herbivores eat?", options: ["Meat", "Plants", "Both", "Insects"], correctIndex: 1, explanation: "Herbivores eat only plant-based food." },
+      { question: "How do fish breathe?", options: ["Lungs", "Skin", "Gills", "Nose"], correctIndex: 2, explanation: "Fish extract oxygen from water using their gills." },
+      { question: "What is the largest animal ever to have lived?", options: ["African elephant", "T-Rex", "Blue whale", "Megalodon"], correctIndex: 2, explanation: "Blue whales can grow up to 30 metres long!" },
+      { question: "What is the process of a caterpillar becoming a butterfly?", options: ["Evolution", "Metamorphosis", "Mutation", "Adaptation"], correctIndex: 1, explanation: "Metamorphosis is the dramatic transformation from larva to adult." },
+      { question: "What animal can change its colour to blend in?", options: ["Parrot", "Chameleon", "Flamingo", "Toucan"], correctIndex: 1, explanation: "Chameleons change colour for camouflage and communication." },
+      { question: "What is a baby kangaroo called?", options: ["Cub", "Kit", "Joey", "Pup"], correctIndex: 2, explanation: "Baby kangaroos are called joeys and grow in their mother's pouch." },
+      { question: "Which animal has the longest lifespan?", options: ["Elephant", "Giant tortoise", "Whale", "Parrot"], correctIndex: 1, explanation: "Giant tortoises can live over 150 years!" },
+      { question: "What is an animal that hunts others for food called?", options: ["Prey", "Predator", "Scavenger", "Herbivore"], correctIndex: 1, explanation: "Predators are animals that hunt and eat other animals." },
+    ]
+  },
+  "human-body": {
+    topic: "Human Body & Health",
+    questions: [
+      { question: "What organ pumps blood around the body?", options: ["Brain", "Lungs", "Heart", "Liver"], correctIndex: 2, explanation: "The heart pumps blood through your circulatory system." },
+      { question: "What system protects the body from disease?", options: ["Nervous", "Immune", "Digestive", "Skeletal"], correctIndex: 1, explanation: "The immune system fights off infections and diseases." },
+      { question: "What vitamin do you get from sunlight?", options: ["Vitamin A", "Vitamin C", "Vitamin D", "Vitamin B12"], correctIndex: 2, explanation: "Your skin produces Vitamin D when exposed to sunlight." },
+      { question: "How many teeth does an adult human have?", options: ["20", "28", "32", "36"], correctIndex: 2, explanation: "Adults have 32 teeth including wisdom teeth." },
+      { question: "What is the largest muscle in the body?", options: ["Bicep", "Heart", "Gluteus maximus", "Quadricep"], correctIndex: 2, explanation: "The gluteus maximus (buttock muscle) is the body's largest muscle." },
+      { question: "What part of the brain controls balance?", options: ["Cerebrum", "Cerebellum", "Brain stem", "Hippocampus"], correctIndex: 1, explanation: "The cerebellum coordinates movement and balance." },
+      { question: "What do white blood cells do?", options: ["Carry oxygen", "Fight infections", "Clot blood", "Digest food"], correctIndex: 1, explanation: "White blood cells are part of your immune system." },
+      { question: "Which organ filters waste from the blood?", options: ["Heart", "Stomach", "Kidneys", "Lungs"], correctIndex: 2, explanation: "Kidneys filter waste products and excess water from the blood." },
+      { question: "What makes up about 60% of your body?", options: ["Bones", "Muscle", "Water", "Fat"], correctIndex: 2, explanation: "The human body is approximately 60% water." },
+      { question: "What connects muscles to bones?", options: ["Ligaments", "Tendons", "Cartilage", "Nerves"], correctIndex: 1, explanation: "Tendons are strong cords that connect muscles to bones." },
+    ]
+  },
+  "energy": {
+    topic: "Energy & Electricity",
+    questions: [
+      { question: "What type of energy comes from the Sun?", options: ["Kinetic", "Chemical", "Solar", "Nuclear"], correctIndex: 2, explanation: "The Sun provides solar energy through light and heat." },
+      { question: "What is a renewable energy source?", options: ["Coal", "Oil", "Wind", "Natural gas"], correctIndex: 2, explanation: "Wind energy is renewable — it won't run out." },
+      { question: "What unit is electricity measured in?", options: ["Newtons", "Watts", "Litres", "Metres"], correctIndex: 1, explanation: "Electrical power is measured in Watts." },
+      { question: "What material is a good conductor of electricity?", options: ["Wood", "Rubber", "Copper", "Glass"], correctIndex: 2, explanation: "Copper is an excellent conductor used in most electrical wiring." },
+      { question: "What does a battery convert chemical energy into?", options: ["Heat", "Light", "Electrical", "Sound"], correctIndex: 2, explanation: "Batteries convert stored chemical energy into electrical energy." },
+      { question: "What type of energy is stored in food?", options: ["Kinetic", "Thermal", "Chemical", "Electrical"], correctIndex: 2, explanation: "Food stores chemical energy that your body converts to fuel." },
+      { question: "What is an insulator?", options: ["Lets electricity flow", "Blocks electricity", "Creates electricity", "Stores electricity"], correctIndex: 1, explanation: "Insulators like rubber and plastic block the flow of electricity." },
+      { question: "What energy transformation happens in a light bulb?", options: ["Light to heat", "Electrical to light", "Chemical to light", "Sound to light"], correctIndex: 1, explanation: "Light bulbs convert electrical energy into light (and some heat)." },
+      { question: "What is the main source of energy for life on Earth?", options: ["Moon", "Wind", "Sun", "Volcanoes"], correctIndex: 2, explanation: "Nearly all life on Earth depends on energy from the Sun." },
+      { question: "What is geothermal energy?", options: ["Energy from the Sun", "Energy from wind", "Heat from inside Earth", "Energy from water"], correctIndex: 2, explanation: "Geothermal energy comes from heat deep within the Earth." },
+    ]
+  },
+  "weather": {
+    topic: "Weather & Climate",
+    questions: [
+      { question: "What instrument measures air temperature?", options: ["Barometer", "Thermometer", "Anemometer", "Hygrometer"], correctIndex: 1, explanation: "A thermometer measures how hot or cold the air is." },
+      { question: "What causes thunder?", options: ["Clouds colliding", "Rapid air expansion from lightning", "Wind", "Rain"], correctIndex: 1, explanation: "Lightning heats air so fast it expands, creating a shockwave (thunder)." },
+      { question: "What type of cloud produces thunderstorms?", options: ["Cirrus", "Stratus", "Cumulonimbus", "Cumulus"], correctIndex: 2, explanation: "Cumulonimbus clouds are tall, dark storm clouds." },
+      { question: "What does a barometer measure?", options: ["Temperature", "Wind speed", "Air pressure", "Humidity"], correctIndex: 2, explanation: "A barometer measures atmospheric (air) pressure." },
+      { question: "What is the water cycle powered by?", options: ["Moon", "Wind", "Sun's heat", "Earth's rotation"], correctIndex: 2, explanation: "The Sun's heat drives evaporation, which powers the water cycle." },
+      { question: "What is the greenhouse effect?", options: ["Plants growing in glass houses", "Gases trapping heat in the atmosphere", "Green light from the Sun", "Forests cooling the Earth"], correctIndex: 1, explanation: "Greenhouse gases trap heat, warming Earth's surface." },
+      { question: "What scale measures wind speed?", options: ["Richter", "Beaufort", "Mohs", "Kelvin"], correctIndex: 1, explanation: "The Beaufort scale rates wind from 0 (calm) to 12 (hurricane)." },
+      { question: "What is precipitation?", options: ["Evaporation", "Water falling from clouds", "Cloud formation", "Wind"], correctIndex: 1, explanation: "Precipitation is rain, snow, sleet, or hail falling from clouds." },
+      { question: "What causes a rainbow?", options: ["Magic", "Light refracting through water droplets", "Coloured clouds", "Wind mixing gases"], correctIndex: 1, explanation: "Sunlight splits into colours when it passes through water droplets." },
+      { question: "What is the ozone layer?", options: ["A cloud layer", "A protective gas layer", "Part of the ocean", "A type of wind"], correctIndex: 1, explanation: "The ozone layer absorbs harmful ultraviolet radiation from the Sun." },
+    ]
+  },
+  "ocean": {
+    topic: "Oceans & Marine Life",
+    questions: [
+      { question: "What percentage of Earth's water is salt water?", options: ["50%", "71%", "85%", "97%"], correctIndex: 3, explanation: "About 97% of all water on Earth is salt water in the oceans." },
+      { question: "What is the deepest part of the ocean?", options: ["Mid-Atlantic Ridge", "Great Barrier Reef", "Mariana Trench", "Bermuda Triangle"], correctIndex: 2, explanation: "The Mariana Trench reaches nearly 11,000 metres deep!" },
+      { question: "What causes ocean tides?", options: ["Wind", "Fish", "Moon's gravity", "Earthquakes"], correctIndex: 2, explanation: "The gravitational pull of the Moon (and Sun) creates tides." },
+      { question: "What is coral made of?", options: ["Plants", "Rocks", "Tiny animals", "Sand"], correctIndex: 2, explanation: "Coral is made of tiny animals called polyps that build hard skeletons." },
+      { question: "What is the largest ocean on Earth?", options: ["Atlantic", "Indian", "Pacific", "Arctic"], correctIndex: 2, explanation: "The Pacific Ocean covers more area than all land on Earth combined!" },
+      { question: "How do dolphins breathe?", options: ["Gills", "Lungs", "Skin", "Mouth"], correctIndex: 1, explanation: "Dolphins are mammals — they breathe air through a blowhole." },
+      { question: "What is bioluminescence?", options: ["Glow-in-the-dark paint", "Living things producing light", "Moonlight reflection", "Underwater fire"], correctIndex: 1, explanation: "Some sea creatures produce their own light through chemical reactions." },
+      { question: "What ocean current keeps Europe warm?", options: ["Kuroshio", "Gulf Stream", "Antarctic Current", "Humboldt"], correctIndex: 1, explanation: "The Gulf Stream carries warm water from the Gulf of Mexico to Europe." },
+      { question: "What is phytoplankton?", options: ["A type of whale", "Tiny ocean plants", "A coral species", "Sea foam"], correctIndex: 1, explanation: "Phytoplankton are microscopic plants that produce about 50% of Earth's oxygen!" },
+      { question: "What is an estuary?", options: ["A deep ocean trench", "Where a river meets the sea", "An underwater volcano", "A coral reef"], correctIndex: 1, explanation: "An estuary is where freshwater rivers meet and mix with salt water." },
+    ]
+  },
+};
 
 const TOURNAMENT_TIER_THRESHOLDS = [0, 100, 300, 600, 1000, 1600, 2500, 3800, 5500, 8000, 12000, 20000];
 function getTournamentTierIndex(xp: number): number {
