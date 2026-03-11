@@ -4044,8 +4044,10 @@ export async function registerRoutes(
           submittedAt: new Date().toISOString(),
         } as any);
 
-        const xpEarned = Math.floor((score || 0) / 5);
-        const coinsEarned = Math.floor((score || 0) / 10);
+        const baseXp = tournament.xpReward || 100;
+        const baseCoin = tournament.coinReward || 50;
+        const xpEarned = Math.floor(baseXp * 0.3) + Math.floor((score || 0) / 5);
+        const coinsEarned = Math.floor(baseCoin * 0.3) + Math.floor((score || 0) / 10);
         let gemsEarned = 0;
 
         const allEntries = await storage.getTournamentEntries(tournamentId);
@@ -4057,7 +4059,7 @@ export async function registerRoutes(
         });
         const rank = sorted.findIndex(e => e.id === entry.id) + 1;
         const itemsAwarded: string[] = [];
-        if (rank <= 3 && completedEntries.length >= 2) {
+        if (rank <= 3) {
           const gemMultiplier = rank === 1 ? 1 : rank === 2 ? 0.5 : 0.25;
           gemsEarned = Math.floor((tournament.gemReward || 5) * gemMultiplier);
           if (rank === 1) {
@@ -4083,7 +4085,7 @@ export async function registerRoutes(
         if (itemsAwarded.length > 0) userUpdates.inventory = [...user.inventory, ...itemsAwarded];
         await storage.updateUser(user.id, userUpdates);
 
-        res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned, gems: gemsEarned, items: itemsAwarded, tournamentXp: tournamentXpEarned } });
+        res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned, gems: gemsEarned, items: itemsAwarded, tournamentXp: tournamentXpEarned, rank } });
       } else {
         if (!user.teamId) return res.status(400).json({ message: "You need to be on a team" });
         entry = await storage.getTournamentEntry(tournamentId, user.teamId);
