@@ -22,6 +22,7 @@ export interface IStorage {
   createDailyChallenge(challenge: InsertDailyChallenge): Promise<DailyChallenge>;
   getShopItems(): Promise<ShopItem[]>;
   getLeaderboard(limit?: number): Promise<User[]>;
+  getTournamentLeaderboard(limit?: number): Promise<User[]>;
   getCommunityPacks(): Promise<CommunityPack[]>;
   getCommunityPack(id: number): Promise<CommunityPack | undefined>;
   getPacksByCreator(creatorId: number): Promise<CommunityPack[]>;
@@ -154,6 +155,10 @@ export class DatabaseStorage implements IStorage {
 
   async getLeaderboard(limit = 50): Promise<User[]> {
     return db.select().from(users).where(eq(users.isAdmin, false)).orderBy(desc(users.xp)).limit(limit);
+  }
+
+  async getTournamentLeaderboard(limit = 100): Promise<User[]> {
+    return db.select().from(users).where(eq(users.isAdmin, false)).orderBy(desc(users.tournamentXp)).limit(limit);
   }
 
   async getCommunityPacks(): Promise<CommunityPack[]> {

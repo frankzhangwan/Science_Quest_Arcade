@@ -22,6 +22,35 @@ export const GRAND_TOURNAMENT_EVENTS = {
   ],
 };
 
+export const TOURNAMENT_TIERS = [
+  { name: "Rookie Scientist", minXp: 0, color: "from-gray-400 to-gray-500", emoji: "🧪", textColor: "text-gray-400" },
+  { name: "Lab Assistant", minXp: 100, color: "from-green-400 to-emerald-500", emoji: "🔬", textColor: "text-green-400" },
+  { name: "Research Intern", minXp: 300, color: "from-teal-400 to-cyan-500", emoji: "📋", textColor: "text-teal-400" },
+  { name: "Junior Researcher", minXp: 600, color: "from-blue-400 to-blue-600", emoji: "🧬", textColor: "text-blue-400" },
+  { name: "Science Scholar", minXp: 1000, color: "from-indigo-400 to-indigo-600", emoji: "📚", textColor: "text-indigo-400" },
+  { name: "Expert Analyst", minXp: 1600, color: "from-purple-400 to-purple-600", emoji: "⚗️", textColor: "text-purple-400" },
+  { name: "Lead Scientist", minXp: 2500, color: "from-violet-400 to-violet-600", emoji: "🔭", textColor: "text-violet-400" },
+  { name: "Master Inventor", minXp: 3800, color: "from-pink-400 to-pink-600", emoji: "⚡", textColor: "text-pink-400" },
+  { name: "Grand Professor", minXp: 5500, color: "from-orange-400 to-red-500", emoji: "🎓", textColor: "text-orange-400" },
+  { name: "Quantum Legend", minXp: 8000, color: "from-yellow-400 to-amber-500", emoji: "💎", textColor: "text-yellow-400" },
+  { name: "Nobel Champion", minXp: 12000, color: "from-yellow-300 to-yellow-500", emoji: "🏆", textColor: "text-yellow-300" },
+  { name: "Cosmic Genius", minXp: 20000, color: "from-cyan-300 to-blue-500", emoji: "🌌", textColor: "text-cyan-300" },
+];
+
+export function getTournamentTier(xp: number) {
+  let tier = TOURNAMENT_TIERS[0];
+  for (const t of TOURNAMENT_TIERS) {
+    if (xp >= t.minXp) tier = t;
+    else break;
+  }
+  const tierIndex = TOURNAMENT_TIERS.indexOf(tier);
+  const nextTier = TOURNAMENT_TIERS[tierIndex + 1];
+  const xpInTier = xp - tier.minXp;
+  const xpForNext = nextTier ? nextTier.minXp - tier.minXp : 1;
+  const progress = nextTier ? Math.min(xpInTier / xpForNext, 1) : 1;
+  return { ...tier, tierIndex, nextTier: nextTier || null, xpInTier, xpForNext, progress };
+}
+
 export const DISTRICT_BATTLE_TYPES = {
   vsDistrict: [
     { id: "district-quiz-war", name: "District Quiz War", description: "Your district vs another! Combined scores decide the winner!", icon: "Swords", gameMode: "quiz" },

@@ -4077,12 +4077,13 @@ export async function registerRoutes(
           }
         }
 
-        const userUpdates: any = { xp: user.xp + xpEarned, coins: user.coins + coinsEarned };
+        const tournamentXpEarned = Math.floor(xpEarned * 0.5) + (rank === 1 ? 50 : rank === 2 ? 30 : rank === 3 ? 15 : 5);
+        const userUpdates: any = { xp: user.xp + xpEarned, coins: user.coins + coinsEarned, tournamentXp: (user.tournamentXp || 0) + tournamentXpEarned };
         if (gemsEarned > 0) userUpdates.gems = (user.gems || 0) + gemsEarned;
         if (itemsAwarded.length > 0) userUpdates.inventory = [...user.inventory, ...itemsAwarded];
         await storage.updateUser(user.id, userUpdates);
 
-        res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned, gems: gemsEarned, items: itemsAwarded } });
+        res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned, gems: gemsEarned, items: itemsAwarded, tournamentXp: tournamentXpEarned } });
       } else {
         if (!user.teamId) return res.status(400).json({ message: "You need to be on a team" });
         entry = await storage.getTournamentEntry(tournamentId, user.teamId);
@@ -4140,10 +4141,11 @@ export async function registerRoutes(
           }
         }
 
-        const userUpdates: any = { xp: user.xp + xpEarned, coins: user.coins + coinsEarned };
+        const teamTournamentXpEarned = Math.floor(xpEarned * 0.4) + 5;
+        const userUpdates: any = { xp: user.xp + xpEarned, coins: user.coins + coinsEarned, tournamentXp: (user.tournamentXp || 0) + teamTournamentXpEarned };
         await storage.updateUser(user.id, userUpdates);
 
-        res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned, gems: gemsEarned, items: itemsAwarded } });
+        res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned, gems: gemsEarned, items: itemsAwarded, tournamentXp: teamTournamentXpEarned } });
       }
     } catch (error) {
       res.status(500).json({ message: "Failed to submit score" });
@@ -5244,8 +5246,20 @@ export async function registerRoutes(
           };
         }
 
-        pendingOpponents.sort((a, b) => Math.abs(a.wins - freshEntry.wins) - Math.abs(b.wins - freshEntry.wins));
-        const opponent = pendingOpponents[0];
+        const userTournamentXp = user.tournamentXp || 0;
+        const userTierIdx = getTournamentTierIndex(userTournamentXp);
+        const opponentUsers = await Promise.all(pendingOpponents.map(async (op) => {
+          if (!op.userId) return { ...op, tierIdx: 0 };
+          const opUser = await storage.getUser(op.userId);
+          return { ...op, tierIdx: opUser ? getTournamentTierIndex(opUser.tournamentXp || 0) : 0 };
+        }));
+        opponentUsers.sort((a, b) => {
+          const tierDiffA = Math.abs(a.tierIdx - userTierIdx);
+          const tierDiffB = Math.abs(b.tierIdx - userTierIdx);
+          if (tierDiffA !== tierDiffB) return tierDiffA - tierDiffB;
+          return Math.abs(a.wins - freshEntry.wins) - Math.abs(b.wins - freshEntry.wins);
+        });
+        const opponent = opponentUsers[0];
 
         const freshOpponent = await storage.getGrandTournamentEntry(opponent.id);
         if (!freshOpponent || freshOpponent.pendingScore === null || freshOpponent.pendingScore === undefined) {
@@ -5298,9 +5312,24 @@ export async function registerRoutes(
 
         const xpGain = Math.floor(numScore / 5) + 20 + (myResult === "win" ? 10 : myResult === "draw" ? 5 : 0);
         const coinGain = Math.floor(numScore / 10) + 10 + (myResult === "win" ? 5 : 0);
+        const tXpGain = Math.floor(xpGain * 0.4) + (myResult === "win" ? 15 : myResult === "draw" ? 5 : 2);
         await storage.updateUser(user.id, {
           xp: user.xp + xpGain, coins: user.coins + coinGain, level: computeLevel(user.xp + xpGain),
+          tournamentXp: (user.tournamentXp || 0) + tXpGain,
         } as any);
+
+        if (freshOpponent.userId) {
+          const oppUser = await storage.getUser(freshOpponent.userId);
+          if (oppUser) {
+            const oppXpGain = Math.floor(opponentScore / 5) + 20 + (oppResult === "win" ? 10 : oppResult === "draw" ? 5 : 0);
+            const oppCoinGain = Math.floor(opponentScore / 10) + 10 + (oppResult === "win" ? 5 : 0);
+            const oppTXpGain = Math.floor(oppXpGain * 0.4) + (oppResult === "win" ? 15 : oppResult === "draw" ? 5 : 2);
+            await storage.updateUser(oppUser.id, {
+              xp: oppUser.xp + oppXpGain, coins: oppUser.coins + oppCoinGain, level: computeLevel(oppUser.xp + oppXpGain),
+              tournamentXp: (oppUser.tournamentXp || 0) + oppTXpGain,
+            } as any);
+          }
+        }
 
         const allEntriesNow = await storage.getGrandTournamentEntries(t.id);
         const allDone = allEntriesNow.every(e =>
@@ -5579,6 +5608,36 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/tournament-rankings", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const leaderboardUsers = await storage.getTournamentLeaderboard(100);
+      const rankings = leaderboardUsers
+        .map((u: any) => ({
+          id: u.id,
+          username: u.username,
+          tournamentXp: u.tournamentXp || 0,
+          tournamentWins: u.tournamentWins || 0,
+          tierIndex: getTournamentTierIndex(u.tournamentXp || 0),
+        }))
+        .sort((a: any, b: any) => b.tournamentXp - a.tournamentXp)
+        .slice(0, 100);
+
+      const currentUser = await storage.getUser(req.user!.id);
+      const myRank = currentUser ? {
+        id: currentUser.id,
+        username: currentUser.username,
+        tournamentXp: currentUser.tournamentXp || 0,
+        tournamentWins: currentUser.tournamentWins || 0,
+        tierIndex: getTournamentTierIndex(currentUser.tournamentXp || 0),
+      } : null;
+
+      res.json({ rankings, myRank });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch tournament rankings" });
+    }
+  });
+
   // === AUTO-SEED TOURNAMENTS ===
   async function seedTournaments() {
     const existing = await storage.getTournaments();
@@ -5671,6 +5730,16 @@ export async function registerRoutes(
   seedTournaments().catch(() => {});
 
   return httpServer;
+}
+
+const TOURNAMENT_TIER_THRESHOLDS = [0, 100, 300, 600, 1000, 1600, 2500, 3800, 5500, 8000, 12000, 20000];
+function getTournamentTierIndex(xp: number): number {
+  let idx = 0;
+  for (let i = 0; i < TOURNAMENT_TIER_THRESHOLDS.length; i++) {
+    if (xp >= TOURNAMENT_TIER_THRESHOLDS[i]) idx = i;
+    else break;
+  }
+  return idx;
 }
 
 function computeLevel(xp: number): number {

@@ -34,6 +34,7 @@ import ClanBattlePage from "@/pages/ClanBattlePage";
 import WorldsPage from "@/pages/WorldsPage";
 import GrandTournamentPage from "@/pages/GrandTournamentPage";
 import DistrictBattlesPage from "@/pages/DistrictBattlesPage";
+import TournamentRankingsPage from "@/pages/TournamentRankingsPage";
 import { useLocalProgress } from "@/lib/useLocalProgress";
 import { useAuth } from "@/hooks/use-auth";
 import MouseFollower from "@/components/MouseFollower";
@@ -133,6 +134,7 @@ function Router() {
         <Route path="/clan-battles" component={ClanBattlePage} />
         <Route path="/grand-tournament" component={GrandTournamentPage} />
         <Route path="/district-battles" component={DistrictBattlesPage} />
+        <Route path="/tournament-rankings" component={TournamentRankingsPage} />
         <Route path="/settings">
           <SettingsPage isMuted={progress.isMuted} onToggleMute={toggleMute} />
         </Route>

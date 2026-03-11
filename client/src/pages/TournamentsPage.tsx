@@ -12,6 +12,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
+import { getTournamentTier } from "@/lib/gameData";
 
 interface TournamentQuestion {
   question: string;
@@ -499,6 +500,9 @@ export default function TournamentsPage() {
         </Card>
       </a>
 
+      <TournamentTierBanner user={user} />
+
+
       <div className="flex gap-2">
         {(["all", "individual", "team"] as const).map(tab => (
           <Button
@@ -963,5 +967,40 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
         )}
       </Card>
     </div>
+  );
+}
+
+function TournamentTierBanner({ user }: { user: any }) {
+  const tournamentXp = user?.tournamentXp || 0;
+  const tier = getTournamentTier(tournamentXp);
+
+  return (
+    <a href="/tournament-rankings" className="block">
+      <Card className="p-4 bg-gradient-to-r from-indigo-900/30 via-purple-900/30 to-violet-900/30 border-purple-500/30 hover:border-purple-400/50 cursor-pointer transition-all" data-testid="banner-tournament-rankings">
+        <div className="flex items-center gap-4">
+          <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${tier.color} flex items-center justify-center text-2xl shrink-0 shadow-lg`}>
+            {tier.emoji}
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <span className={`font-black ${tier.textColor}`}>{tier.name}</span>
+              <ChevronRight className="w-4 h-4 text-purple-400" />
+            </div>
+            <div className="w-full h-2 bg-muted rounded-full overflow-hidden mt-1.5 mb-1">
+              <motion.div
+                className={`h-full bg-gradient-to-r ${tier.color} rounded-full`}
+                initial={{ width: 0 }}
+                animate={{ width: `${tier.progress * 100}%` }}
+                transition={{ duration: 1 }}
+              />
+            </div>
+            <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+              <span>{tournamentXp} Tournament XP</span>
+              {tier.nextTier && <span>{tier.xpInTier}/{tier.xpForNext} to {tier.nextTier.emoji} {tier.nextTier.name}</span>}
+            </div>
+          </div>
+        </div>
+      </Card>
+    </a>
   );
 }
