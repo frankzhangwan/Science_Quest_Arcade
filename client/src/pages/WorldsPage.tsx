@@ -59,18 +59,18 @@ function getBossQuestions(bossId: string, yearLevel: number, mutationLevel: numb
   if (!bossQs) return [];
 
   let effectiveYear = yearLevel;
-  if (mutationLevel === 1) effectiveYear = Math.min(yearLevel + 2, 9);
-  else if (mutationLevel >= 2) effectiveYear = 9;
+  if (mutationLevel === 1) effectiveYear = Math.min(yearLevel + 2, 8);
+  else if (mutationLevel >= 2) effectiveYear = 8;
 
   let baseQuestions: BossQ[];
   if (bossQs[effectiveYear]) baseQuestions = bossQs[effectiveYear];
-  else if (effectiveYear <= 6) baseQuestions = bossQs[5] || bossQs[7] || [];
-  else if (effectiveYear >= 8) baseQuestions = bossQs[9] || bossQs[7] || [];
-  else baseQuestions = bossQs[7] || [];
+  else if (effectiveYear <= 4) baseQuestions = bossQs[4] || bossQs[6] || [];
+  else if (effectiveYear >= 7) baseQuestions = bossQs[8] || bossQs[6] || [];
+  else baseQuestions = bossQs[6] || [];
 
   if (mutationLevel > 0) {
     const allTierQuestions: BossQ[] = [];
-    for (const tier of [5, 7, 9]) {
+    for (const tier of [4, 6, 8]) {
       if (bossQs[tier]) allTierQuestions.push(...bossQs[tier]);
     }
     const extraQuestions = allTierQuestions.filter(q => !baseQuestions.includes(q));
