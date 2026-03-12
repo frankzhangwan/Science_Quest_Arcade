@@ -683,6 +683,7 @@ export default function LobbyPage() {
               setMyStatus("idle");
             }}
             onComplete={(score, won) => submitScore(score, won)}
+            skipRewardSubmit
           />
         </div>
       );

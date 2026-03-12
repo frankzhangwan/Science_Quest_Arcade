@@ -5,11 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
   ArrowLeft, Star, Zap, Trophy, Heart, Timer, Play, RotateCcw,
-  CheckCircle, XCircle, ArrowRight, Sparkles, X, Coins
+  CheckCircle, XCircle, ArrowRight, Sparkles, X, Coins, Award, TrendingUp
 } from "lucide-react";
 import type { GameMode } from "@shared/schema";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
   MATCHING_THEMES, SORTING_THEMES, RUNNER_THEMES, MEMORY_THEMES,
   WORD_SCRAMBLE_THEMES, REACTION_TAP_THEMES, CLICKER_THEMES,
@@ -18,15 +19,25 @@ import {
 } from "@/lib/worldGameThemes";
 import { WORLDS } from "@/lib/gameData";
 
+interface GameRewards {
+  xp: number;
+  coins: number;
+  dailyBonus: { xp: number; coins: number } | null;
+  badgesEarned: string[];
+  itemsAwarded: string[];
+  activeUpgrades: string[];
+}
+
 interface GamePlayerProps {
   game: GameMode;
   onBack: () => void;
   onComplete: (score: number, won: boolean, difficulty: string) => void;
   yearLevel?: number;
   autoStart?: boolean;
+  skipRewardSubmit?: boolean;
 }
 
-export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7, autoStart = false }: GamePlayerProps) {
+export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7, autoStart = false, skipRewardSubmit = false }: GamePlayerProps) {
   const { user } = useAuth();
   const gemUpgradesEnabled = localStorage.getItem("cosmetic-gem-upgrades") !== "false";
   const upgradeUses = (user as any)?.upgradeExpirations as Record<string, number> | undefined;
@@ -43,6 +54,26 @@ export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7, au
   const [lives, setLives] = useState(3);
   const [gameOver, setGameOver] = useState(false);
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
+  const [rewards, setRewards] = useState<GameRewards | null>(null);
+  const [rewardsLoading, setRewardsLoading] = useState(false);
+  const rewardsSubmittedRef = useRef(false);
+
+  const submitGameResult = useCallback((finalScore: number, won: boolean, diff: string) => {
+    if (rewardsSubmittedRef.current) return;
+    rewardsSubmittedRef.current = true;
+    setRewardsLoading(true);
+    apiRequest("POST", "/api/game/result", {
+      gameId: game.id,
+      score: finalScore,
+      won,
+      difficulty: diff,
+      gemUpgradesDisabled: !gemUpgradesEnabled,
+    }).then(async (res) => {
+      const data = await res.json();
+      setRewards(data.rewards);
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+    }).catch(() => {}).finally(() => setRewardsLoading(false));
+  }, [game.id, gemUpgradesEnabled]);
 
   const handleGameEnd = useCallback((finalScore?: number) => {
     if (typeof finalScore === 'number') {
@@ -51,6 +82,13 @@ export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7, au
     setPhase("result");
     setGameOver(true);
   }, []);
+
+  useEffect(() => {
+    if (phase === "result" && !skipRewardSubmit && !rewardsSubmittedRef.current) {
+      const won = score >= 100;
+      submitGameResult(score, won, difficulty);
+    }
+  }, [phase, score, difficulty, skipRewardSubmit, submitGameResult]);
 
   const worldInfo = game.world ? WORLDS.find(w => w.id === game.world) : null;
 
@@ -240,10 +278,75 @@ export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7, au
             ) : (
               <Star className="w-16 h-16 text-blue-500 mx-auto mb-4" />
             )}
-            <h2 className="text-2xl font-black mb-2">{won ? "Awesome Job!" : "Good Try!"}</h2>
-            <p className="text-4xl font-black text-purple-500 mb-4">{score} pts</p>
+            <h2 className="text-2xl font-black mb-2" data-testid="text-result-title">{won ? "Awesome Job!" : "Good Try!"}</h2>
+            <p className="text-4xl font-black text-purple-500 mb-2" data-testid="text-result-score">{score} pts</p>
+
+            {rewardsLoading && (
+              <div className="flex items-center justify-center gap-2 text-muted-foreground mb-4">
+                <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1 }}>
+                  <Sparkles className="w-4 h-4" />
+                </motion.div>
+                <span className="text-sm">Calculating rewards...</span>
+              </div>
+            )}
+
+            {rewards && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mb-4 space-y-2"
+              >
+                <div className="flex items-center justify-center gap-4">
+                  <div className="flex items-center gap-1.5 bg-purple-500/15 text-purple-400 px-3 py-1.5 rounded-full" data-testid="text-xp-earned">
+                    <Zap className="w-4 h-4" />
+                    <span className="font-bold">+{rewards.xp} XP</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 bg-yellow-500/15 text-yellow-400 px-3 py-1.5 rounded-full" data-testid="text-coins-earned">
+                    <Coins className="w-4 h-4" />
+                    <span className="font-bold">+{rewards.coins} Coins</span>
+                  </div>
+                </div>
+
+                {rewards.dailyBonus && (
+                  <motion.div
+                    initial={{ scale: 0.8, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ delay: 0.3 }}
+                    className="flex items-center justify-center gap-1.5 bg-green-500/15 text-green-400 px-3 py-1.5 rounded-full text-sm mx-auto w-fit"
+                    data-testid="text-daily-bonus"
+                  >
+                    <TrendingUp className="w-3.5 h-3.5" />
+                    <span className="font-bold">Daily Bonus: +{rewards.dailyBonus.xp} XP, +{rewards.dailyBonus.coins} Coins</span>
+                  </motion.div>
+                )}
+
+                {rewards.badgesEarned.length > 0 && (
+                  <motion.div
+                    initial={{ scale: 0.8, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ delay: 0.5 }}
+                    className="flex flex-wrap items-center justify-center gap-2"
+                  >
+                    {rewards.badgesEarned.map((badge) => (
+                      <div key={badge} className="flex items-center gap-1 bg-amber-500/15 text-amber-400 px-2 py-1 rounded-full text-xs" data-testid={`badge-earned-${badge}`}>
+                        <Award className="w-3 h-3" />
+                        <span className="font-bold">{badge.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
+                      </div>
+                    ))}
+                  </motion.div>
+                )}
+
+                {rewards.activeUpgrades.length > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    <Sparkles className="w-3 h-3 inline mr-1" />
+                    Boosted by {rewards.activeUpgrades.length} active upgrade{rewards.activeUpgrades.length > 1 ? 's' : ''}!
+                  </p>
+                )}
+              </motion.div>
+            )}
+
             <div className="flex gap-3 justify-center">
-              <Button onClick={() => { setPhase("intro"); setScore(0); setGameOver(false); }} variant="outline" className="gap-2 font-bold" data-testid="button-play-again">
+              <Button onClick={() => { setPhase("intro"); setScore(0); setGameOver(false); setRewards(null); rewardsSubmittedRef.current = false; }} variant="outline" className="gap-2 font-bold" data-testid="button-play-again">
                 <RotateCcw className="w-4 h-4" /> Play Again
               </Button>
               <Button onClick={() => onComplete(score, won, difficulty)} className="gap-2 font-bold" data-testid="button-finish">

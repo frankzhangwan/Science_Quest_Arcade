@@ -830,20 +830,8 @@ export default function WorldsPage() {
           game={playingGame}
           yearLevel={yearLevel}
           onBack={() => setPlayingGame(null)}
-          onComplete={(score, won, difficulty) => {
-            apiRequest("POST", "/api/game/result", {
-              gameId: playingGame.id,
-              score,
-              won,
-              difficulty,
-              gemUpgradesDisabled: false,
-            }).then(() => {
-              queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-            }).catch(() => {});
+          onComplete={() => {
             setPlayingGame(null);
-            if (won) {
-              toast({ title: "Game Complete!", description: `You scored ${score} points in ${playingGame.name}!` });
-            }
           }}
         />
       </div>

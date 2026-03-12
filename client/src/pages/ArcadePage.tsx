@@ -89,37 +89,10 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
 
   const lockedSecrets = GAME_MODES.filter((g) => !g.world && isGameLocked(g));
 
-  const handleGameComplete = async (score: number, won: boolean, gameId: string, difficulty: string = "medium") => {
-    try {
-      const gemUpgradesDisabled = localStorage.getItem("cosmetic-gem-upgrades") === "false";
-      const res = await apiRequest("POST", "/api/game/result", { gameId, score, won, difficulty, gemUpgradesDisabled, isChallenge: !!challengeInfo });
-      const data = await res.json();
-      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/daily-challenge"] });
-      let desc = `You earned ${data.rewards.xp} XP and ${data.rewards.coins} coins!`;
-      const ups = data.rewards.activeUpgrades || [];
-      if (ups.includes("powerup-bonus-round")) desc += ` (includes +50 Bonus Round XP!)`;
-      if (ups.includes("powerup-comeback-king")) desc += ` (Comeback King +50% XP!)`;
-      if (data.rewards.dailyBonus) {
-        desc += ` Daily Challenge bonus: +${data.rewards.dailyBonus.xp} XP, +${data.rewards.dailyBonus.coins} coins!`;
-        if (ups.includes("powerup-daily-double")) desc += ` (Daily Double active!)`;
-      }
-      if (data.rewards.badgesEarned && data.rewards.badgesEarned.length > 0) {
-        desc += ` New badge${data.rewards.badgesEarned.length > 1 ? "s" : ""} earned!`;
-      }
-      if (data.rewards.itemsAwarded && data.rewards.itemsAwarded.length > 0) {
-        desc += ` New reward item${data.rewards.itemsAwarded.length > 1 ? "s" : ""} unlocked!`;
-      }
-      toast({
-        title: data.rewards.dailyBonus ? "Daily Challenge Complete!" : won ? "Great game!" : "Nice try!",
-        description: desc,
-      });
-    } catch {
-      onPlayGame(gameId, score);
-      onAddXP(Math.floor(score / 10));
-      if (score >= 100) onEarnBadge("first-quest");
-    }
+  const handleGameComplete = async () => {
+    queryClient.invalidateQueries({ queryKey: ["/api/daily-challenge"] });
     setPlayingGame(null);
+    setChallengeInfo(null);
   };
 
   if (playingGame) {
@@ -146,7 +119,7 @@ export default function ArcadePage({ badges, onPlayGame, onAddXP, onEarnBadge, y
         <GamePlayer
           game={playingGame}
           onBack={() => { setPlayingGame(null); setChallengeInfo(null); }}
-          onComplete={(score, won, diff) => handleGameComplete(score, won, playingGame.id, diff)}
+          onComplete={() => handleGameComplete()}
           yearLevel={yearLevel}
           autoStart={!!challengeInfo}
         />
