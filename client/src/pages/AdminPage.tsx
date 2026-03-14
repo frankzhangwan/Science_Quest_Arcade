@@ -18,7 +18,7 @@ import { useAuth } from "@/hooks/use-auth";
 import type { CommunityPack, Feedback } from "@shared/schema";
 import { BADGES } from "@/lib/gameData";
 
-type AdminTab = "feedback" | "packs" | "users" | "daily" | "tournaments";
+type AdminTab = "feedback" | "packs" | "users" | "daily" | "tournaments" | "gt-questions";
 
 interface AdminUser {
   id: number;
@@ -90,6 +90,7 @@ export default function AdminPage() {
     { id: "users", label: "Users", icon: Users },
     { id: "daily", label: "Daily", icon: Star },
     { id: "tournaments", label: "Tournaments", icon: Trophy },
+    { id: "gt-questions", label: "GT Questions", icon: Swords },
   ];
 
   return (
@@ -119,6 +120,7 @@ export default function AdminPage() {
         {tab === "users" && <UsersTab />}
         {tab === "daily" && <DailyTab />}
         {tab === "tournaments" && <TournamentsTab />}
+        {tab === "gt-questions" && <GTQuestionsTab />}
       </motion.div>
     </div>
   );
@@ -1073,6 +1075,307 @@ function TournamentsTab() {
           </div>
         )}
       </div>
+    </Card>
+  );
+}
+
+const GT_CATEGORIES = [
+  { key: "general", label: "General Science" },
+  { key: "space", label: "Space & Astronomy" },
+  { key: "biology", label: "Biology & Life Science" },
+  { key: "chemistry", label: "Chemistry & Elements" },
+  { key: "physics", label: "Physics & Forces" },
+  { key: "earth", label: "Earth Science & Geology" },
+  { key: "animals", label: "Animals & Ecosystems" },
+  { key: "human-body", label: "Human Body & Health" },
+  { key: "energy", label: "Energy & Electricity" },
+  { key: "weather", label: "Weather & Climate" },
+  { key: "ocean", label: "Oceans & Marine Life" },
+];
+
+function GTQuestionsTab() {
+  const { toast } = useToast();
+  const [newQ, setNewQ] = useState("");
+  const [newOpts, setNewOpts] = useState(["", "", "", ""]);
+  const [newCorrect, setNewCorrect] = useState(0);
+  const [newCategory, setNewCategory] = useState("general");
+  const [filterCategory, setFilterCategory] = useState("all");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editQ, setEditQ] = useState("");
+  const [editOpts, setEditOpts] = useState(["", "", "", ""]);
+  const [editCorrect, setEditCorrect] = useState(0);
+  const [editCategory, setEditCategory] = useState("general");
+
+  const { data: questions = [], isLoading } = useQuery<any[]>({
+    queryKey: ["/api/admin/gt-questions"],
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", "/api/admin/gt-questions", {
+        question: newQ,
+        options: newOpts,
+        correctIndex: newCorrect,
+        category: newCategory,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/gt-questions"] });
+      toast({ title: "Question Added!" });
+      setNewQ("");
+      setNewOpts(["", "", "", ""]);
+      setNewCorrect(0);
+    },
+    onError: () => toast({ title: "Failed to add question", variant: "destructive" }),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("PUT", `/api/admin/gt-questions/${id}`, {
+        question: editQ,
+        options: editOpts,
+        correctIndex: editCorrect,
+        category: editCategory,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/gt-questions"] });
+      toast({ title: "Question Updated!" });
+      setEditingId(null);
+    },
+    onError: () => toast({ title: "Failed to update", variant: "destructive" }),
+  });
+
+  const toggleMutation = useMutation({
+    mutationFn: async ({ id, active }: { id: number; active: boolean }) => {
+      await apiRequest("PUT", `/api/admin/gt-questions/${id}`, { active });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/gt-questions"] });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/admin/gt-questions/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/gt-questions"] });
+      toast({ title: "Question Deleted" });
+    },
+    onError: () => toast({ title: "Failed to delete", variant: "destructive" }),
+  });
+
+  const startEdit = (q: any) => {
+    setEditingId(q.id);
+    setEditQ(q.question);
+    setEditOpts([...q.options]);
+    setEditCorrect(q.correctIndex);
+    setEditCategory(q.category || "general");
+  };
+
+  const filtered = filterCategory === "all" ? questions : questions.filter((q: any) => q.category === filterCategory);
+  const activeCount = questions.filter((q: any) => q.active).length;
+  const canAdd = newQ.trim() && newOpts.every((o: string) => o.trim());
+
+  return (
+    <Card className="p-6 bg-card border-2 space-y-6">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <h2 className="text-xl font-black flex items-center gap-2">
+          <Swords className="w-5 h-5 text-purple-500" /> Grand Tournament Questions
+        </h2>
+        <Badge variant="outline" className="text-sm" data-testid="badge-gt-question-count">
+          {activeCount} active / {questions.length} total
+        </Badge>
+      </div>
+
+      <Card className="p-4 bg-muted/30 border space-y-3">
+        <h3 className="font-bold text-sm flex items-center gap-2"><Plus className="w-4 h-4" /> Add New Question</h3>
+        <Input
+          placeholder="Question text..."
+          value={newQ}
+          onChange={e => setNewQ(e.target.value)}
+          data-testid="input-gt-new-question"
+        />
+        <div className="grid grid-cols-2 gap-2">
+          {newOpts.map((opt, i) => (
+            <div key={i} className="flex items-center gap-1">
+              <Button
+                type="button"
+                size="sm"
+                variant={newCorrect === i ? "default" : "outline"}
+                onClick={() => setNewCorrect(i)}
+                className={`min-w-[32px] text-xs ${newCorrect === i ? "bg-green-600 hover:bg-green-700" : ""}`}
+                data-testid={`button-gt-correct-${i}`}
+              >
+                {String.fromCharCode(65 + i)}
+              </Button>
+              <Input
+                placeholder={`Option ${String.fromCharCode(65 + i)}`}
+                value={opt}
+                onChange={e => {
+                  const updated = [...newOpts];
+                  updated[i] = e.target.value;
+                  setNewOpts(updated);
+                }}
+                className="text-sm"
+                data-testid={`input-gt-option-${i}`}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <select
+            value={newCategory}
+            onChange={e => setNewCategory(e.target.value)}
+            className="border rounded px-2 py-1 text-sm bg-background"
+            data-testid="select-gt-category"
+          >
+            {GT_CATEGORIES.map(c => (
+              <option key={c.key} value={c.key}>{c.label}</option>
+            ))}
+          </select>
+          <Button
+            onClick={() => createMutation.mutate()}
+            disabled={!canAdd || createMutation.isPending}
+            className="bg-purple-600 hover:bg-purple-700 gap-1"
+            data-testid="button-gt-add-question"
+          >
+            {createMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+            Add Question
+          </Button>
+        </div>
+      </Card>
+
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-sm font-bold text-muted-foreground">Filter:</span>
+        <Button
+          size="sm"
+          variant={filterCategory === "all" ? "default" : "outline"}
+          onClick={() => setFilterCategory("all")}
+          className="text-xs"
+          data-testid="button-gt-filter-all"
+        >
+          All ({questions.length})
+        </Button>
+        {GT_CATEGORIES.map(c => {
+          const count = questions.filter((q: any) => q.category === c.key).length;
+          if (count === 0) return null;
+          return (
+            <Button
+              key={c.key}
+              size="sm"
+              variant={filterCategory === c.key ? "default" : "outline"}
+              onClick={() => setFilterCategory(c.key)}
+              className="text-xs"
+              data-testid={`button-gt-filter-${c.key}`}
+            >
+              {c.label} ({count})
+            </Button>
+          );
+        })}
+      </div>
+
+      {isLoading ? (
+        <div className="text-center py-8"><Loader2 className="w-6 h-6 animate-spin mx-auto" /></div>
+      ) : filtered.length === 0 ? (
+        <p className="text-muted-foreground text-center py-4">No questions yet. Add some above!</p>
+      ) : (
+        <div className="space-y-2 max-h-[500px] overflow-y-auto">
+          {filtered.map((q: any) => (
+            <div
+              key={q.id}
+              className={`p-3 border rounded-lg space-y-2 ${q.active ? "bg-card" : "bg-muted/50 opacity-60"}`}
+              data-testid={`gt-question-item-${q.id}`}
+            >
+              {editingId === q.id ? (
+                <div className="space-y-2">
+                  <Input value={editQ} onChange={e => setEditQ(e.target.value)} data-testid="input-gt-edit-question" />
+                  <div className="grid grid-cols-2 gap-2">
+                    {editOpts.map((opt, i) => (
+                      <div key={i} className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={editCorrect === i ? "default" : "outline"}
+                          onClick={() => setEditCorrect(i)}
+                          className={`min-w-[32px] text-xs ${editCorrect === i ? "bg-green-600 hover:bg-green-700" : ""}`}
+                        >
+                          {String.fromCharCode(65 + i)}
+                        </Button>
+                        <Input
+                          value={opt}
+                          onChange={e => {
+                            const updated = [...editOpts];
+                            updated[i] = e.target.value;
+                            setEditOpts(updated);
+                          }}
+                          className="text-sm"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={editCategory}
+                      onChange={e => setEditCategory(e.target.value)}
+                      className="border rounded px-2 py-1 text-sm bg-background"
+                    >
+                      {GT_CATEGORIES.map(c => (
+                        <option key={c.key} value={c.key}>{c.label}</option>
+                      ))}
+                    </select>
+                    <Button size="sm" onClick={() => updateMutation.mutate(q.id)} disabled={updateMutation.isPending} className="bg-green-600 hover:bg-green-700 gap-1">
+                      <Save className="w-3 h-3" /> Save
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setEditingId(null)}>Cancel</Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-sm">{q.question}</p>
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {q.options.map((opt: string, i: number) => (
+                          <Badge
+                            key={i}
+                            variant={i === q.correctIndex ? "default" : "outline"}
+                            className={`text-[10px] ${i === q.correctIndex ? "bg-green-600" : ""}`}
+                          >
+                            {String.fromCharCode(65 + i)}: {opt}
+                          </Badge>
+                        ))}
+                      </div>
+                      <div className="flex items-center gap-2 mt-1">
+                        <Badge variant="outline" className="text-[10px]">{q.category}</Badge>
+                        <span className="text-[10px] text-muted-foreground">by {q.createdBy}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => toggleMutation.mutate({ id: q.id, active: !q.active })}
+                        className={`text-xs ${q.active ? "text-green-600" : "text-red-500"}`}
+                        data-testid={`button-gt-toggle-${q.id}`}
+                      >
+                        {q.active ? <CheckCircle className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => startEdit(q)} data-testid={`button-gt-edit-${q.id}`}>
+                        <RefreshCw className="w-3 h-3" />
+                      </Button>
+                      <Button size="sm" variant="destructive" onClick={() => deleteMutation.mutate(q.id)} data-testid={`button-gt-delete-${q.id}`}>
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </Card>
   );
 }

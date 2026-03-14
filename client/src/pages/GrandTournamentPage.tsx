@@ -12,7 +12,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { DISTRICTS, GRAND_TOURNAMENT_EVENTS, GRAND_TOURNAMENT_PRIZES } from "@/lib/gameData";
 import { Link } from "wouter";
 
@@ -949,14 +949,40 @@ const QUICK_QUESTIONS = [
 ];
 
 function QuickPlayMatch({ onSubmit, isSubmitting, gameMode }: { onSubmit: (score: number) => void; isSubmitting: boolean; gameMode: string }) {
+  const { data: apiQuestions, isError: apiError } = useQuery<any[]>({
+    queryKey: ["/api/gt-questions/active"],
+  });
   const [playing, setPlaying] = useState(false);
   const [questionIdx, setQuestionIdx] = useState(0);
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
-  const [questions] = useState(() => [...QUICK_QUESTIONS].sort(() => Math.random() - 0.5).slice(0, 5));
+  const [questions, setQuestions] = useState<{ q: string; opts: string[]; ans: number }[]>([]);
   const [answered, setAnswered] = useState<number | null>(null);
   const [timeLeft, setTimeLeft] = useState(gameMode === "speed-round" ? 10 : 20);
   const [finished, setFinished] = useState(false);
+  const questionsInitialized = useRef(false);
+
+  useEffect(() => {
+    if (questionsInitialized.current) return;
+    if (apiError) {
+      setQuestions([...QUICK_QUESTIONS].sort(() => Math.random() - 0.5).slice(0, 5));
+      questionsInitialized.current = true;
+      return;
+    }
+    if (apiQuestions === undefined) return;
+    let pool: { q: string; opts: string[]; ans: number }[];
+    if (apiQuestions.length >= 5) {
+      pool = apiQuestions.map((aq: any) => ({
+        q: aq.question,
+        opts: aq.options as string[],
+        ans: aq.correctIndex,
+      }));
+    } else {
+      pool = QUICK_QUESTIONS;
+    }
+    setQuestions([...pool].sort(() => Math.random() - 0.5).slice(0, 5));
+    questionsInitialized.current = true;
+  }, [apiQuestions, apiError]);
 
   const currentQ = questions[questionIdx];
 
@@ -1005,6 +1031,10 @@ function QuickPlayMatch({ onSubmit, isSubmitting, gameMode }: { onSubmit: (score
         </Button>
       </div>
     );
+  }
+
+  if (questions.length === 0) {
+    return <Loader2 className="w-6 h-6 animate-spin mx-auto text-purple-400" />;
   }
 
   if (!playing) {

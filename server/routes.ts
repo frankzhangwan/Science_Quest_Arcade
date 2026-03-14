@@ -3669,6 +3669,122 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/admin/gt-questions", requireAdmin, async (req, res) => {
+    try {
+      const questions = await storage.getGrandTournamentQuestions();
+      res.json(questions);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get GT questions" });
+    }
+  });
+
+  app.post("/api/admin/gt-questions", requireAdmin, async (req, res) => {
+    try {
+      const { question, options, correctIndex, category } = req.body;
+      if (!question || typeof question !== "string" || question.trim().length < 5) {
+        return res.status(400).json({ message: "Question must be at least 5 characters" });
+      }
+      if (!Array.isArray(options) || options.length !== 4 || options.some((o: any) => typeof o !== "string" || !o.trim())) {
+        return res.status(400).json({ message: "Must provide exactly 4 non-empty options" });
+      }
+      if (typeof correctIndex !== "number" || !Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex > 3) {
+        return res.status(400).json({ message: "correctIndex must be an integer 0-3" });
+      }
+      const user = await storage.getUser(req.user!.id);
+      const q = await storage.createGrandTournamentQuestion({
+        question,
+        options,
+        correctIndex,
+        category: category || "general",
+        createdBy: user?.username || "admin",
+        active: true,
+        createdAt: new Date().toISOString(),
+      });
+      res.json(q);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create GT question" });
+    }
+  });
+
+  app.post("/api/admin/gt-questions/bulk", requireAdmin, async (req, res) => {
+    try {
+      const { questions } = req.body;
+      if (!Array.isArray(questions) || questions.length === 0) {
+        return res.status(400).json({ message: "Provide an array of questions" });
+      }
+      const user = await storage.getUser(req.user!.id);
+      const created = [];
+      for (const item of questions) {
+        if (!item.question || !item.options || item.options.length !== 4 || item.correctIndex === undefined) continue;
+        const q = await storage.createGrandTournamentQuestion({
+          question: item.question,
+          options: item.options,
+          correctIndex: item.correctIndex,
+          category: item.category || "general",
+          createdBy: user?.username || "admin",
+          active: true,
+          createdAt: new Date().toISOString(),
+        });
+        created.push(q);
+      }
+      res.json({ created: created.length, questions: created });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to bulk create GT questions" });
+    }
+  });
+
+  app.put("/api/admin/gt-questions/:id", requireAdmin, async (req, res) => {
+    try {
+      const { question, options, correctIndex, category, active } = req.body;
+      const updates: any = {};
+      if (question !== undefined) {
+        if (typeof question !== "string" || question.trim().length < 5) return res.status(400).json({ message: "Question must be at least 5 characters" });
+        updates.question = question;
+      }
+      if (options !== undefined) {
+        if (!Array.isArray(options) || options.length !== 4 || options.some((o: any) => typeof o !== "string" || !o.trim())) return res.status(400).json({ message: "Must provide exactly 4 non-empty options" });
+        updates.options = options;
+      }
+      if (correctIndex !== undefined) {
+        if (typeof correctIndex !== "number" || !Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex > 3) return res.status(400).json({ message: "correctIndex must be 0-3" });
+        updates.correctIndex = correctIndex;
+      }
+      if (category !== undefined) updates.category = category;
+      if (active !== undefined) updates.active = active;
+      const updated = await storage.updateGrandTournamentQuestion(Number(req.params.id), updates);
+      if (!updated) return res.status(404).json({ message: "Question not found" });
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update GT question" });
+    }
+  });
+
+  app.delete("/api/admin/gt-questions/:id", requireAdmin, async (req, res) => {
+    try {
+      const deleted = await storage.deleteGrandTournamentQuestion(Number(req.params.id));
+      if (!deleted) return res.status(404).json({ message: "Question not found" });
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete GT question" });
+    }
+  });
+
+  app.get("/api/gt-questions/active", async (req, res) => {
+    try {
+      const questions = await storage.getGrandTournamentQuestions(true);
+      const shuffled = [...questions].sort(() => Math.random() - 0.5);
+      res.json(shuffled.map(q => ({
+        id: q.id,
+        question: q.question,
+        options: q.options,
+        correctIndex: q.correctIndex,
+        category: q.category,
+      })));
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get active GT questions" });
+    }
+  });
+
   // === PACK EDITING ROUTE ===
   app.put("/api/community/packs/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);

@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, type Team, type InsertTeam, type NewsPost, type InsertNewsPost, type NewsComment, type InsertNewsComment, type NewsReaction, type ChatMessage, type InsertChatMessage, type Tournament, type InsertTournament, type TournamentEntry, type InsertTournamentEntry, type Trade, type InsertTrade, type ClanBattle, type InsertClanBattle, type GrandTournament, type InsertGrandTournament, type GrandTournamentEntry, type InsertGrandTournamentEntry, type DistrictBattle, type InsertDistrictBattle, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans, teams, newsPosts, newsComments, newsReactions, chatMessages, tournaments, tournamentEntries, trades, clanBattles, grandTournaments, grandTournamentEntries, districtBattles } from "@shared/schema";
+import { type User, type InsertUser, type DailyChallenge, type InsertDailyChallenge, type ShopItem, type InsertShopItem, type CommunityPack, type InsertCommunityPack, type CommunityQuestion, type InsertCommunityQuestion, type CommunityReaction, type Feedback, type InsertFeedback, type Clan, type InsertClan, type Team, type InsertTeam, type NewsPost, type InsertNewsPost, type NewsComment, type InsertNewsComment, type NewsReaction, type ChatMessage, type InsertChatMessage, type Tournament, type InsertTournament, type TournamentEntry, type InsertTournamentEntry, type Trade, type InsertTrade, type ClanBattle, type InsertClanBattle, type GrandTournament, type InsertGrandTournament, type GrandTournamentEntry, type InsertGrandTournamentEntry, type DistrictBattle, type InsertDistrictBattle, type GrandTournamentQuestion, type InsertGrandTournamentQuestion, users, dailyChallenges, shopItems, communityPacks, communityQuestions, communityReactions, feedback, clans, teams, newsPosts, newsComments, newsReactions, chatMessages, tournaments, tournamentEntries, trades, clanBattles, grandTournaments, grandTournamentEntries, districtBattles, grandTournamentQuestions } from "@shared/schema";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq, desc, and, sql } from "drizzle-orm";
 import pg from "pg";
@@ -109,6 +109,10 @@ export interface IStorage {
   getDistrictBattleByKey(month: string, eventId: string, district1: string, district2?: string): Promise<DistrictBattle | undefined>;
   createDistrictBattle(battle: InsertDistrictBattle): Promise<DistrictBattle>;
   updateDistrictBattle(id: number, updates: Partial<InsertDistrictBattle>): Promise<DistrictBattle | undefined>;
+  getGrandTournamentQuestions(activeOnly?: boolean): Promise<GrandTournamentQuestion[]>;
+  createGrandTournamentQuestion(q: InsertGrandTournamentQuestion): Promise<GrandTournamentQuestion>;
+  updateGrandTournamentQuestion(id: number, updates: Partial<InsertGrandTournamentQuestion>): Promise<GrandTournamentQuestion | undefined>;
+  deleteGrandTournamentQuestion(id: number): Promise<boolean>;
   sessionStore: session.Store;
 }
 
@@ -622,6 +626,28 @@ export class DatabaseStorage implements IStorage {
   async updateDistrictBattle(id: number, updates: Partial<InsertDistrictBattle>): Promise<DistrictBattle | undefined> {
     const [updated] = await db.update(districtBattles).set(updates).where(eq(districtBattles.id, id)).returning();
     return updated;
+  }
+
+  async getGrandTournamentQuestions(activeOnly?: boolean): Promise<GrandTournamentQuestion[]> {
+    if (activeOnly) {
+      return db.select().from(grandTournamentQuestions).where(eq(grandTournamentQuestions.active, true)).orderBy(desc(grandTournamentQuestions.id));
+    }
+    return db.select().from(grandTournamentQuestions).orderBy(desc(grandTournamentQuestions.id));
+  }
+
+  async createGrandTournamentQuestion(q: InsertGrandTournamentQuestion): Promise<GrandTournamentQuestion> {
+    const [created] = await db.insert(grandTournamentQuestions).values(q).returning();
+    return created;
+  }
+
+  async updateGrandTournamentQuestion(id: number, updates: Partial<InsertGrandTournamentQuestion>): Promise<GrandTournamentQuestion | undefined> {
+    const [updated] = await db.update(grandTournamentQuestions).set(updates).where(eq(grandTournamentQuestions.id, id)).returning();
+    return updated;
+  }
+
+  async deleteGrandTournamentQuestion(id: number): Promise<boolean> {
+    const result = await db.delete(grandTournamentQuestions).where(eq(grandTournamentQuestions.id, id)).returning();
+    return result.length > 0;
   }
 }
 

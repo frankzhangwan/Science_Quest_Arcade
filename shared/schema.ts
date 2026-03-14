@@ -511,3 +511,18 @@ export const districtBattles = pgTable("district_battles", {
 export const insertDistrictBattleSchema = createInsertSchema(districtBattles).omit({ id: true });
 export type InsertDistrictBattle = z.infer<typeof insertDistrictBattleSchema>;
 export type DistrictBattle = typeof districtBattles.$inferSelect;
+
+export const grandTournamentQuestions = pgTable("grand_tournament_questions", {
+  id: serial("id").primaryKey(),
+  question: text("question").notNull(),
+  options: jsonb("options").notNull().$type<string[]>(),
+  correctIndex: integer("correct_index").notNull(),
+  category: text("category").notNull().default("general"),
+  createdBy: text("created_by").notNull(),
+  active: boolean("active").notNull().default(true),
+  createdAt: text("created_at").notNull(),
+});
+
+export const insertGrandTournamentQuestionSchema = createInsertSchema(grandTournamentQuestions).omit({ id: true });
+export type InsertGrandTournamentQuestion = z.infer<typeof insertGrandTournamentQuestionSchema>;
+export type GrandTournamentQuestion = typeof grandTournamentQuestions.$inferSelect;
