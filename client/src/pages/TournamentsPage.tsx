@@ -769,9 +769,10 @@ function TournamentPlay({ tournament, onFinish, userId }: { tournament: Tourname
       if (data.rewards.gems > 0) parts.push(`${data.rewards.gems} gems`);
       if (data.rewards.tournamentXp > 0) parts.push(`${data.rewards.tournamentXp} Tournament XP`);
       const rankText = data.rewards.rank ? ` Rank #${data.rewards.rank}!` : "";
+      const noteText = data.rewards.note ? ` ${data.rewards.note}` : "";
       toast({
-        title: data.rewards.rank === 1 ? "🏆 Tournament Champion!" : "Tournament Round Complete!",
-        description: `You scored ${score} points!${rankText} Earned ${parts.join(", ")}.`,
+        title: `Tournament Round Complete! ${rankText}`,
+        description: `You scored ${score} points! Earned ${parts.join(", ")}.${noteText}`,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       onFinish();

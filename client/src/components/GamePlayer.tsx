@@ -11,6 +11,7 @@ import type { GameMode } from "@shared/schema";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import {
   MATCHING_THEMES, SORTING_THEMES, RUNNER_THEMES, MEMORY_THEMES,
   WORD_SCRAMBLE_THEMES, REACTION_TAP_THEMES, CLICKER_THEMES,
@@ -39,6 +40,7 @@ interface GamePlayerProps {
 
 export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7, autoStart = false, skipRewardSubmit = false }: GamePlayerProps) {
   const { user } = useAuth();
+  const { toast } = useToast();
   const gemUpgradesEnabled = localStorage.getItem("cosmetic-gem-upgrades") !== "false";
   const upgradeUses = (user as any)?.upgradeExpirations as Record<string, number> | undefined;
   const isUpActive = (id: string) => {
@@ -72,8 +74,20 @@ export default function GamePlayer({ game, onBack, onComplete, yearLevel = 7, au
       const data = await res.json();
       setRewards(data.rewards);
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      const r = data.rewards;
+      if (r) {
+        const parts = [];
+        if (r.xp) parts.push(`+${r.xp} XP`);
+        if (r.coins) parts.push(`+${r.coins} Coins`);
+        if (r.dailyBonus) parts.push(`Daily Bonus: +${r.dailyBonus.xp} XP, +${r.dailyBonus.coins} Coins`);
+        if (r.badgesEarned?.length > 0) parts.push(`${r.badgesEarned.length} badge${r.badgesEarned.length > 1 ? 's' : ''} earned!`);
+        toast({
+          title: won ? "Awesome Job!" : "Good Try!",
+          description: parts.join(" | "),
+        });
+      }
     }).catch(() => {}).finally(() => setRewardsLoading(false));
-  }, [game.id, gemUpgradesEnabled]);
+  }, [game.id, gemUpgradesEnabled, toast]);
 
   const handleGameEnd = useCallback((finalScore?: number) => {
     if (typeof finalScore === 'number') {
