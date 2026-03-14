@@ -11,7 +11,8 @@ import {
   FlaskConical, Waves, Award, Medal, Skull, Moon, Frame, Square,
   Gamepad2, Mountain, Droplets, Anchor, Bug, Settings,
   Calendar, Package, Box, PartyPopper, CircleDot, HelpCircle,
-  Heart, Minus, Plus, EyeOff, Hourglass
+  Heart, Minus, Plus, EyeOff, Hourglass, TrendingUp, Wallet,
+  Search, ShieldCheck
 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -29,6 +30,7 @@ const ICON_MAP: Record<string, any> = {
   Rocket, Circle, Dna, Rainbow, Timer, GraduationCap, Brain,
   Magnet, Snowflake, Orbit, Globe, Eye, FlaskConical, Waves, Gift, Award, Medal, Skull, Moon,
   Frame, Square, Gamepad2, Gem, Mountain, Droplets, Anchor, Bug, Settings, Heart, EyeOff, Hourglass,
+  TrendingUp, Wallet, Search, ShieldCheck,
 };
 
 const RARITY_COLORS: Record<string, string> = {
@@ -107,7 +109,19 @@ const REWARD_SOURCE_LABELS: Record<string, string> = {
   "games:100": "Play 100 Total Games",
 };
 
-const COSMETIC_UPGRADE_IDS = new Set(["upgrade-golden-profile"]);
+const COSMETIC_UPGRADE_IDS = new Set([
+  "upgrade-golden-profile",
+  "upgrade-diamond-profile",
+  "upgrade-permanent-xp",
+  "upgrade-permanent-coins",
+  "upgrade-daily-gems",
+  "upgrade-vip-leaderboard",
+  "upgrade-rainbow-name",
+  "upgrade-auto-streak",
+  "upgrade-treasure-hunter",
+  "upgrade-elite-border",
+  "upgrade-science-star",
+]);
 
 const GEM_UPGRADES: { id: string; name: string; description: string; icon: string; price: number; rarity: string; requiredLevel?: number }[] = [
   { id: "upgrade-xp-boost", name: "XP Boost", description: "Earn 2x XP from all games! (1 use per game)", icon: "Zap", price: 10, rarity: "epic" },
@@ -119,6 +133,16 @@ const GEM_UPGRADES: { id: string; name: string; description: string; icon: strin
   { id: "upgrade-double-coins", name: "Double Coins", description: "Earn 2x coins from all games! (1 use per game)", icon: "Coins", price: 20, rarity: "legendary", requiredLevel: 15 },
   { id: "upgrade-boss-rush", name: "Boss Rush Mode", description: "Earn 1.5x XP and coins from all boss battles! (1 use per fight)", icon: "Swords", price: 25, rarity: "legendary", requiredLevel: 20 },
   { id: "upgrade-lab-mastery", name: "Lab Mastery", description: "Earn 3x XP and coins from all lab experiments! (1 use per lab)", icon: "FlaskConical", price: 30, rarity: "legendary", requiredLevel: 25 },
+  { id: "upgrade-diamond-profile", name: "Diamond Profile", description: "Your profile sparkles with a stunning diamond border! (Permanent)", icon: "Diamond", price: 35, rarity: "legendary", requiredLevel: 10 },
+  { id: "upgrade-permanent-xp", name: "XP Mastery", description: "Permanently earn +15% XP from all games forever!", icon: "TrendingUp", price: 40, rarity: "legendary", requiredLevel: 15 },
+  { id: "upgrade-permanent-coins", name: "Coin Mastery", description: "Permanently earn +15% coins from all games forever!", icon: "Wallet", price: 45, rarity: "legendary", requiredLevel: 15 },
+  { id: "upgrade-daily-gems", name: "Daily Gems", description: "Earn +2 bonus gems every time you claim daily rewards! (Permanent)", icon: "Gift", price: 50, rarity: "legendary", requiredLevel: 20 },
+  { id: "upgrade-vip-leaderboard", name: "VIP Badge", description: "Show a VIP crown next to your name on leaderboards! (Permanent)", icon: "Crown", price: 25, rarity: "epic", requiredLevel: 10 },
+  { id: "upgrade-rainbow-name", name: "Rainbow Name", description: "Your username shimmers with rainbow colours everywhere! (Permanent)", icon: "Palette", price: 30, rarity: "legendary", requiredLevel: 15 },
+  { id: "upgrade-auto-streak", name: "Auto Streak Protector", description: "Never lose your daily streak again — permanent protection!", icon: "ShieldCheck", price: 60, rarity: "legendary", requiredLevel: 25 },
+  { id: "upgrade-treasure-hunter", name: "Treasure Hunter", description: "Find 5-15 bonus coins hidden in every game! (Permanent)", icon: "Search", price: 35, rarity: "epic", requiredLevel: 10 },
+  { id: "upgrade-elite-border", name: "Elite Border", description: "An exclusive elite border for your profile! (Permanent)", icon: "Frame", price: 20, rarity: "epic", requiredLevel: 8 },
+  { id: "upgrade-science-star", name: "Science Star", description: "Permanently earn +10% XP AND +10% coins from everything!", icon: "Star", price: 55, rarity: "legendary", requiredLevel: 30 },
 ];
 
 const COIN_STYLE_COLORS: Record<string, { icon: string; text: string; anim: string }> = {
@@ -1163,11 +1187,11 @@ export default function ShopPage() {
                       <Button
                         size="sm"
                         className="font-bold bg-gradient-to-r from-orange-500 to-amber-500 border-0 text-white hover:opacity-90"
-                        disabled={!canAfford || buyUpgradeMutation.isPending || levelLocked}
+                        disabled={!canAfford || buyUpgradeMutation.isPending || levelLocked || (isCosmeticUpgrade && active)}
                         onClick={() => buyUpgradeMutation.mutate({ upgradeId: upgrade.id })}
                         data-testid={`button-buy-upgrade-${upgrade.id}`}
                       >
-                        {buyUpgradeMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : levelLocked ? <Lock className="w-3 h-3" /> : active ? "Buy More" : "Buy"}
+                        {buyUpgradeMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : levelLocked ? <Lock className="w-3 h-3" /> : (isCosmeticUpgrade && active) ? "Owned" : active ? "Buy More" : "Buy"}
                       </Button>
                     </div>
                   </Card>

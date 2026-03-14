@@ -442,6 +442,23 @@ export async function registerRoutes(
         coinsEarned = Math.floor(coinsEarned * 1.25);
         activeUpgrades.push("upgrade-coin-magnet");
       }
+      if (user.inventory?.includes("upgrade-permanent-xp")) {
+        xpEarned = Math.floor(xpEarned * 1.15);
+        activeUpgrades.push("upgrade-permanent-xp");
+      }
+      if (user.inventory?.includes("upgrade-permanent-coins")) {
+        coinsEarned = Math.floor(coinsEarned * 1.15);
+        activeUpgrades.push("upgrade-permanent-coins");
+      }
+      if (user.inventory?.includes("upgrade-treasure-hunter")) {
+        coinsEarned += Math.floor(Math.random() * 10) + 5;
+        activeUpgrades.push("upgrade-treasure-hunter");
+      }
+      if (user.inventory?.includes("upgrade-science-star")) {
+        xpEarned = Math.floor(xpEarned * 1.1);
+        coinsEarned = Math.floor(coinsEarned * 1.1);
+        activeUpgrades.push("upgrade-science-star");
+      }
       if (!won && user.inventory.includes("powerup-comeback-king")) {
         xpEarned = Math.floor(xpEarned * 1.5);
         activeUpgrades.push("powerup-comeback-king");
@@ -506,6 +523,9 @@ export async function registerRoutes(
             if (daysSinceShield >= 7) {
               shielded = true;
             }
+          }
+          if (!shielded && user.inventory?.includes("upgrade-auto-streak")) {
+            shielded = true;
           }
           if (!shielded && activePotionIds.includes("potion-shield")) {
             shielded = true;
@@ -2862,6 +2882,22 @@ export async function registerRoutes(
     }
   });
 
+  const GEM_UPGRADE_REQUIRED_LEVEL: Record<string, number> = {
+    "upgrade-double-coins": 15,
+    "upgrade-boss-rush": 20,
+    "upgrade-lab-mastery": 25,
+    "upgrade-diamond-profile": 10,
+    "upgrade-permanent-xp": 15,
+    "upgrade-permanent-coins": 15,
+    "upgrade-daily-gems": 20,
+    "upgrade-vip-leaderboard": 10,
+    "upgrade-rainbow-name": 15,
+    "upgrade-auto-streak": 25,
+    "upgrade-treasure-hunter": 10,
+    "upgrade-elite-border": 8,
+    "upgrade-science-star": 30,
+  };
+
   const GEM_UPGRADE_CATALOG: Record<string, number> = {
     "upgrade-xp-boost": 10,
     "upgrade-coin-magnet": 8,
@@ -2872,9 +2908,31 @@ export async function registerRoutes(
     "upgrade-double-coins": 20,
     "upgrade-boss-rush": 25,
     "upgrade-lab-mastery": 30,
+    "upgrade-diamond-profile": 35,
+    "upgrade-permanent-xp": 40,
+    "upgrade-permanent-coins": 45,
+    "upgrade-daily-gems": 50,
+    "upgrade-vip-leaderboard": 25,
+    "upgrade-rainbow-name": 30,
+    "upgrade-auto-streak": 60,
+    "upgrade-treasure-hunter": 35,
+    "upgrade-elite-border": 20,
+    "upgrade-science-star": 55,
   };
 
-  const COSMETIC_UPGRADES = new Set(["upgrade-golden-profile"]);
+  const COSMETIC_UPGRADES = new Set([
+    "upgrade-golden-profile",
+    "upgrade-diamond-profile",
+    "upgrade-permanent-xp",
+    "upgrade-permanent-coins",
+    "upgrade-daily-gems",
+    "upgrade-vip-leaderboard",
+    "upgrade-rainbow-name",
+    "upgrade-auto-streak",
+    "upgrade-treasure-hunter",
+    "upgrade-elite-border",
+    "upgrade-science-star",
+  ]);
 
   function isUpgradeActive(user: any, upgradeId: string): boolean {
     if (!user.inventory?.includes(upgradeId)) return false;
@@ -2922,7 +2980,15 @@ export async function registerRoutes(
       if (!user) return res.status(404).json({ message: "User not found" });
       const userGems = (user as any).gems || 0;
       if (userGems < price) return res.status(400).json({ message: "Not enough gems!" });
+      const requiredLvl = GEM_UPGRADE_REQUIRED_LEVEL[upgradeId] || 0;
+      if (requiredLvl > 0 && !user.isAdmin) {
+        const userLevel = Math.floor(user.xp / 100) + 1;
+        if (userLevel < requiredLvl) return res.status(400).json({ message: `Requires level ${requiredLvl}!` });
+      }
       const inventory = user.inventory || [];
+      if (COSMETIC_UPGRADES.has(upgradeId) && inventory.includes(upgradeId)) {
+        return res.status(400).json({ message: "You already own this permanent upgrade!" });
+      }
       const newInventory = inventory.includes(upgradeId) ? inventory : [...inventory, upgradeId];
       const uses = { ...((user as any).upgradeExpirations as Record<string, number>) || {} };
       uses[upgradeId] = (uses[upgradeId] || 0) + 1;
@@ -2983,9 +3049,13 @@ export async function registerRoutes(
         coins: (user.coins || 0) + reward.coins,
         xp: (user.xp || 0) + reward.xp,
       };
-      if (reward.gems) updates.gems = ((user as any).gems || 0) + reward.gems;
+      let totalGems = reward.gems || 0;
+      if (user.inventory?.includes("upgrade-daily-gems")) {
+        totalGems += 2;
+      }
+      if (totalGems > 0) updates.gems = ((user as any).gems || 0) + totalGems;
       await storage.updateUser(user.id, updates);
-      res.json({ success: true, reward, streak: newStreak, dayIndex });
+      res.json({ success: true, reward: { ...reward, gems: totalGems }, streak: newStreak, dayIndex });
     } catch (error) {
       res.status(500).json({ message: "Failed to claim daily reward" });
     }
@@ -3989,6 +4059,74 @@ export async function registerRoutes(
     }
   });
 
+  async function distributeTournamentEndRewards(tournament: any) {
+    try {
+      const entries = await storage.getTournamentEntries(tournament.id);
+      const completedEntries = entries.filter((e: any) => e.completed);
+      if (completedEntries.length === 0) return;
+
+      const sorted = [...completedEntries].sort((a: any, b: any) => b.score - a.score || a.timeTaken - b.timeTaken);
+      const allShopItems = await storage.getShopItems();
+      const tournamentRewards = allShopItems.filter((i: any) => i.rewardSource === "tournament:winner");
+
+      for (let i = 0; i < sorted.length; i++) {
+        const entry = sorted[i];
+        const rank = i + 1;
+        let gemsEarned = 0;
+        const gemMultiplier = rank === 1 ? 1 : rank === 2 ? 0.5 : rank === 3 ? 0.25 : 0;
+        gemsEarned = Math.floor((tournament.gemReward || 5) * gemMultiplier);
+
+        const xpBonus = rank === 1 ? 100 : rank === 2 ? 60 : rank === 3 ? 30 : 10;
+        const coinBonus = rank === 1 ? 200 : rank === 2 ? 100 : rank === 3 ? 50 : 20;
+
+        if (tournament.scope === "individual" && entry.userId) {
+          const u = await storage.getUser(entry.userId);
+          if (u) {
+            const updates: any = {
+              xp: u.xp + xpBonus,
+              coins: u.coins + coinBonus,
+            };
+            if (gemsEarned > 0) updates.gems = (u.gems || 0) + gemsEarned;
+            if (rank === 1) {
+              const items: string[] = [];
+              for (const ri of tournamentRewards) {
+                if (!u.inventory.includes(ri.id)) items.push(ri.id);
+              }
+              if (items.length > 0) updates.inventory = [...u.inventory, ...items];
+              if (!u.badges.includes("tournament-champion")) updates.badges = [...u.badges, "tournament-champion"];
+              updates.tournamentWins = (u.tournamentWins || 0) + 1;
+            }
+            await storage.updateUser(u.id, updates);
+          }
+        } else if (tournament.scope === "team" && entry.teamId) {
+          const teamMembers = await storage.getTeamMembers(entry.teamId);
+          for (const member of teamMembers) {
+            const memberUser = await storage.getUser(member.id);
+            if (memberUser) {
+              const updates: any = {
+                xp: memberUser.xp + xpBonus,
+                coins: memberUser.coins + coinBonus,
+              };
+              if (gemsEarned > 0) updates.gems = (memberUser.gems || 0) + gemsEarned;
+              if (rank === 1) {
+                const items: string[] = [];
+                for (const ri of tournamentRewards) {
+                  if (!memberUser.inventory.includes(ri.id)) items.push(ri.id);
+                }
+                if (items.length > 0) updates.inventory = [...memberUser.inventory, ...items];
+                if (!memberUser.badges.includes("tournament-champion")) updates.badges = [...memberUser.badges, "tournament-champion"];
+                updates.tournamentWins = (memberUser.tournamentWins || 0) + 1;
+              }
+              await storage.updateUser(memberUser.id, updates);
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.error("Failed to distribute tournament end rewards:", err);
+    }
+  }
+
   app.get("/api/tournaments", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
@@ -4001,6 +4139,9 @@ export async function registerRoutes(
         if (newStatus !== t.status) {
           await storage.updateTournament(t.id, { status: newStatus } as any);
           t.status = newStatus;
+          if (newStatus === "completed") {
+            await distributeTournamentEndRewards(t);
+          }
         }
       }
       res.json(allTournaments);
@@ -4175,7 +4316,6 @@ export async function registerRoutes(
         const baseCoin = tournament.coinReward || 50;
         const xpEarned = Math.floor(baseXp * 0.3) + Math.floor((score || 0) / 5);
         const coinsEarned = Math.floor(baseCoin * 0.3) + Math.floor((score || 0) / 10);
-        let gemsEarned = 0;
 
         const allEntries = await storage.getTournamentEntries(tournamentId);
         const completedEntries = allEntries.filter(e => e.completed || e.id === entry.id);
@@ -4185,34 +4325,12 @@ export async function registerRoutes(
           return sb - sa;
         });
         const rank = sorted.findIndex(e => e.id === entry.id) + 1;
-        const itemsAwarded: string[] = [];
-        if (rank <= 3) {
-          const gemMultiplier = rank === 1 ? 1 : rank === 2 ? 0.5 : 0.25;
-          gemsEarned = Math.floor((tournament.gemReward || 5) * gemMultiplier);
-          if (rank === 1) {
-            const allShopItems = await storage.getShopItems();
-            const tournamentRewards = allShopItems.filter(i => i.rewardSource === "tournament:winner");
-            for (const ri of tournamentRewards) {
-              if (!user.inventory.includes(ri.id)) {
-                itemsAwarded.push(ri.id);
-              }
-            }
-            const badgeUpdates: any = {};
-            if (!user.badges.includes("tournament-champion")) {
-              badgeUpdates.badges = [...user.badges, "tournament-champion"];
-            }
-            badgeUpdates.tournamentWins = (user.tournamentWins || 0) + 1;
-            await storage.updateUser(user.id, badgeUpdates);
-          }
-        }
 
-        const tournamentXpEarned = Math.floor(xpEarned * 0.5) + (rank === 1 ? 50 : rank === 2 ? 30 : rank === 3 ? 15 : 5);
+        const tournamentXpEarned = Math.floor(xpEarned * 0.5) + 5;
         const userUpdates: any = { xp: user.xp + xpEarned, coins: user.coins + coinsEarned, tournamentXp: (user.tournamentXp || 0) + tournamentXpEarned };
-        if (gemsEarned > 0) userUpdates.gems = (user.gems || 0) + gemsEarned;
-        if (itemsAwarded.length > 0) userUpdates.inventory = [...user.inventory, ...itemsAwarded];
         await storage.updateUser(user.id, userUpdates);
 
-        res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned, gems: gemsEarned, items: itemsAwarded, tournamentXp: tournamentXpEarned, rank } });
+        res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned, gems: 0, items: [], tournamentXp: tournamentXpEarned, rank, note: "Final rank rewards are given when the tournament ends!" } });
       } else {
         if (!user.teamId) return res.status(400).json({ message: "You need to be on a team" });
         entry = await storage.getTournamentEntry(tournamentId, user.teamId);
@@ -4239,42 +4357,12 @@ export async function registerRoutes(
 
         const xpEarned = Math.floor((score || 0) / 5);
         const coinsEarned = Math.floor((score || 0) / 10);
-        let gemsEarned = 0;
-
-        const itemsAwarded: string[] = [];
-        if (allPlayed) {
-          const allEntries = await storage.getTournamentEntries(tournamentId);
-          const sorted = [...allEntries].sort((a, b) => b.score - a.score);
-          if (sorted[0]?.id === entry.id && sorted.length >= 2) {
-            gemsEarned = tournament.gemReward || 5;
-            const allShopItems = await storage.getShopItems();
-            const tournamentRewards = allShopItems.filter(i => i.rewardSource === "tournament:winner");
-            const teamMembers = await storage.getTeamMembers(user.teamId);
-            for (const member of teamMembers) {
-              const memberUser = await storage.getUser(member.id);
-              if (memberUser) {
-                const memberItems: string[] = [];
-                for (const ri of tournamentRewards) {
-                  if (!memberUser.inventory.includes(ri.id)) memberItems.push(ri.id);
-                }
-                const memberBadges = [...memberUser.badges];
-                if (!memberBadges.includes("tournament-champion")) memberBadges.push("tournament-champion");
-                await storage.updateUser(member.id, {
-                  gems: (memberUser.gems || 0) + (gemsEarned || 0),
-                  inventory: [...memberUser.inventory, ...memberItems],
-                  badges: memberBadges,
-                  tournamentWins: (memberUser.tournamentWins || 0) + 1,
-                } as any);
-              }
-            }
-          }
-        }
 
         const teamTournamentXpEarned = Math.floor(xpEarned * 0.4) + 5;
         const userUpdates: any = { xp: user.xp + xpEarned, coins: user.coins + coinsEarned, tournamentXp: (user.tournamentXp || 0) + teamTournamentXpEarned };
         await storage.updateUser(user.id, userUpdates);
 
-        res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned, gems: gemsEarned, items: itemsAwarded, tournamentXp: teamTournamentXpEarned } });
+        res.json({ entry: updated, rewards: { xp: xpEarned, coins: coinsEarned, gems: 0, items: [], tournamentXp: teamTournamentXpEarned, note: "Final rank rewards are given when the tournament ends!" } });
       }
     } catch (error) {
       res.status(500).json({ message: "Failed to submit score" });
