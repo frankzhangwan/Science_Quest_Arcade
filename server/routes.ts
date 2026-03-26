@@ -86,6 +86,7 @@ export async function registerRoutes(
       }
     } catch (e) {}
 
+    async function seedWithRetry(attempt = 1): Promise<void> {
     try {
       const existing = await storage.getShopItems();
       {
@@ -307,8 +308,16 @@ export async function registerRoutes(
         console.log(`Seeded/updated ${items.length} shop items`);
       }
     } catch (e) {
-      console.error("Failed to seed shop items:", e);
+      console.error(`Failed to seed shop items (attempt ${attempt}):`, e);
+      if (attempt < 5) {
+        const delay = attempt * 3000;
+        console.log(`Retrying seed in ${delay / 1000}s...`);
+        await new Promise(r => setTimeout(r, delay));
+        return seedWithRetry(attempt + 1);
+      }
     }
+    }
+    seedWithRetry();
   })();
 
   app.get("/api/daily-challenge", async (req, res) => {
