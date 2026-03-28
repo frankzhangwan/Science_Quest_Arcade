@@ -20,6 +20,7 @@ import type { LucideIcon } from "lucide-react";
 interface LeaderboardUser {
   id: number;
   username: string;
+  displayName?: string | null;
   xp: number;
   level: number;
   coins: number;
@@ -354,7 +355,7 @@ export default function LeaderboardPage() {
                         title={leader.isOnline ? "Online" : "Offline"}
                       />
                     </div>
-                    <p className="font-bold text-sm truncate">{leader.username}</p>
+                    <p className="font-bold text-sm truncate">{leader.displayName || leader.username}</p>
                     <div className="flex items-center justify-center gap-1 mt-1">
                       <PodiumIcon className={`w-4 h-4 ${podiumIdx === 0 ? "text-yellow-500" : podiumIdx === 1 ? "text-gray-400" : "text-amber-600"}`} />
                       <span className="text-xs font-bold">#{podiumIdx + 1}</span>
@@ -413,7 +414,7 @@ export default function LeaderboardPage() {
                       />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-bold text-sm truncate">{leader.username}</p>
+                      <p className="font-bold text-sm truncate">{leader.displayName || leader.username}</p>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <span>Lv.{leader.level}</span>
                         <span>-</span>

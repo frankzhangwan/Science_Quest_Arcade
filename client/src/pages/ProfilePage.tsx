@@ -11,7 +11,7 @@ import {
   Snowflake, Orbit, Skull, Moon, Globe, Gem, Waves, Cpu, Heart,
   Gamepad2, Diamond, ShoppingBag, MapPin, TrendingUp, Coins,
   Square, Circle, Rainbow, Palette, Frame, Eye,
-  Telescope, Mountain, Wind, Sun, Hexagon, Footprints, RefreshCw, Users
+  Telescope, Mountain, Wind, Sun, Hexagon, Footprints, RefreshCw, Users, Pencil
 } from "lucide-react";
 import { BADGES, AVATARS, SHOP_AVATARS, getXPForLevel, type AvatarCategory } from "@/lib/gameData";
 import { motion } from "framer-motion";
@@ -211,7 +211,24 @@ export default function ProfilePage({
 }: ProfilePageProps) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [editingDisplayName, setEditingDisplayName] = useState(false);
+  const [newDisplayName, setNewDisplayName] = useState("");
   const upgradeUses = (user as any)?.upgradeExpirations as Record<string, number> | undefined;
+
+  const displayNameMutation = useMutation({
+    mutationFn: async (displayName: string) => {
+      const res = await apiRequest("POST", "/api/user/display-name", { displayName });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      toast({ title: "Display name updated!", description: `You're now known as "${data.displayName}"` });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      setEditingDisplayName(false);
+    },
+    onError: (e: any) => {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    },
+  });
   const isUpActive = (id: string) => {
     if (!inventory.includes(id)) return false;
     return (upgradeUses?.[id] || 0) > 0;
@@ -304,8 +321,57 @@ export default function ProfilePage({
             })()}
 
             <div className="flex items-center gap-2 justify-center mb-1">
-              <h2 className="text-xl font-black" data-testid="text-username">{nickname}</h2>
+              {editingDisplayName ? (
+                <div className="flex items-center gap-2">
+                  <Input
+                    className="w-40 h-8 text-sm font-bold"
+                    value={newDisplayName}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/[^a-zA-Z0-9 _]/g, "");
+                      setNewDisplayName(val);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && newDisplayName.trim().length >= 2) {
+                        displayNameMutation.mutate(newDisplayName);
+                      } else if (e.key === "Escape") {
+                        setEditingDisplayName(false);
+                      }
+                    }}
+                    maxLength={24}
+                    placeholder="Letters, numbers, spaces..."
+                    autoFocus
+                    data-testid="input-display-name"
+                  />
+                  <Button
+                    size="sm"
+                    className="h-8 px-2"
+                    onClick={() => displayNameMutation.mutate(newDisplayName)}
+                    disabled={displayNameMutation.isPending || newDisplayName.trim().length < 2}
+                    data-testid="button-save-display-name"
+                  >
+                    {displayNameMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-8 px-2" onClick={() => setEditingDisplayName(false)} data-testid="button-cancel-display-name">
+                    <User className="w-3 h-3" />
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <h2 className="text-xl font-black" data-testid="text-username">{nickname}</h2>
+                  <button
+                    onClick={() => { setNewDisplayName(nickname); setEditingDisplayName(true); }}
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                    title="Change display name"
+                    data-testid="button-edit-display-name"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
             </div>
+            {user && (
+              <p className="text-[10px] text-muted-foreground mb-1" data-testid="text-actual-username">@{user.username}</p>
+            )}
 
             {(() => {
               const equippedTitle = (user as any)?.equippedCosmetics?.title;

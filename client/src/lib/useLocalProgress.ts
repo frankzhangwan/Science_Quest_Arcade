@@ -57,7 +57,7 @@ export function useLocalProgress() {
   const progressFromUser = useCallback((): LocalProgress => {
     if (!user) return { ...DEFAULT_PROGRESS };
     return {
-      nickname: user.username,
+      nickname: (user as any).displayName || user.username,
       avatarId: user.avatarId,
       xp: user.xp,
       coins: user.coins,

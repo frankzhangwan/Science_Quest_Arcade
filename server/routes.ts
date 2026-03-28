@@ -1258,6 +1258,21 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/user/display-name", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const { displayName } = req.body;
+      if (!displayName || typeof displayName !== "string") return res.status(400).json({ message: "Display name is required" });
+      const trimmed = displayName.trim();
+      if (trimmed.length < 2 || trimmed.length > 24) return res.status(400).json({ message: "Display name must be 2-24 characters" });
+      if (!/^[a-zA-Z0-9_ ]+$/.test(trimmed)) return res.status(400).json({ message: "Display name can only contain letters, numbers, spaces and underscores" });
+      await storage.updateUser(req.user!.id, { displayName: trimmed } as any);
+      res.json({ success: true, displayName: trimmed });
+    } catch {
+      res.status(500).json({ message: "Failed to update display name" });
+    }
+  });
+
   app.post("/api/shop/equip-cosmetic", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {

